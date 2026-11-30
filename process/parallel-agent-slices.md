@@ -11,8 +11,9 @@ fanning out.
   minimal and self-contained: the route index (`routes/v1/index.ts`), the sidebar/nav,
   `api.ts`, the app router, `schema.ts`. Conflicts there were all "both sides added a
   line" — trivially resolved by keeping both, if the edits are small.
-- **Give each agent a strict "do not" list**: no commits/push/deploy, no edits to the build
-  stamp / changelog / issues log (the human finalises), no touching other worktrees.
+- **Give each agent a strict "do not" list**: no independent merge/deploy, no edits to the
+  build stamp / shared changelog / issues log (the release owner finalises), no touching other
+  worktrees. Commit only the owned slice for handoff; push only within the authorized scope.
 - **Exclude worktrees from the test glob** (`vitest` `exclude: ['**/.claude/**']`) and
   gitignore the worktree directory *before* the first run. Otherwise the main checkout's
   test run collects every worktree's suites and runs them against the wrong worker (62
@@ -67,8 +68,9 @@ ship independently; work that changes a shared application belongs to its active
   lags. Don't pass `--delete-branch` from a checkout where `main` lives in another
   worktree: it tries to check out `main` locally and reports a failure after a successful
   merge.
-- **Keep one deploy worktree parked on `main`** (with `node_modules`). Never switch the main
-  checkout while an agent is editing it; pull, build and deploy from the parked worktree.
+- **Use one designated release worktree** (with `node_modules`) for the integrated candidate,
+  based on current main. Never switch the main checkout while another agent is editing it;
+  the release owner alone integrates, builds and publishes, then reconciles the final main.
 - **Apply the remote migration before the deploy**, then query the remote DB for the thing
   the migration promised (the roles left, the columns added, the permissions seeded).
 - **Verify the live version stamp** after every deploy. It is the only check that catches a
