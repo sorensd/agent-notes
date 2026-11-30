@@ -31,6 +31,35 @@ fanning out.
   `components/ui/*`, every branch cut earlier compiled against a path that no longer
   existed (19 `TS2307`). Typecheck after every rebase.
 
+## Integrate into the active release candidate
+
+**Soren's default (2026-11-30): when another chat already owns an active release candidate
+for the same application, send it your completed, tested slice instead of waiting for a
+separate release turn.** One owner integrates the ready work and ships one combined release.
+Parallel development continues in isolated worktrees; parallel production publishes do not.
+
+- Identify the current release owner before planning a deployment. Send the exact base and
+  commit SHA(s), touched files, migration reservations, test results, demo path, known limits
+  and any approvals still required. Supply reviewable commits, never uncommitted files from
+  another chat's worktree.
+- The owner explicitly acknowledges what is included, resolves conflicts preserving both
+  slices, and reruns affected checks against the combined tree plus required typecheck,
+  build, bundle-budget, migration and deployment gates. Green isolated branches are evidence,
+  not proof that the integrated candidate is green.
+- Freeze the handed-off commits. Send later fixes as new identified commits; do not rewrite
+  a branch the owner is integrating or publish independently over that candidate.
+- Keep unfinished, unverified, conflicting or approval-blocked slices out of a ready release.
+  The owner communicates the cutoff and any excluded work; do not hold a ready candidate
+  indefinitely to absorb new scope. A slice arriving after the candidate is frozen joins the
+  next candidate, unless the owner deliberately reopens and revalidates the current one.
+- After the approved deployment, the owner reports the final included main SHA, live build,
+  migration state and verification evidence to contributing chats. They reconcile/rebase
+  before continuing. Only one chat owns the production publish at a time.
+
+This changes coordination, not security, financial authority, user approval requirements or
+project-specific release gates. A separate application with an independent deployment can
+ship independently; work that changes a shared application belongs to its active candidate.
+
 ## Gating and shipping
 - **Build before test when tests read `dist/`** (per-host SPA document tests). In a fresh
   worktree, `test` before `build` fails with empty documents.

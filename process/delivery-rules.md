@@ -37,12 +37,17 @@ the ticket.
 
 ## Deploy small and often
 
-Batching several finished slices before deploying produced the single most avoidable
-failure of the project: the user testing live, seeing old behaviour, and reporting features
-as broken that were written, tested and sitting in the working tree.
+**If it is finished and green, get it into the next available release.** Do not leave usable
+work in a branch while the user tests an older production build.
 
-**If it is finished and green, ship it.** A deploy that lands one change is diagnosable. A
-deploy that lands six is not.
+When a release candidate for the same application is already active, send the completed,
+tested slice to its owner for a combined release instead of waiting for a separate deployment
+turn. The owner confirms inclusion and revalidates the combined tree before shipping. Do not
+publish concurrently, bypass gates, or delay a ready candidate indefinitely for unfinished work.
+See [active release integration](parallel-agent-slices.md#integrate-into-the-active-release-candidate)
+for the commit handoff, freeze and verification rules.
+
+With no active candidate, ship the small verified slice through the normal approved path.
 
 ## Plan before building, especially when the request is large
 
