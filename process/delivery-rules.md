@@ -35,6 +35,9 @@ inferable from a file listing.
 never did — nobody noticed until the feature was needed months later. Check the loop, not
 the ticket.
 
+Follow [efficient execution](efficient-execution.md) for scoped development checks and
+commit/environment-specific evidence. All required combined release gates still apply.
+
 ## Deploy small and often
 
 **If it is finished and green, get it into the next available release.** Do not leave usable

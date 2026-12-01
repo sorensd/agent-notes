@@ -4,6 +4,9 @@ One day, six merged slices, four of them built simultaneously by agents in isola
 worktrees. It worked — and every friction point below cost real time. Read this before
 fanning out.
 
+Default to one implementer; use [efficient execution](efficient-execution.md) to justify
+authorized parallelism and bound context, handoffs and verification.
+
 ## Before launching
 - **Reserve migration numbers up front.** Two agents both picked `0024`. Hand each slice its
   number in the brief (roles 0024, finance 0025, capabilities 0026, csv 0027).
@@ -96,11 +99,11 @@ parallel subagents. The pattern that held:
 - **File-disjoint parallelism is free; shared-file parallelism costs integration.** Slices touching
   different areas (partner UI vs admin UI vs a new provider) merge clean; slices all appending to the
   same router / client-api / test file all additively conflict — fine, but plan for it.
-- **Delegate multi-branch integration to a dedicated integration agent.** Hand-editing large,
-  interleaved route files to merge N green branches is error-prone; an agent that sees whole files and
-  runs the FULL test suite as the correctness net is far more reliable. Its job: keep BOTH sides of
-  every additive conflict, repoint any moved module, prove typecheck+build+suite green. Review its
-  report (especially that security/boundary tests survived), then deploy.
+- **Use one owner for multi-branch integration.** Reuse the existing release owner by default;
+  add an integration agent only when authorized and justified. Keep BOTH sides of additive
+  conflicts, repoint moved modules and run the required combined typecheck, build and FULL
+  suite. Preserve security/boundary tests and independent review. Ship through the approved
+  path; do not create a second integration loop for the same candidate.
 - **An agent reporting "this already exists" is a win, not waste.** Spec every agent to stop and report
   if the feature already ships — several did, beating duplicated code.
 

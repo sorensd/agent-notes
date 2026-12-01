@@ -4,6 +4,9 @@
 
 These instructions apply to every coding task in this repository.
 
+Apply [efficient execution](../process/efficient-execution.md): bounded context and
+delegation, deliberate reasoning and reusable evidence without weakening required gates.
+
 The default behavior is:
 
 **Do not build from scratch when an existing library, package, framework feature, component system, template, SDK, CLI, API, starter kit, plugin, or proven implementation already solves the problem.**

@@ -22,9 +22,11 @@ Worktree agents (one per closed vertical slice)
   └─ report back; ask the orchestrator, not the human, for contract answers
 ```
 
-The orchestrator is the only session that knows the whole picture. It should spend its
-tokens on contract-setting, integration and judgement, and delegate every long or
-mechanical stretch. If it is reading a 700-line diff, something is misrouted.
+Use this pattern only when authorized independent slices justify parallel work; default
+to one implementer under [efficient execution](efficient-execution.md). The orchestrator
+spends its context on contracts, integration and judgement. Delegate a long or mechanical
+stretch only when its handoff and integration cost is lower than completing it directly.
+Inspect relevant diffs when correctness requires it; do not create an agent just to read one.
 
 ## Model routing by task type
 
