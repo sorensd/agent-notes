@@ -41,6 +41,7 @@ those files before writing code — not after something breaks.
 | [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation work, or deciding how much agency a feature should have. |
 | [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Long-running or unattended work: continue across phases, inspect usage, checkpoint near limits and schedule resumption after reset. |
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
+| [process/munder-difflin-pilot.md](process/munder-difflin-pilot.md) | Reviewing or resuming the Munder Difflin OMS pilot; exact tracking-search handoff, verified limits and outstanding completeness finding. |
 | [process/efficient-execution.md](process/efficient-execution.md) | **Any coding task.** Bounded context and delegation, deliberate reasoning, reusable check evidence and one fully guarded release. |
 
 **Three rules that override your defaults.** If you read nothing else here, apply these:
