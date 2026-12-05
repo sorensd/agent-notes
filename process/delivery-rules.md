@@ -52,6 +52,33 @@ for the commit handoff, freeze and verification rules.
 
 With no active candidate, ship the small verified slice through the normal approved path.
 
+## Customer continuity is a release invariant
+
+Owner requirement (5 December 2026): **deployment must never cause a customer-facing outage,
+checkout interruption, missing asset, stale-chunk import failure or lost successful payment.**
+Treat a demonstrated violation as a release blocker, not an acceptable deployment window.
+This is an engineering acceptance requirement, not a claim that external providers cannot fail.
+
+- Keep the last healthy release serving until the complete candidate and its assets pass the
+  approved release gates. One release owner publishes; never delete/recreate the live service,
+  take it offline, or bypass deployment guards to speed up a release.
+- Publish immutable versioned assets before activation and retain prior JS/CSS/fonts needed by
+  open tabs under the project's retention policy. Verify exact current and retained asset bytes;
+  a missing asset must return a real 404, never an HTML fallback masquerading as JavaScript.
+- Keep APIs and database migrations compatible with old and new clients during rollout. Use
+  expand/contract changes; defer destructive cleanup until old clients no longer depend on it.
+- Verify an already-open customer session can continue across a release, including lazy tools,
+  roster and payment-result screens. Contain optional chunk failures locally and preserve draft
+  data and a provider-confirmed payment outcome; never encourage a second charge after a UI error.
+- Payment confirmation cannot depend on the customer keeping a tab open. Signed webhooks must
+  persist their admission/outcome durably with idempotent financial writes, truthful acknowledgments
+  and retryable transient failures. Reconciliation must compare provider state with the canonical
+  receipt, refund, ledger and item allocation; escalate ambiguous or staff-voided money for an
+  audited correction instead of silently overwriting history or charging again.
+- Check the live customer hosts, APIs, old-tab assets and protected boundaries immediately after
+  publication. Halt or roll back the runtime on a regression while retaining compatible data and
+  immutable financial/audit history. Record the exact build, checks and any unverified limitation.
+
 ## Plan before building, especially when the request is large
 
 For anything with commercial consequences, write the design first and get it agreed. The
