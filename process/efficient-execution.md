@@ -11,6 +11,17 @@ skill looks suspicious, but installed skill size and cumulative fork totals misl
 repeated discovery, context rebuilding and verification. It does not prove proportionally
 more completed work. The audit did not establish a general provider-side slowdown.
 
+## Owner rule: small tweaks ship within ten minutes
+
+Soren, 7 December 2026: **small tweaks must be done and deployed within 10 minutes of the request.** This is a strict delivery budget, not permission to turn a small fix into an hours-long release.
+
+- Keep one implementer, the smallest complete patch and one coordinated publisher. No extra features, speculative audits, new orchestration or routine full-suite sweeps.
+- Select focused happy-path, regression and permission checks for the changed behavior. Run applicable type/build/budget checks and the approved deploy path. Preserve draft, payment, authorization, idempotency, migration and old-client/asset safeguards where affected.
+- Reuse exact, still-valid evidence. Do not run a whole suite for a branch and repeat it merely because another branch was combined; rerun affected combined paths. A full suite needs a concrete risk or coverage reason, not habit. This owner-authorized exception supersedes blanket full-suite defaults for small tweaks.
+- Do not delay a finished tweak behind unrelated batching. Coordinate a fast single-owner handoff; combine only when it fits the same ten-minute budget. Never publish concurrently or interrupt an active publisher unsafely.
+- Verify the actual live behavior and state clearly when it is live. Do not make optional housekeeping or administrative closeout look like the feature is still unpublished.
+- If a real safety, approval, infrastructure or test failure prevents safe completion, report the exact blocker promptly and before the ten-minute limit. Do not silently extend the job, weaken assertions, skip a relevant safety boundary or claim an unfinished deployment succeeded.
+
 **Fix.** Apply these defaults while preserving the project's binding requirements:
 
 - **Start small.** One implementer by default. Delegate only when authorized and when
@@ -43,9 +54,10 @@ more completed work. The audit did not establish a general provider-side slowdow
   remain valid; include dirty-file state when applicable. Code, dependencies, migrations,
   generated inputs, environment changes, failures or uncertainty can invalidate results.
   Never claim an isolated slice proves the integrated candidate is green.
-- **Keep the full release gate.** One owner integrates ready slices into one candidate and
-  runs all required combined security, authorization, permission-boundary, financial,
-  typecheck, test, build, bundle-budget and migration checks. Preserve independent review,
+- **Keep the applicable release gate.** Apply the ten-minute small-tweak rule above;
+  larger or materially risky changes retain their required broader gates. One owner
+  verifies the combined changed paths and all applicable security, authorization,
+  permission-boundary, financial, typecheck, build, bundle-budget and migration checks. Preserve independent review,
   clean-database migration validation, approval boundaries, approved deployment commands
   and live verification wherever required. Candidate changes invalidate affected evidence;
   rerun the required gates. Do not bypass a required check to save tokens.

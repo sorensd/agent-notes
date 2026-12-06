@@ -37,6 +37,8 @@ authorized parallelism and bound context, handoffs and verification.
 
 ## Integrate into the active release candidate
 
+For small tweaks, the [7 December ten-minute delivery rule](efficient-execution.md#owner-rule-small-tweaks-ship-within-ten-minutes) takes precedence over batching defaults below. Combine only without delaying the deadline; keep one publisher, reuse valid evidence and rerun affected combined paths rather than automatically repeating full suites. Report a concrete blocker before the deadline when a safe handoff is unavailable.
+
 **Soren's default (2026-11-30): when another chat already owns an active release candidate
 for the same application, send it your completed, tested slice instead of waiting for a
 separate release turn.** One owner integrates the ready work and ships one combined release.

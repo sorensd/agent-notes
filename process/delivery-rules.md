@@ -40,12 +40,15 @@ commit/environment-specific evidence. All required combined release gates still 
 
 ## Deploy small and often
 
+**Owner update, 7 December 2026:** small tweaks must be done and deployed within ten minutes of the request. Follow the [strict small-tweak rule](efficient-execution.md#owner-rule-small-tweaks-ship-within-ten-minutes): focused affected checks, no routine full-suite reruns, no unrelated batching delays, one safe publisher, and a concrete blocker reported before the deadline if safe delivery is prevented. This exception takes precedence over blanket test/batching defaults for small tweaks; financial, authorization, draft and customer-continuity safeguards remain.
+
 **If it is finished and green, get it into the next available release.** Do not leave usable
 work in a branch while the user tests an older production build.
 
 When a release candidate for the same application is already active, send the completed,
-tested slice to its owner for a combined release instead of waiting for a separate deployment
-turn. The owner confirms inclusion and revalidates the combined tree before shipping. Do not
+tested slice to its owner for a combined release when that meets the small-tweak deadline.
+Otherwise coordinate the next safe prompt handoff and report any blocking publisher; do not
+queue a finished tweak behind unrelated work without explaining the delay. The owner confirms inclusion and revalidates the combined tree before shipping. Do not
 publish concurrently, bypass gates, or delay a ready candidate indefinitely for unfinished work.
 See [active release integration](parallel-agent-slices.md#integrate-into-the-active-release-candidate)
 for the commit handoff, freeze and verification rules.
