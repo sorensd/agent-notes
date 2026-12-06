@@ -35,6 +35,9 @@ rules are portable to any Workers + D1 project.
 - Hot configuration (settings, pricing, feature flags) comes from KV or an in-memory
   per-isolate cache keyed by tenant **and origin** (#5), never from D1 on the request path.
 
+A database-free HTML handler may still follow the backend placement. Verify document
+execution geography separately; see [edge-local shell placement](cloudflare-workers.md#a-database-free-shell-can-still-travel-to-the-database-region).
+
 ## Queries
 
 - **Ceiling: three D1 round trips per request**, and those go through `db.batch()`. A handler

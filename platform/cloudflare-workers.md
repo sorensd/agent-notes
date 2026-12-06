@@ -188,6 +188,50 @@ The client half matters too: a page that replaces its entire body with a spinner
 makes a slow query look like an outage. Render the chrome unconditionally; degrade the
 panels.
 
+### A database-free shell can still travel to the database region
+
+**Observed, 6 December 2026.** Public app HTML loaded slowly for distant visitors even
+though its handler made no database query. Static JavaScript/CSS delivery and database
+health looked healthy, which made the remaining document-routing hop easy to overlook.
+
+**Cause.** One Worker selected several audience-specific SPA documents and ran the APIs.
+It was placed near the primary database for fast data access. HTML fetched through that
+Worker's assets binding followed the same placement. Removing D1 from a handler does not
+by itself put its execution near the visitor.
+
+**Fix.** Separate public shell delivery from authoritative backend execution:
+
+- Use an edge-local front Worker for empty app documents and public immutable assets.
+  Select the correct staff/partner/customer shell by exact hostname and known page route.
+  Keep session bootstrap and server authorization in the existing backend. A static staff
+  shell is not permission to read records.
+- Forward APIs, writes, signed callbacks, auth/SSO/protocol paths, private files, unknown
+  routes and independently released widgets/pins through the existing service binding.
+  Pass the original Request, preserving host, query, cookies, Origin, platform metadata
+  and body. Return the original backend Response, particularly for WebSocket101/streams.
+- Preserve CSP, framing and referrer policies. Revalidate HTML; never public-cache personal
+  responses. Missing JavaScript must remain a genuine404, not a successful SPA document.
+- Keep database placement, financial authority and provider processing unchanged. Moving
+  the database or enabling replicas is a separate consistency/load decision, not an HTML
+  optimization. Small frontend bundles and bounded intent preloading are still necessary.
+- Publish one frozen asset set through one owner. Verify every audience's HTML entry,
+  current/retained bytes, private401, API build and real missing404 before asset retirement.
+  Compare an already-open authenticated session and a previously unused lazy control
+  across rollout. Use only an explicitly authorized unpaid fixture for checkout continuity;
+  never charge money to test it. Measure document and API/database timing separately.
+
+**Why it was hard to find.** The platform was called “edge,” direct assets were already
+local, and the HTML handler was database-free. None of those facts established the actual
+location of HTML execution. Geographic document latency exposed the architecture boundary.
+
+Cloudflare's current documentation supports this split:
+[assets and placement](https://developers.cloudflare.com/workers/static-assets/binding/#smart-placement),
+[Worker routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/).
+The prior customer rollout was verified with an open unpaid checkout; extension to other
+app audiences still needs its own measured acceptance. See
+[customer-safe deployments](customer-safe-deployments.md) and
+[client readiness](fast-data-hydration.md#client-side-readiness-do-not-start-the-journey-on-the-click).
+
 ## 13. Give schema self-heal a cooldown
 
 A struggling D1 hammered with the same failing DDL on every request turns *slow* into
