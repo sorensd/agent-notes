@@ -215,7 +215,9 @@ by itself put its execution near the visitor.
   the database or enabling replicas is a separate consistency/load decision, not an HTML
   optimization. Small frontend bundles and bounded intent preloading are still necessary.
 - Publish one frozen asset set through one owner. Verify every audience's HTML entry,
-  current/retained bytes, private401, API build and real missing404 before asset retirement.
+  current/retained bytes, protected API refusal, API build and real missing404 before asset retirement.
+  Check each endpoint’s documented contract: identity discovery can legitimately return200
+  with `authenticated:false`; use a genuinely protected records endpoint for a401 probe.
   Compare an already-open authenticated session and a previously unused lazy control
   across rollout. Use only an explicitly authorized unpaid fixture for checkout continuity;
   never charge money to test it. Measure document and API/database timing separately.
@@ -227,8 +229,20 @@ location of HTML execution. Geographic document latency exposed the architecture
 Cloudflare's current documentation supports this split:
 [assets and placement](https://developers.cloudflare.com/workers/static-assets/binding/#smart-placement),
 [Worker routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/).
-The prior customer rollout was verified with an open unpaid checkout; extension to other
-app audiences still needs its own measured acceptance. See
+**Verified extension.** Staff and partner shells now follow the same split. An existing
+staff session retained its local search, opened a previously unused lazy panel and fetched
+protected records after rollout. A public tool retained its unsubmitted draft. Partner
+acceptance covered a signed-out draft, not an authenticated partner session. Database
+placement and provider/payment authority were unchanged. The earlier customer rollout's
+unpaid-checkout proof remains separate; no money movement was used for this extension.
+
+**Interrupted cleanup.** A healthy runtime can be ahead of the saved retention lifecycle
+when an earlier verification failed. Do not repeatedly republish to repair that bookkeeping.
+Use a repository-reviewed recovery mode that verifies the exact live/frozen current build,
+valid receipts and expected prior lifecycle, with operator-confirmed activation order,
+fresh grace for skipped snapshots, a final lifecycle recheck and a hard zero-delete bound.
+A receipt proves archived bytes, not that a build was historically active. Preserve normal
+deployment guards and verify the recovered metadata/readback before release handoff. See
 [customer-safe deployments](customer-safe-deployments.md) and
 [client readiness](fast-data-hydration.md#client-side-readiness-do-not-start-the-journey-on-the-click).
 
