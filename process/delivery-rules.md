@@ -40,6 +40,8 @@ commit/environment-specific evidence. All required combined release gates still 
 
 ## Deploy small and often
 
+**8 December workflow correction:** use one source/artifact-verified build, bounded job waits and a separate guarded cleanup path. See [the owner rule](efficient-execution.md#owner-rule-one-build-bounded-waits-separate-housekeeping). Activation safety remains blocking; expired-asset housekeeping must not hold a verified feature hostage.
+
 **Owner update, 7 December 2026:** small tweaks must be done and deployed within ten minutes of the request. Follow the [strict small-tweak rule](efficient-execution.md#owner-rule-small-tweaks-ship-within-ten-minutes): focused affected checks, no routine full-suite reruns, no unrelated batching delays, one safe publisher, and a concrete blocker reported before the deadline if safe delivery is prevented. This exception takes precedence over blanket test/batching defaults for small tweaks; financial, authorization, draft and customer-continuity safeguards remain.
 
 **If it is finished and green, get it into the next available release.** Do not leave usable

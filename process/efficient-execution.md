@@ -22,6 +22,18 @@ Soren, 7 December 2026: **small tweaks must be done and deployed within 10 minut
 - Verify the actual live behavior and state clearly when it is live. Do not make optional housekeeping or administrative closeout look like the feature is still unpublished.
 - If a real safety, approval, infrastructure or test failure prevents safe completion, report the exact blocker promptly and before the ten-minute limit. Do not silently extend the job, weaken assertions, skip a relevant safety boundary or claim an unfinished deployment succeeded.
 
+## Owner rule: one build, bounded waits, separate housekeeping
+
+Soren, 8 December 2026: stop status-command loops and duplicate builds. Small UI tweaks retain the strict ten-minute request-to-verified-live budget.
+
+- Start each long-running check or deployment once. Keep its session/job ID and await it using bounded tool waits. Read a focused log tail only on new output, an error, completion or a demonstrated stall; do not repeatedly run `tail`, `date`, `git status` or broad searches while it is working. Waiting is not a reason to launch another build, reviewer or suite.
+- Freeze the intended source and stamp before the production build. Reuse the exact checked artifact through the project's approved deployment path when source, dependencies/configuration, generated inputs and output bytes match. A changed or tampered artifact must fail closed or require fresh preparation and affected verification. Never reuse a build merely because a directory exists.
+- Separate **activation safety** from **housekeeping**. Asset publication/byte verification, current/rollback protection, mixed-client compatibility, relevant migration/permission/payment gates and live/continuity verification remain release blocking. Register the verified activation without deleting assets. Expired-asset inventory and deletion belong to a separately guarded cleanup job/command; preserve leases, grace, shared/legacy/payment pins and current-release fences. Record deferred cleanup explicitly. Do not interrupt a running publisher or bypass its safeguards.
+- Report **LIVE and verified** as soon as activation and applicable acceptance checks pass. Do not present optional cleanup or PR paperwork as an unpublished feature. Release the publisher only after its activation record/closeout is safe; do not strand an untracked background job.
+- Use one implementer, focused affected tests and one coordinated publisher. No automatic full-suite runs, duplicate validation after unrelated documentation edits or waiting behind unrelated batching. A genuine broader risk can require broader checks; explain the specific reason and report a blocker before ten minutes.
+
+These are workflow rules, not permission to weaken security, provider-money authority, draft preservation, immutable assets, independent reviews where required or explicit approval boundaries.
+
 **Fix.** Apply these defaults while preserving the project's binding requirements:
 
 - **Start small.** One implementer by default. Delegate only when authorized and when
