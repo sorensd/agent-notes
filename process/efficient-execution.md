@@ -87,3 +87,16 @@ and the measured bottleneck before adding another agent, skill or workflow layer
 See [delivery rules](delivery-rules.md), [active release integration](parallel-agent-slices.md),
 [multi-model routing](multi-model-orchestration.md) and
 [usage-aware continuation](usage-aware-continuation.md). User instructions take precedence.
+
+## Checks, not notes alone
+
+Owner instruction, 8 December 2026: enforce/flag small-fix workflow violations mechanically.
+
+- Controlled build entrypoints should default to source/output-verified reuse. A forced diagnostic rebuild needs a concrete reason; source changes still trigger necessary preparation.
+- Whole-project suites require an explicit coverage justification before their bodies start. Preserve genuinely required CI/security/finance/permission coverage; never invent a reason simply to clear the check. Scope justifications to that command instead of exporting a permanent exemption.
+- Use supported pre-command hooks where the harness provides them. The installed OpenCode hook refuses new repeated-status, repeated-build and unjustified-full-suite shell requests; it does not interrupt running jobs and loads for new sessions.
+- For the current Codex desktop surface, an event-driven local native-session auditor flags literal submitted shell requests, emits desktop alerts and stores only time/chat/project/rule/count metadata privately. It makes no model calls and does no interval polling. Four consecutive status calls in two minutes or six in ten minutes trigger a flag. Shared manager chats are notified; dormant chats inherit the shared instructions on resume.
+- Report the boundary honestly: repo entrypoints can prevent duplicate compilation/unjustified suites, but a native-log auditor cannot universally intercept arbitrary/dynamic shell code or unobserved ephemeral harnesses before execution. Reasons are attestations, not security approvals. Existing sandboxes and approval rules remain authoritative.
+- In OMS, `npm run check:workflow` tests the checks; `npm run workflow:report` shows monitor health and recent flags. Read reports on alerts/handoff, not as another status loop. Do not disable or route around a refused check; correct the scope or detector with evidence.
+
+The local monitor is a supervised user service, not an unattended agent task or an untracked background process. No raw commands, environment values, credentials or customer content are copied into alerts.
