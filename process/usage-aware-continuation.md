@@ -13,7 +13,9 @@ but stops after one phase and waits for the next scheduled wake or another human
 follow-up disguises unnecessary idle time as automatic continuation.
 
 **Fix.** Continue through successive safe, approved phases in the active turn. Verify,
-commit and checkpoint between phases; then begin the next one without asking again.
+commit and checkpoint between phases; then begin the next one without asking again. A phase
+is a planned deliverable, not another verification pass: do not manufacture phases or repeat
+finished checks to stay busy.
 Periodically check actual account usage, especially before substantial work and after
 expensive phases. Do not spend the user's quota merely to exhaust it; do useful work.
 

@@ -103,8 +103,10 @@ parallel subagents. The pattern that held:
   same router / client-api / test file all additively conflict — fine, but plan for it.
 - **Use one owner for multi-branch integration.** Reuse the existing release owner by default;
   add an integration agent only when authorized and justified. Keep BOTH sides of additive
-  conflicts, repoint moved modules and run the required combined typecheck, build and FULL
-  suite. Preserve security/boundary tests and independent review. Ship through the approved
+  conflicts, repoint moved modules and run the affected combined typecheck, build and changed
+  specs. A full suite needs a stated risk or coverage reason, not habit ([efficient
+  execution](efficient-execution.md)). Preserve security/boundary tests and independent
+  review. Ship through the approved
   path; do not create a second integration loop for the same candidate.
 - **An agent reporting "this already exists" is a win, not waste.** Spec every agent to stop and report
   if the feature already ships — several did, beating duplicated code.

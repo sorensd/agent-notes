@@ -212,8 +212,8 @@ Unit tests on a local runtime are necessary and not sufficient. Layers they do n
 edge caching, asset serving, challenges, WAF rules — are exactly where the surprising
 failures live.
 
-After deploying, check the real URL. Twice this caught a bug the whole test suite was happy
-about.
+After deploying, check the real URL **once**. Twice this caught a bug the whole test suite
+was happy about. Do not poll the live endpoint or re-check unchanged state afterwards.
 
 Where behaviour depends on a layer the tests cannot model, **pin the invariant rather than
 the behaviour**: assert the file does not exist, assert the route is absent.
@@ -260,9 +260,9 @@ code. Piping a gating command into `tail`/`head`/`grep` (`gh pr merge … | tail
 its exit code with the filter's — a failed merge printed "no pull requests found", the chain
 continued, and it **redeployed the previous build**. Rules: `set -o pipefail`; merge by PR
 *number*, not branch name (a PR is not always findable by branch the second after it is
-created); write long outputs to a file and check `$?` explicitly; and after every deploy,
-verify the live version endpoint equals the stamp you committed — that check is what caught
-it.
+created); write long outputs to a file and check `$?` explicitly; and once per deploy, verify
+the live version endpoint equals the stamp you committed — that check is what caught it. Do
+not repeat that check while nothing has changed.
 
 ## Verify a vendor's "free" claim from THEIR docs before committing to it
 "Free tier" routinely does not mean "free API". A tracking vendor's free plan advertised everything,
