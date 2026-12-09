@@ -1,5 +1,8 @@
 # agent-notes
 
+> **This repository is also a skill.** Agents start at [`SKILL.md`](SKILL.md); install it
+> with [`INSTALL.md`](INSTALL.md). This README is the human index.
+
 Reusable engineering notes for working with coding agents — rules, platform traps and
 design guidance, kept out of any one project so they can be dropped into the next.
 
