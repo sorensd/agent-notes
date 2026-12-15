@@ -310,6 +310,9 @@ separate allow-lists for separate purposes so widening one does not widen the ot
 Generate the object key server-side and never take it from the filename: that keeps unicode
 and traversal characters out of storage entirely. Store the original name in the database.
 
+For hundreds of small HLS objects, see [why a video job took an hour](../engineering/ffmpeg-backfill.md).
+Streaming the body does not remove a per-object acknowledgement wait.
+
 ## 19. `wrangler` rewrites your config file
 
 `wrangler r2 bucket create` (and friends) can rewrite `wrangler.jsonc` — renaming bindings

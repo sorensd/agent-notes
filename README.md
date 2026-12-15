@@ -46,6 +46,7 @@ those files before writing code — not after something breaks.
 | [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation work, or deciding how much agency a feature should have. |
 | [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Long-running or unattended work: continue across phases, inspect usage, checkpoint near limits and schedule resumption after reset. |
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
+| [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | FFmpeg, slow video backfills, HLS renditions, segment uploads and misleading encoder benchmarks. |
 
 **Three rules that override your defaults.** If you read nothing else here, apply these:
 
@@ -87,6 +88,7 @@ Three notes carry most of the weight:
 | [roles-vs-capabilities](engineering/roles-vs-capabilities.md) | Roles for staff (few, fixed, a matrix); capabilities plus membership standing for external parties (data, N kinds, permissions computed per request, server-enforced). |
 | [cross-host-impersonation](engineering/cross-host-impersonation.md) | "Log in as" across two hosts that share no cookie: a hash-only single-use grant, no token in any URL, and the auth library's own session primitives. |
 | [closed-sign-in-otp](engineering/closed-sign-in-otp.md) | Staff and customers as two identity systems sharing nothing (tables, sessions, endpoints, pages, plugin lists); closed sign-in; codes for customers, password + authenticator for staff; rows only from admin actions; membership granted not invited; the library-masking, bootstrap, route-allowlist and cap-keying traps. |
+| [ffmpeg-backfill](engineering/ffmpeg-backfill.md) | Why a fast 12-second fixture hid five source decodes and hundreds of serial storage waits. |
 
 ### Process
 

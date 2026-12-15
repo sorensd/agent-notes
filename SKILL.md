@@ -47,6 +47,7 @@ entry cost someone an afternoon and says why it was hard to find.
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting text the user will paste into WhatsApp, Slack or another chat. |
 | [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations, any number reported to a user. |
 | [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation or deciding how much agency a feature gets. |
+| [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | FFmpeg, HLS, video backfill performance, segment uploads and retries. |
 
 The full index with one-line summaries is in [README.md](README.md). Read it only when the
 table above does not settle which file to load.
