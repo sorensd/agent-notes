@@ -47,7 +47,7 @@ entry cost someone an afternoon and says why it was hard to find.
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting text the user will paste into WhatsApp, Slack or another chat. |
 | [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations, any number reported to a user. |
 | [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation or deciding how much agency a feature gets. |
-| [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | FFmpeg, HLS, video backfill performance, segment uploads and retries. |
+| [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 
 The full index with one-line summaries is in [README.md](README.md). Read it only when the
 table above does not settle which file to load.
@@ -56,6 +56,7 @@ table above does not settle which file to load.
 
 1. **Integrate before authoring.** A library, framework feature, SDK or template that already
    solves it wins over new code. You are an integrator first.
+   Before custom infrastructure, [show why the existing service cannot do the job](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher).
 2. **Close the loop.** Every increment is database → API → UI → tests, working end to end.
    A beautiful API with no screen looks like progress in a diff and is not.
 3. **Name the use case before designing any screen.** A checkout is not a landing page with

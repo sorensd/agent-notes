@@ -5,6 +5,71 @@ real jobs stayed in “processing” for close to an hour. Adding encoder thread
 machines did not explain the gap. We had timed the wrong path and called the entire job
 “encoding”.
 
+## We made the wrong system faster
+
+The most expensive mistake happened **before the first benchmark**. The request was fast
+private previews and smooth playback. We turned it into a requirement to produce and
+store every rendition of every file before anyone asked to see it. The user had to point
+out that the platform already offered image transformations, then ask the same question
+about video. Finding those options was our job.
+
+We already had a [never reinvent the wheel rule](coding-agent-instructions.md). We thought
+we were following it because we used FFmpeg rather than writing a codec. Look one level
+up. We were writing a media service: a dispatcher, database leases, two signed host
+clients, a container path, replay protection, a transfer protocol, retries, progress
+reporting and a separate watcher. Each new part fixed a real problem introduced by the
+parts before it. The decision to own the entire service never got the same scrutiny.
+
+**What it cost.** One video package was about 1.23 GB across 636 objects. A late failure
+could spend the download, CPU time, electricity and upload again. We tested codecs,
+tuned thread counts, built recovery logic and investigated idle workers. A controlled
+clip went from roughly 162 to 82 seconds. That was real progress on encoding and **no
+evidence at all** that we should be running an encoding fleet. We did not meter energy
+or total labour; don't invent a dollar figure. Even stopping cost work: a paused container
+still occupied a host and its service timer was still enabled for the next boot.
+
+### What replaced it, and what did not
+
+| User outcome | Smaller solution | Evidence and boundary |
+|---|---|---|
+| Fast private photo grid and zoom | Authorize first, transform the requested size with Cloudflare Images, cache the result by source version and preset. | Shipped. A synthetic 4K photo produced three WebP sizes in the Worker simulator. A second thumbnail request hit cache. A separate fixed PNG verified the live binding. No bulk photo backfill required. |
+| Posters or short video previews | Check Media Transformations against the actual input distribution. | The size check alone excluded nearly half of the videos. A working small clip would not have established coverage. |
+| Adaptive video | Compare managed streaming with the existing player and its bandwidth and dropped-frame controls. | Cloudflare Stream was a separate subscription, not something to enable on the user's behalf. Evaluated, **not deployed**. |
+| Occasional original-quality viewing | Offer the existing original explicitly where download rights, byte ranges and browser codec support allow it. | A design option, not a shipped feature. An original is not an adaptive rendition. Never silently fetch it when a preview fails. |
+
+We also turned a preference for nearby processing into a legal residency requirement.
+That sent us off to prototype a second image engine. Ask what is mandatory **before**
+ruling out a built-in service. Do not infer permission to move data the other way either.
+A genuine residency, privacy or offline requirement can absolutely change the answer.
+
+### Before writing a dispatcher
+
+Put this in the plan or review, not in a new planning system. One line per answer is
+enough. Do it **before** splitting implementation among agents.
+
+1. **Outcome:** What must a person actually see or do? Which work can we skip entirely
+   for an item nobody ever opens? Separate hard constraints from preferences.
+2. **Reuse:** What already exists in the app, browser, platform or as a maintained
+   service? Check current official limits, account entitlement, recurring cost and
+   data handling. Unknown is not unsupported. A paid option is not permission to buy.
+3. **Proof:** Try the smallest permitted end-to-end example, including one awkward input.
+   Check first view, repeat view, denied access, stale source and failure. For a claim
+   about a whole library, count how many inputs actually fit, using metadata first.
+4. **Exception:** Name the exact unmet requirement and the evidence. Build only the
+   missing part. No demonstrated gap means **no custom service**. If approval is the
+   only blocker, present the trade-off and pause that part instead of building a fleet.
+
+**Stop and revisit the choice** when a modest feature first needs a new persistent queue,
+second machine, credential, bulk migration or dedicated monitoring service. One reviewer
+should try to remove that component, not just review its implementation. If the proposal
+is “more parallel workers”, first ask why the job exists and whether the bottleneck is
+encoding, transfer or verification. Speeding up the wrong stage can multiply the waste.
+
+For this case the decision could have fit in one sentence: **transform private photos
+on first view; defer paid adaptive video until approved; don't make either wait for a
+library-wide transcode.** The rest of this note is for cases where the custom encoder
+really is required.
+
 ## The benchmark skipped the slow path
 
 **Cause.** We put an FFmpeg invocation inside a loop over output qualities. Each invocation

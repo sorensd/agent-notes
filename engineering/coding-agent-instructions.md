@@ -30,6 +30,11 @@ The goal is to produce:
 
 Before writing a meaningful function, component, utility, service, parser, exporter, renderer, authentication system, UI element, or infrastructure feature, first determine whether an established solution already exists.
 
+**Apply this to the whole service, not just the library.** Before building or delegating
+custom infrastructure, record the user outcome, built-in or managed alternative, evidence
+of a hard gap and the smallest exception. No demonstrated gap, no custom service. Recheck
+before adding a queue, host or backfill. [How we missed this despite using FFmpeg](ffmpeg-backfill.md#we-made-the-wrong-system-faster).
+
 Examples:
 
 If asked to:
@@ -40,7 +45,7 @@ If asked to:
 - make tables sortable/filterable → use a data-table package
 - create a date picker → use a date-picker package
 - send email → use the deployment platform or framework email service
-- resize images → use an established image-processing library
+- resize images → check on-demand platform transforms before precomputing variants
 - upload files → use the framework/platform upload system
 - create authentication → use an established auth provider/framework
 - implement OAuth → use the provider's official SDK
