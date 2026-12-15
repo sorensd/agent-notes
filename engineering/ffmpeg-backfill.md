@@ -34,9 +34,35 @@ package validation but excluding network transfer. These are observations, not a
 | 1080p60 | 11.42 s | 9.11 s | 28 | Shared decode instead of separate passes |
 | 2160p60 | 26.17 s | 23.32 s | 34 | Already shared; changed thread allocation |
 
-Neither number establishes the improvement for long footage. In particular, do not
-attribute the whole hour to the codec or promise a fivefold speedup: the outputs still
-need five encodes. Record CPU time, peak memory and elapsed time per stage.
+**Crossing the cutoff.** We then looped the synthetic 2160p60 H.264 source to 61 seconds
+and instrumented the ladder invocations. The old version ran five separate passes
+(140.14 seconds combined); the new one ran a single graph (62.32 seconds). Total package
+time including validation was **161.96 vs 82.02 seconds**. Both produced five levels
+and 121 objects, checked against their respective receipts. This was one low-priority
+run per version on a shared workstation, not a production throughput estimate. Five
+outputs still need five encodes. A single decode cannot make them free.
+
+## The next slow path was the pixel format
+
+A rotated, full-range SDR phone recording still took the serial path. Our predicate
+accepted `yuv420p`, but the decoder reported `yuvj420p`. We reproduced it with a short
+synthetic 4K30 HEVC input, a 90-degree display rotation and AAC audio. **HEVC was the
+input codec, not an output choice.** Each rendition used `libx264` to produce H.264.
+
+Widening the predicate alone failed twice:
+
+1. The shared graph reported `Cannot allocate memory` under the process address-space
+   cap and silently fell back. Limiting glibc malloc arenas with `MALLOC_ARENA_MAX=2`
+   let the graph run under the **same** cap. Measure virtual memory as well as resident
+   memory, and test the actual allocator, thread count and sandbox together.
+2. A requested pixel format alone did not guarantee the intended output range. The
+   validator still saw full-range samples. We requested limited-range conversion in
+   the scaler (`out_range=tv`) and declared the matching encoder range (`-color_range tv`).
+   Relabelling the stream without converting the values is not a fix.
+
+The corrected synthetic fixture produced five validated portrait resolutions through
+2160×3840 with AAC in one graph. Reprobe the encoded outputs, not just the command line.
+Keep HDR tone mapping separate from this SDR case.
 
 ## The encoder was finished while “encoding” kept climbing
 
