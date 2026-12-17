@@ -23,12 +23,17 @@ jobs:
           python3 scripts/examples.py
           python3 scripts/verify-evidence.py
           git diff --check "$BASE" HEAD
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Check finder and interactive guide
         run: |
           node scripts/test-finder.mjs
           node scripts/test-stack.mjs
           node scripts/test-auto.mjs
           node scripts/test-install.mjs
+          node bench/cache.mjs . 12000 3 broad --check
           node scripts/test-discovery.mjs
           node scripts/check-catalog.mjs
           for file in site/*.js; do node --check "$file"; done

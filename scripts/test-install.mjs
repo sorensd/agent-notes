@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {existsSync,readdirSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {utimesSync,statSync,existsSync,readdirSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -48,11 +48,11 @@ try {
     responses.set('https://raw.githubusercontent.com/'+entry.repo+'/'+entry.sha+'/'+entry.path,bytes)
   }
   writeFileSync(join(dir,'site/community.json'),JSON.stringify({updated:'2026-01-01',skills:entries}))
-  const cache=await prepareOffline(home,async url=>new Response(responses.get(url)))
+  const seed=await prepareOffline(home,async url=>new Response(responses.get(url)))
   const digest=entries[0].sha256
-  assert.deepEqual(Object.keys(cache),[digest])
+  assert.deepEqual(Object.keys(seed.cache),[digest])
   const cacheFile=join(dir,'offline-references.json')
-  writeFileSync(cacheFile,JSON.stringify(cache))
+  writeFileSync(cacheFile,JSON.stringify(seed))
   let calls=0
   const offline=()=>automatic(home,'django query',{offline:true,request:async()=>{calls++;throw Error()}})
   const cached=await offline()
@@ -85,8 +85,12 @@ try {
   revision('b','Use checked multiplication.')
   assert.equal((await online()).loaded[0].sha256,entry.sha256)
   assert.equal(cli().loaded[0].text,'Use checked multiplication.')
-  assert.equal(readdirSync(store).length,1)
-  const path=join(store,readdirSync(store)[0])
+  const records=()=>readdirSync(store).filter(name=>name.endsWith('.json'))
+  assert.equal(records().length,1)
+  const path=join(store,records()[0])
+  const originalInode=statSync(path).ino
+  await online()
+  assert.equal(statSync(path).ino,originalInode)
   // Saving other stacks must neither evict nor hide the original Rust reference.
   const {remember,savedReferences}=await import(pathToFileURL(join(dir,'scripts/reference-cache.mjs')))
   for(let i=0;i<150;i++){
@@ -94,8 +98,24 @@ try {
     const guide=record('example/tools','d'.repeat(40),'guide-'+i+'/SKILL.md',body,['GitHub'])
     remember(store,guide,body.toString())
   }
-  assert.equal(readdirSync(store).length,151)
+  assert.equal(records().length,151)
   assert.equal(savedReferences(store).length,151)
+  assert.equal(cli().loaded[0].sha256,entry.sha256)
+  const oldTemp=join(store,'abcd1234-abcd-4000-a000-0123456789ab.tmp')
+  const activeTemp=join(store,'abcd1234-abcd-4000-b000-0123456789ab.tmp')
+  const unrelated=join(store,'unrelated.tmp')
+  const link=join(store,'abcd1234-abcd-4000-9000-0123456789ab.tmp')
+  for(const f of [oldTemp,activeTemp,unrelated])writeFileSync(f,'temporary')
+  symlinkSync(path,link)
+  utimesSync(oldTemp,1,1)
+  utimesSync(unrelated,1,1)
+  const missing=join(store,records().find(file=>join(store,file)!==path))
+  rmSync(missing)
+  const future=Date.now()+86400000+5000
+  utimesSync(activeTemp,new Date(future),new Date(future))
+  assert.equal(savedReferences(store,undefined,future).length,150)
+  assert(!existsSync(oldTemp))
+  for(const f of [activeTemp,unrelated,link,path])assert(existsSync(f))
   assert.equal(cli().loaded[0].sha256,entry.sha256)
   bytes=Buffer.from('Server content has changed.')
   assert.deepEqual((await online()).loaded,[])
@@ -110,6 +130,8 @@ try {
   const text=bytes.toString()
   writeFileSync(path,JSON.stringify({entry,text,checksum:hash(JSON.stringify([entry,text]))}))
   assert.deepEqual(cli().loaded,[])
+  // Simulate first use of a legacy directory with no index.
+  rmSync(join(store,'lookup-v1.sqlite'),{force:true})
   assert(cli().withheld.some(x=>x.reasons.includes('override')))
   writeFileSync(path,'{')
   assert.deepEqual(cli().loaded,[])

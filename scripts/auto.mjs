@@ -18,11 +18,11 @@ const terms=s=>[...new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.lengt
 const platform={'cloudflare/skills':'cloudflare','Shopify/agent-skills':'shopify','stripe/ai':'stripe','expo/skills':'expo',
   'firebase/agent-skills':'firebase','vercel-labs/agent-skills':'vercel','supabase/agent-skills':'supabase','aws/agent-toolkit-for-aws':'aws'}
 
-// Cache only text that already passed vetting. Coordinates always come from the
-// shipped index, never the cache. Repeat digest and content checks on every read.
+// Keep just the matching public listings with the install seed. Offline tasks
+// need not load the entire discovery snapshot to find these few sources.
 export async function prepareOffline(project,request=fetch){
   const stack=detect(project)
-  if(!stack.length)return {}
+  if(!stack.length)return {entries:[],cache:{}}
   const entries=JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url))).skills
   const ranked=rank(project,'',stack,entries)
   const picks=new Map()
@@ -37,18 +37,19 @@ export async function prepareOffline(project,request=fetch){
       if(vet(e,text,stack).approval)cache[e.sha256]=text
     }catch{ /* Optional public references may be unavailable. */ }
   }))
-  return cache
+  return {entries:[...picks.values()].filter(e=>Object.hasOwn(cache,e.sha256)),cache}
 }
 
 function readCache(){
   try{
     const data=JSON.parse(readFileSync(new URL('../offline-references.json',import.meta.url)))
-    if(data&&typeof data==='object')return data
+    if(Array.isArray(data?.entries)&&data.entries.every(validListing)&&data.cache)return data
+    if(data&&typeof data==='object')return {cache:data} // Earlier install format
   }catch{ /* A checkout or offline installation may have no cache. */ }
-  return {}
+  return {entries:[],cache:{}}
 }
 
-export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true,cache=readCache(),store=request===fetch?cacheRoot:null}={}){
+export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true,seed=readCache(),cache=seed.cache,store=request===fetch?cacheRoot:null}={}){
   const stack=detect(project)
   const result={stack,loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
@@ -68,7 +69,9 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
   // A broad project match must not hide a more specific community topic.
   const covered=new Set(candidates.flatMap(e=>terms([e.id,...(e.keywords||[])].join(' '))))
   const missing=topics.filter(t=>!covered.has(t)&&stack.includes(t))
-  const bundled=candidates.length&&!missing.length?null:JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url)))
+  const needCommunity=!candidates.length||missing.length>0
+  const bundled=needCommunity&&(!offline||!seed.entries)
+    ?JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url))):null
   let entries=bundled?.skills
   const networkError=err=>err instanceof TypeError||err?.name==='TimeoutError'
   if(!candidates.length&&!offline&&external){
@@ -77,7 +80,7 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
       if(online.updated>=bundled.updated&&online.skills?.length&&online.skills.every(validListing))entries=online.skills
     }catch(error){
       if(networkError(error)){
-        const local=await automatic(project,task,{offline:true,cache,store})
+        const local=await automatic(project,task,{offline:true,seed,cache,store})
         if(local.loaded.length){
           local.warnings.push('Community index unreachable. Using rechecked offline references.')
           return local
@@ -92,17 +95,19 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
     const decision=vet(e,bytes,topics)
     return decision.approval?{cached:true,...decision}:decision
   }
-  if(bundled){
+  if(needCommunity){
     if(offline){
       // Dynamic listings may be newer than, or absent from, the shipped catalog.
-      entries=[...entries.filter(e=>Object.hasOwn(cache,e.sha256)),...savedReferences(store)]
+      const keywords=candidates.length?missing:[...topics,...stack]
+      const seeded=(seed.entries||entries).filter(e=>Object.hasOwn(cache,e.sha256))
+      entries=[...seeded,...savedReferences(store,{keywords,task,stack})]
     }
-    let matches=rank(project,task,stack,entries).filter(r=>r.community)
+    let matches=rank(project,task,stack,entries,picks).filter(r=>r.community)
     if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){
       const term=stack.find(t=>topics.includes(t))||stack[0]
       try{
         const fresh=await lookup(term,{warn:()=>result.warnings.push('Partial live discovery')})
-        matches=rank(project,task,stack,[...entries,...fresh]).filter(r=>r.community)
+        matches=rank(project,task,stack,[...entries,...fresh],picks).filter(r=>r.community)
       }catch{result.warnings.push('Live lookup unavailable')}
     }
     const relevant=matches.filter(m=>terms(m.id).some(t=>candidates.length?missing.includes(t):topics.includes(t)||stack.includes(t)))

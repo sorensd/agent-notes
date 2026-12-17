@@ -74,6 +74,48 @@ If a connection fails, the loader can fall back to rechecked local references.
 Offline checks verify stored bytes and rerun the current scanner. They cannot
 detect upstream changes or revocations until a later online lookup.
 
+**Cache lookup and maintenance.**
+
+Node 24 uses its built-in SQLite support to index public metadata. An existing
+cache gets indexed once. New entries update the index as they are saved. Normal
+offline searches rank matching terms and read only shortlisted files. The loader
+still verifies each selected file and scans its text. A missing index can be
+rebuilt from the original files. Without usable SQLite or permission to build the
+index, the loader can fall back to scanning the directory.
+
+The first index operation after 24 hours checks names and modification times,
+refreshes changed records, removes stale index rows and deletes abandoned
+UUID-named temporary writes older than 24 hours. No daemon or cron job is
+required. Unchanged approved files keep their existing bytes and timestamps.
+
+**Offline lookup benchmark.**
+
+Measured 17 December 2026 on Linux with Node 24.19.0. Each fixture contained
+12,000 synthetic 8 KiB skill files and two Rust ownership matches. The broad
+case shared the Rust keyword across all 12,000 files. The targeted case had
+11,998 unrelated Python files. Each timed lookup launched a new CLI process,
+included Node startup and verified both selected references. The numbers
+exclude network and model time.
+
+| Fixture | Version | First lookup | Median of next 15 | Slowest of next 15 | Skill file reads per repeat |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Targeted | 6fa9078 | 733.5 ms | 750.3 ms | 829.3 ms | 12,002 |
+| Targeted | Indexed | 1,067.1 ms | 72.5 ms | 83.0 ms | 2 |
+| Broad | 6fa9078 | 739.1 ms | 747.8 ms | 817.6 ms | 12,002 |
+| Broad | Indexed | 1,083.0 ms | 92.3 ms | 100.1 ms | 2 |
+
+The first indexed lookup includes migration of all 12,000 legacy files. Read
+counts cover reference JSON files only. Timing depends on hardware and OS cache.
+CI checks the file count and selected results. From a checkout, run
+
+```sh
+node bench/cache.mjs . 12000 15 targeted --check
+node bench/cache.mjs . 12000 15 broad --check
+```
+
+To compare another checkout pass its directory in place of `.` and omit
+`--check` for releases before indexing.
+
 **Security boundary.** The loader verifies the complete file digest, checks its
 declared name and screens text for common instruction overrides, hidden characters,
 credential requests, risky execution patterns, embedded active content, encoded

@@ -78,10 +78,13 @@ export async function reference(e,request=fetch) {
 
 const tokens=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1)
 const generic=new Set('js ts and or for skill skills with use help review project the app code best practices'.split(' '))
-export function rank(project,task,stack,entries) {
-  const primary=find(project,task)
+export function rankingTerms(task,stack) {
   const explicit=new Set(tokens(task).filter(x=>!generic.has(x)))
   const hints=new Set(stack.flatMap(tokens))
+  return {explicit,hints}
+}
+export function rank(project,task,stack,entries,primary=find(project,task)) {
+  const {explicit,hints}=rankingTerms(task,stack)
   const unique=new Map()
   for(const e of entries) {
     if(!validListing(e)||catalog.some(c=>c.repo.toLowerCase()===e.repo.toLowerCase()&&c.path===e.path&&c.sha===e.sha)) continue

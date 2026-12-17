@@ -1,8 +1,10 @@
-// One atomic file per public source. Concurrent projects never rewrite a shared index.
+// One atomic file per public source, plus a rebuildable metadata index.
 import {lstatSync,mkdirSync,readdirSync,readFileSync,renameSync,unlinkSync,writeFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
 import {randomUUID} from 'node:crypto'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
+import {rankingTerms} from './find.mjs'
 import {hash,validListing} from './discovery.mjs'
 
 export const cacheRoot=join(homedir(),'.cache','agent-notes','references-v1')
@@ -20,19 +22,113 @@ function readRecord(root,name){
   }catch{return undefined}
 }
 
-// Rank every source without retaining the entire collection of bodies in memory.
-export function savedReferences(root){
+// The index is disposable. Only the original, rechecked record may supply text.
+const recordName=/^[a-f0-9]{64}\.json$/
+const temporary=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.tmp$/
+const day=86400000
+const require=createRequire(import.meta.url)
+
+function indexWriter(db){
+  const put=db.prepare('INSERT OR REPLACE INTO refs VALUES (?,?,?,?)')
+  const clear=db.prepare('DELETE FROM words WHERE file=?')
+  const word=db.prepare('INSERT INTO words VALUES (?,?,?)')
+  return (file,entry,stamp)=>{
+    clear.run(file)
+    put.run(file,entry.id,JSON.stringify(entry),stamp)
+    const strong=new Set(entry.id.split('-'))
+    const tokens=new Set([...strong,...entry.description.toLowerCase().split(/[^a-z0-9]+/)])
+    for(const token of tokens)if(token.length>1)word.run(token,file,strong.has(token)?1:0)
+  }
+}
+
+// Reconcile legacy files once. Later sweeps check names and timestamps, reading
+// bodies only for new or externally changed files. Never age out approved text.
+function reconcile(db,root,now){
+  const known=new Map(db.prepare('SELECT file,stamp FROM refs').all().map(row=>[row.file,row.stamp]))
+  const put=indexWriter(db)
+  for(const file of readdirSync(root)){
+    if(!recordName.test(file)&&!temporary.test(file))continue
+    const path=join(root,file)
+    const info=lstatSync(path,{throwIfNoEntry:false})
+    if(!info?.isFile())continue
+    if(temporary.test(file)){
+      if(now-info.mtimeMs>day)try{unlinkSync(path)}catch{}
+      continue
+    }
+    if(known.get(file)!==info.mtimeMs){
+      const record=readRecord(root,file)
+      if(!record)continue
+      put(file,record.entry,info.mtimeMs)
+    }
+    known.delete(file)
+  }
+  const removeWords=db.prepare('DELETE FROM words WHERE file=?')
+  const removeRef=db.prepare('DELETE FROM refs WHERE file=?')
+  for(const file of known.keys()){
+    removeWords.run(file)
+    removeRef.run(file)
+  }
+  db.prepare('INSERT OR REPLACE INTO maintenance VALUES (1,?)').run(now)
+}
+
+function withIndex(root,write,read,now=Date.now()){
+  const path=join(root,'lookup-v1.sqlite')
+  const info=lstatSync(path,{throwIfNoEntry:false})
+  if(info&&!info.isFile())throw Error('Invalid cache index')
+  const {DatabaseSync}=require('node:sqlite')
+  const db=new DatabaseSync(path)
+  try{
+    db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=2000')
+    if(!db.prepare('PRAGMA user_version').get().user_version){
+      db.exec(`CREATE TABLE IF NOT EXISTS refs(file TEXT PRIMARY KEY,id TEXT,meta TEXT,stamp REAL);
+        CREATE TABLE IF NOT EXISTS words(token TEXT,file TEXT,strong INTEGER,PRIMARY KEY(token,file)) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS by_file ON words(file);
+        CREATE TABLE IF NOT EXISTS maintenance(id INTEGER PRIMARY KEY,last_run INTEGER);
+        PRAGMA user_version=1`)
+    }
+    const due=()=>now-(db.prepare('SELECT last_run FROM maintenance WHERE id=1').get()?.last_run||0)>=day
+    if(write||due()){
+      db.exec('BEGIN IMMEDIATE')
+      if(due())reconcile(db,root,now)
+      if(write)write(indexWriter(db))
+      db.exec('COMMIT')
+    }
+    return read?.(db)
+  }finally{db.close()}
+}
+
+// Score in the index before parsing JSON, including for very common stack terms.
+// Match find.mjs weights. Leave room for curated duplicates before final ranking.
+function candidates(db,{keywords,task,stack}){
+  const {explicit,hints}=rankingTerms(task,stack)
+  const eligible=new Set(keywords)
+  const query=[...new Set([...explicit,...hints,...eligible])].map(t=>
+    [t,Number(explicit.has(t)),Number(hints.has(t)),Number(eligible.has(t))])
+  return db.prepare(`WITH q AS MATERIALIZED (
+      SELECT value->>0 AS token,value->>1 AS requested,value->>2 AS inferred,value->>3 AS eligible
+      FROM json_each(?)
+    ), scores AS (
+      SELECT file, sum(requested*(3+15*strong))+min(12,sum(inferred*(1+5*strong))) AS score
+      FROM q CROSS JOIN words USING(token)
+      GROUP BY file HAVING max(eligible*strong)=1
+    )
+    SELECT meta FROM scores JOIN refs USING(file)
+    ORDER BY score+80*(id=?) DESC,id,file LIMIT 64`).all(JSON.stringify(query),task.trim().toLowerCase())
+}
+
+export function savedReferences(root,query,now){
   if(!root)return []
   try{
     if(!lstatSync(root).isDirectory())return []
-    const entries=[]
-    for(const name of readdirSync(root)){
-      if(!/^[a-f0-9]{64}\.json$/.test(name))continue
-      const record=readRecord(root,name)
-      if(record)entries.push(record.entry)
-    }
-    return entries
-  }catch{return []}
+    return withIndex(root,null,db=>{
+      const rows=query?candidates(db,query):db.prepare('SELECT meta FROM refs').all()
+      return rows.map(row=>JSON.parse(row.meta)).filter(validListing)
+    },now)
+  }catch{
+    // Older Node builds or an unavailable index can still read the original files.
+    try{return readdirSync(root).filter(name=>recordName.test(name)).map(name=>readRecord(root,name)?.entry).filter(Boolean)}
+    catch{return []}
+  }
 }
 
 // A concurrent update can replace a revision between ranking and loading.
@@ -48,8 +144,24 @@ export function remember(root,e,text){
   if(!validListing(entry))throw Error('Invalid cache metadata')
   mkdirSync(root,{recursive:true,mode:0o700})
   if(!lstatSync(root).isDirectory())throw Error('Invalid cache directory')
+  const name=filename(entry)
+  const old=readRecord(root,name)
+  if(old?.entry.sha===sha&&old.entry.sha256===sha256&&old.text===text){
+    try{withIndex(root)}catch{ /* The verified file remains usable. */ }
+    return
+  }
   const tmp=join(root,randomUUID()+'.tmp')
   writeFileSync(tmp,JSON.stringify({entry,text,checksum:hash(JSON.stringify([entry,text]))}),{mode:0o600,flag:'wx'})
-  try{renameSync(tmp,join(root,filename(entry)))}
-  catch(error){unlinkSync(tmp);throw error}
+  const pathOnDisk=join(root,name)
+  try{
+    withIndex(root,put=>{
+      const stamp=lstatSync(tmp).mtimeMs
+      put(name,entry,stamp)
+      renameSync(tmp,pathOnDisk)
+    })
+  }catch{
+    if(lstatSync(tmp,{throwIfNoEntry:false})){
+      try{renameSync(tmp,pathOnDisk)}catch(failure){unlinkSync(tmp);throw failure}
+    }
+  }
 }

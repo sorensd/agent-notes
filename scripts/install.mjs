@@ -72,9 +72,9 @@ if(!values.uninstall){
       cpSync(source,join(staging,name),{recursive:true,filter:path=>!lstatSync(path).isSymbolicLink()})
     }
     if(!values.offline&&process.env.npm_config_offline!=='true'){
-      const cache=await prepareOffline(process.cwd())
-      writeFileSync(join(staging,'offline-references.json'),JSON.stringify(cache),{mode:0o600})
-      console.log('Screened community references available offline:',Object.keys(cache).length)
+      const seed=await prepareOffline(process.cwd())
+      writeFileSync(join(staging,'offline-references.json'),JSON.stringify(seed),{mode:0o600})
+      console.log('Screened community references available offline:',seed.entries.length)
     }
     writeFileSync(join(staging,'.managed'),'sorensd/agent-notes\n')
     const backup=staging+'-old'

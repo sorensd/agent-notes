@@ -15,6 +15,7 @@ Codex, Claude Code and OpenCode v2 across projects and caches screened public
 references for the current stack. Use `--offline` to skip reference downloads.
 When you switch projects, the next online lookup saves matching references for
 offline use across projects. Each lookup checks them again. No reinstall is needed.
+See the [12,000-reference offline benchmark](INSTALL.md#automatic-reference-loading).
 
 ```sh
 npx github:sorensd/agent-notes
