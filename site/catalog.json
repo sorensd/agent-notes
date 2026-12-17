@@ -1,0 +1,589 @@
+[
+  {
+    "id": "cloudflare",
+    "repo": "cloudflare/skills",
+    "path": "skills/cloudflare/SKILL.md",
+    "ref": "main",
+    "title": "Cloudflare architecture",
+    "vendor": "Cloudflare",
+    "description": "Choose a Cloudflare service for edge compute, storage, networking or AI.",
+    "packages": [
+      "@cloudflare/vite-plugin",
+      "@cloudflare/workers-types"
+    ],
+    "files": [
+      "wrangler.toml",
+      "wrangler.jsonc",
+      "wrangler.json"
+    ],
+    "keywords": [
+      "cloudflare",
+      "edge architecture",
+      "cloudflare services",
+      "workers ai"
+    ],
+    "checked": "2026-12-17",
+    "sha": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+    "sha256": "b0fe2717858521a8e20b24dfe1a88087dee83577a897ac09c999f5746aa32703"
+  },
+  {
+    "id": "workers-best-practices",
+    "repo": "cloudflare/skills",
+    "path": "skills/workers-best-practices/SKILL.md",
+    "ref": "main",
+    "title": "Workers code review",
+    "vendor": "Cloudflare",
+    "description": "Review production Worker code, bindings and runtime behavior.",
+    "packages": [
+      "@cloudflare/workers-types",
+      "@cloudflare/vitest-pool-workers",
+      "@cloudflare/vite-plugin"
+    ],
+    "files": [
+      "wrangler.toml",
+      "wrangler.jsonc",
+      "wrangler.json"
+    ],
+    "keywords": [
+      "cloudflare workers",
+      "worker bindings",
+      "workers runtime",
+      "workers performance"
+    ],
+    "checked": "2026-12-17",
+    "sha": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+    "sha256": "9d536f865544f4bb91e5f98efdffe9f66318d40e50876fd65076ba157fca6557"
+  },
+  {
+    "id": "durable-objects",
+    "repo": "cloudflare/skills",
+    "path": "skills/durable-objects/SKILL.md",
+    "ref": "main",
+    "title": "Durable Objects",
+    "vendor": "Cloudflare",
+    "description": "Implement persistent state and coordinate concurrent requests with Durable Objects.",
+    "packages": [],
+    "files": [],
+    "keywords": [
+      "durable object",
+      "durable objects",
+      "websocket hibernation",
+      "durableobjects"
+    ],
+    "checked": "2026-12-17",
+    "sha": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+    "sha256": "ef690603d7d998a25ba9748c79f399bb75d943fe1955ba258167116c101ef98c"
+  },
+  {
+    "id": "wrangler",
+    "repo": "cloudflare/skills",
+    "path": "skills/wrangler/SKILL.md",
+    "ref": "main",
+    "title": "Wrangler projects",
+    "vendor": "Cloudflare",
+    "description": "Run or debug development, preview and deployment commands in Wrangler projects.",
+    "packages": [
+      "wrangler"
+    ],
+    "files": [
+      "wrangler.toml",
+      "wrangler.jsonc",
+      "wrangler.json"
+    ],
+    "keywords": [
+      "wrangler",
+      "wrangler deploy",
+      "wrangler dev"
+    ],
+    "checked": "2026-12-17",
+    "sha": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+    "sha256": "b9640d33242a454ea1bdf007175e49e5419c6ba16f6b998e6ca0995d2bef5b7b"
+  },
+  {
+    "id": "cf-cli",
+    "repo": "cloudflare/skills",
+    "path": "skills/cf-cli/SKILL.md",
+    "ref": "main",
+    "title": "Cloudflare CLI",
+    "vendor": "Cloudflare",
+    "description": "Find Cloudflare CLI commands and configure tools for a Cloudflare project.",
+    "packages": [],
+    "files": [],
+    "keywords": [
+      "cf cli",
+      "cloudflare cli",
+      "cf-cli"
+    ],
+    "checked": "2026-12-17",
+    "sha": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
+    "sha256": "e40515aaaa8d71d688af6d462b590b8100428fbc9fcd1eb0dadf08ad11f57655"
+  },
+  {
+    "id": "shopify-dev",
+    "repo": "Shopify/agent-skills",
+    "path": "shopify-dev/SKILL.md",
+    "ref": "main",
+    "title": "Shopify API discovery",
+    "vendor": "Shopify",
+    "description": "Find Shopify developer documentation when the target API is still unclear.",
+    "packages": [
+      "@shopify/shopify-app-react-router",
+      "@shopify/shopify-app-remix"
+    ],
+    "files": [
+      "shopify.app.toml"
+    ],
+    "keywords": [
+      "shopify development",
+      "shopify documentation",
+      "shopify api"
+    ],
+    "checked": "2026-12-17",
+    "sha": "6b9ed0552d5116ee33d0e211dfa6681f2f5bdffe",
+    "sha256": "40a8a97e66521ce6a180457c818f019f188ff82cbc1fe0bd9f353edc25e50ffc"
+  },
+  {
+    "id": "shopify-admin",
+    "repo": "Shopify/agent-skills",
+    "path": "shopify-admin/SKILL.md",
+    "ref": "main",
+    "title": "Shopify Admin GraphQL",
+    "vendor": "Shopify",
+    "description": "Build merchant integrations using Shopify Admin queries and mutations.",
+    "packages": [
+      "@shopify/admin-api-client",
+      "@shopify/shopify-api"
+    ],
+    "files": [
+      "shopify.app.toml"
+    ],
+    "keywords": [
+      "shopify admin",
+      "shopify orders",
+      "admin graphql",
+      "shopify import"
+    ],
+    "checked": "2026-12-17",
+    "sha": "6b9ed0552d5116ee33d0e211dfa6681f2f5bdffe",
+    "sha256": "cc0b480b86c851bf2d084ac1e5bc0f0f995d60f43e53578cbd66a9287271a9e8"
+  },
+  {
+    "id": "shopify-liquid",
+    "repo": "Shopify/agent-skills",
+    "path": "shopify-liquid/SKILL.md",
+    "ref": "main",
+    "title": "Shopify themes",
+    "vendor": "Shopify",
+    "description": "Implement storefront theme templates, sections and dynamic Liquid output.",
+    "packages": [
+      "@shopify/theme-check-node"
+    ],
+    "files": [
+      "layout/theme.liquid",
+      "config/settings_schema.json",
+      ".theme-check.yml"
+    ],
+    "keywords": [
+      "liquid",
+      "shopify theme",
+      "shopify dawn",
+      "theme check"
+    ],
+    "checked": "2026-12-17",
+    "sha": "6b9ed0552d5116ee33d0e211dfa6681f2f5bdffe",
+    "sha256": "384d2b20844b96decac3f59df54441774ee602036600bf9593eab9a39b3ec826"
+  },
+  {
+    "id": "shopify-storefront-graphql",
+    "repo": "Shopify/agent-skills",
+    "path": "shopify-storefront-graphql/SKILL.md",
+    "ref": "main",
+    "title": "Shopify storefronts",
+    "vendor": "Shopify",
+    "description": "Query products and manage carts through the Storefront GraphQL API.",
+    "packages": [
+      "@shopify/storefront-api-client",
+      "@shopify/hydrogen"
+    ],
+    "files": [],
+    "keywords": [
+      "shopify storefront",
+      "storefront graphql",
+      "headless shopify",
+      "hydrogen"
+    ],
+    "checked": "2026-12-17",
+    "sha": "6b9ed0552d5116ee33d0e211dfa6681f2f5bdffe",
+    "sha256": "5d51ef38d5d357ec856c9a55e21996acf0d739acd4f19d2d1c4f83c60c9e5df6"
+  },
+  {
+    "id": "shopify-functions",
+    "repo": "Shopify/agent-skills",
+    "path": "shopify-functions/SKILL.md",
+    "ref": "main",
+    "title": "Shopify Functions",
+    "vendor": "Shopify",
+    "description": "Implement backend customizations for discounts, cart transforms and checkout validation.",
+    "packages": [
+      "@shopify/shopify_function"
+    ],
+    "files": [],
+    "keywords": [
+      "shopify functions",
+      "cart transform",
+      "shopify discount",
+      "checkout validation"
+    ],
+    "checked": "2026-12-17",
+    "sha": "6b9ed0552d5116ee33d0e211dfa6681f2f5bdffe",
+    "sha256": "6e9c7ca063cb0ab95115016e37e233636bc4d3c083e20a8073a5e42fbd00d5fe"
+  },
+  {
+    "id": "vercel-react-best-practices",
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/react-best-practices/SKILL.md",
+    "ref": "main",
+    "title": "React and Next.js performance",
+    "vendor": "Vercel",
+    "description": "Review rendering, data fetching and bundle performance in React and Next.js.",
+    "packages": [
+      "react",
+      "next"
+    ],
+    "files": [
+      "next.config.js",
+      "next.config.ts",
+      "next.config.mjs"
+    ],
+    "keywords": [
+      "react performance",
+      "next.js",
+      "nextjs",
+      "react rendering",
+      "bundle optimization"
+    ],
+    "checked": "2026-12-17",
+    "sha": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "sha256": "0d00155e1626c715a89a7d006f46b388df2bbe955cf46f67ca05dce49babeec5"
+  },
+  {
+    "id": "web-design-guidelines",
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/web-design-guidelines/SKILL.md",
+    "ref": "main",
+    "title": "Web interface review",
+    "vendor": "Vercel",
+    "description": "Audit a web interface for accessibility, interaction and visual quality.",
+    "packages": [
+      "react-dom"
+    ],
+    "files": [],
+    "keywords": [
+      "accessibility",
+      "web design",
+      "review ui",
+      "review ux",
+      "design audit",
+      "keyboard navigation"
+    ],
+    "checked": "2026-12-17",
+    "sha": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "sha256": "360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070"
+  },
+  {
+    "id": "supabase",
+    "repo": "supabase/agent-skills",
+    "path": "skills/supabase/SKILL.md",
+    "ref": "main",
+    "title": "Supabase integration",
+    "vendor": "Supabase",
+    "description": "Connect Supabase services, authentication, storage and realtime data.",
+    "packages": [
+      "@supabase/supabase-js",
+      "@supabase/ssr",
+      "supabase"
+    ],
+    "files": [
+      "supabase/config.toml"
+    ],
+    "keywords": [
+      "supabase",
+      "supabase auth",
+      "supabase realtime",
+      "supabase storage"
+    ],
+    "checked": "2026-12-17",
+    "sha": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+    "sha256": "697e0e949f97621c6fc1784169eb3ccbf673747d6bb8299a52962d3d84d93dc6"
+  },
+  {
+    "id": "supabase-postgres-best-practices",
+    "repo": "supabase/agent-skills",
+    "path": "skills/supabase-postgres-best-practices/SKILL.md",
+    "ref": "main",
+    "title": "PostgreSQL performance",
+    "vendor": "Supabase",
+    "description": "Review PostgreSQL schemas, indexes and query behavior across hosting environments.",
+    "packages": [
+      "pg",
+      "postgres",
+      "@supabase/supabase-js"
+    ],
+    "files": [
+      "supabase/config.toml"
+    ],
+    "keywords": [
+      "postgres",
+      "postgresql",
+      "row level security",
+      "postgres indexes",
+      "query plan"
+    ],
+    "checked": "2026-12-17",
+    "sha": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+    "sha256": "ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855"
+  },
+  {
+    "id": "stripe-best-practices",
+    "repo": "stripe/ai",
+    "path": "skills/stripe-best-practices/SKILL.md",
+    "ref": "main",
+    "title": "Stripe integration",
+    "vendor": "Stripe",
+    "description": "Choose a Stripe payment API and plan the test environment and checkout flow.",
+    "packages": [
+      "stripe",
+      "@stripe/stripe-js",
+      "@stripe/react-stripe-js",
+      "@stripe/stripe-react-native"
+    ],
+    "files": [],
+    "keywords": [
+      "stripe",
+      "stripe checkout",
+      "payment intent",
+      "checkout sessions",
+      "stripe webhooks"
+    ],
+    "checked": "2026-12-17",
+    "sha": "3154ef8f493aabeb51b0a056ae5b4e27fa119eff",
+    "sha256": "f0ea9151dffdc6e7224ffc6f1e23c508087eaa1d58d496180e312a8d6806e9ad"
+  },
+  {
+    "id": "expo-router",
+    "repo": "expo/skills",
+    "path": "plugins/expo/skills/expo-router/SKILL.md",
+    "ref": "main",
+    "title": "Expo Router",
+    "vendor": "Expo",
+    "description": "Build file-based navigation with route groups, stacks and links.",
+    "packages": [
+      "expo-router"
+    ],
+    "files": [
+      "app/_layout.tsx",
+      "src/app/_layout.tsx"
+    ],
+    "keywords": [
+      "expo router",
+      "expo navigation",
+      "expo-router",
+      "expo routes"
+    ],
+    "checked": "2026-12-17",
+    "sha": "c97d6a84c8aac50ce6ba7a61749bccdacfdbfe60",
+    "sha256": "876ce36e44c6d8d63faf8ffe20eca460339f0157a78479afdcf8fae1b24dd678"
+  },
+  {
+    "id": "expo-data-fetching",
+    "repo": "expo/skills",
+    "path": "plugins/expo/skills/expo-data-fetching/SKILL.md",
+    "ref": "main",
+    "title": "Expo data loading",
+    "vendor": "Expo",
+    "description": "Handle requests, retries, offline data and cache behavior in Expo apps.",
+    "packages": [
+      "expo"
+    ],
+    "files": [],
+    "keywords": [
+      "expo data",
+      "expo caching",
+      "expo offline",
+      "react native fetching"
+    ],
+    "checked": "2026-12-17",
+    "sha": "c97d6a84c8aac50ce6ba7a61749bccdacfdbfe60",
+    "sha256": "868f06c0254081ceb3bd74e42a4dd7ab8d75cb49e2f708ef31d5b14acce2c624"
+  },
+  {
+    "id": "expo-upgrade",
+    "repo": "expo/skills",
+    "path": "plugins/expo/skills/expo-upgrade/SKILL.md",
+    "ref": "main",
+    "title": "Expo SDK upgrades",
+    "vendor": "Expo",
+    "description": "Upgrade the Expo SDK and resolve dependency conflicts.",
+    "packages": [
+      "expo"
+    ],
+    "files": [
+      "app.config.ts",
+      "eas.json"
+    ],
+    "keywords": [
+      "expo sdk",
+      "upgrade expo",
+      "expo upgrade",
+      "expo dependency"
+    ],
+    "checked": "2026-12-17",
+    "sha": "c97d6a84c8aac50ce6ba7a61749bccdacfdbfe60",
+    "sha256": "33283ee8e22ecead9b65bc149d49247130a12702a58c4759e15bd06b1fc33b7b"
+  },
+  {
+    "id": "firebase-basics",
+    "repo": "firebase/agent-skills",
+    "path": "skills/firebase-basics/SKILL.md",
+    "ref": "main",
+    "title": "Firebase setup",
+    "vendor": "Firebase",
+    "description": "Configure the Firebase CLI and confirm the active project.",
+    "packages": [
+      "firebase",
+      "firebase-tools",
+      "firebase-admin"
+    ],
+    "files": [
+      "firebase.json",
+      ".firebaserc"
+    ],
+    "keywords": [
+      "firebase",
+      "firebase cli",
+      "firebase project"
+    ],
+    "checked": "2026-12-17",
+    "sha": "2b37ae267308d9d608b61ee04de775442c6e6560",
+    "sha256": "32384fc3ff62a63a6feef692c3ba657db66c37af37f1f72dd4dbc20f33510d59"
+  },
+  {
+    "id": "firebase-auth-basics",
+    "repo": "firebase/agent-skills",
+    "path": "skills/firebase-auth-basics/SKILL.md",
+    "ref": "main",
+    "title": "Firebase Authentication",
+    "vendor": "Firebase",
+    "description": "Set up sign-in, user management and authentication-aware access rules.",
+    "packages": [
+      "@firebase/auth",
+      "firebase",
+      "@react-native-firebase/auth"
+    ],
+    "files": [
+      "firebase.json"
+    ],
+    "keywords": [
+      "firebase auth",
+      "firebase sign in",
+      "firebase authentication"
+    ],
+    "checked": "2026-12-17",
+    "sha": "2b37ae267308d9d608b61ee04de775442c6e6560",
+    "sha256": "0b695aaa1f989367cb9088af916ad86d51a3087bf2733c6fb154123ab0646cd0"
+  },
+  {
+    "id": "aws-cdk",
+    "repo": "aws/agent-toolkit-for-aws",
+    "path": "skills/core-skills/aws-cdk/SKILL.md",
+    "ref": "main",
+    "title": "AWS CDK",
+    "vendor": "AWS",
+    "description": "Author and troubleshoot AWS infrastructure defined in TypeScript or Python.",
+    "packages": [
+      "aws-cdk-lib",
+      "aws-cdk"
+    ],
+    "files": [
+      "cdk.json"
+    ],
+    "keywords": [
+      "aws cdk",
+      "aws-cdk",
+      "cdk deploy",
+      "cdk synth"
+    ],
+    "checked": "2026-12-17",
+    "sha": "00984871346280e7766d78cd22c28c2126a4e65f",
+    "sha256": "af178f8e909efd66496b09c7301c5e11ef96681fd62bf91406dcb340a18aacf6"
+  },
+  {
+    "id": "aws-iam",
+    "repo": "aws/agent-toolkit-for-aws",
+    "path": "skills/core-skills/aws-iam/SKILL.md",
+    "ref": "main",
+    "title": "AWS IAM",
+    "vendor": "AWS",
+    "description": "Check IAM behavior when reasoning about identities, permissions and policies.",
+    "packages": [
+      "@aws-sdk/client-iam"
+    ],
+    "files": [],
+    "keywords": [
+      "aws iam",
+      "iam policy",
+      "iam role",
+      "iam permissions"
+    ],
+    "checked": "2026-12-17",
+    "sha": "00984871346280e7766d78cd22c28c2126a4e65f",
+    "sha256": "467fb3ce20504b18074957fb0401ba8a3777b6383b36c64c181d5d52b4bc6c2c"
+  },
+  {
+    "id": "aws-serverless",
+    "repo": "aws/agent-toolkit-for-aws",
+    "path": "skills/core-skills/aws-serverless/SKILL.md",
+    "ref": "main",
+    "title": "AWS serverless",
+    "vendor": "AWS",
+    "description": "Select a serverless compute option and identify the appropriate service guide.",
+    "packages": [
+      "@aws-sdk/client-lambda"
+    ],
+    "files": [],
+    "keywords": [
+      "aws lambda",
+      "aws serverless",
+      "amazon lambda"
+    ],
+    "checked": "2026-12-17",
+    "sha": "00984871346280e7766d78cd22c28c2126a4e65f",
+    "sha256": "82d3cf86480134bbcc3c66877e1c0d1a7b71ff42ee7f464cde076f988c4bb7a6"
+  },
+  {
+    "id": "aws-sdk-js-v3-usage",
+    "repo": "aws/agent-toolkit-for-aws",
+    "path": "skills/core-skills/aws-sdk-js-v3-usage/SKILL.md",
+    "ref": "main",
+    "title": "AWS SDK for JavaScript",
+    "vendor": "AWS",
+    "description": "Integrate AWS services through JavaScript SDK v3 clients.",
+    "packages": [
+      "@aws-sdk/client-s3",
+      "@aws-sdk/client-dynamodb",
+      "@aws-sdk/client-sqs",
+      "@aws-sdk/client-lambda",
+      "@aws-sdk/client-sts"
+    ],
+    "files": [],
+    "keywords": [
+      "aws sdk",
+      "aws javascript",
+      "aws-sdk",
+      "s3 client"
+    ],
+    "checked": "2026-12-17",
+    "sha": "00984871346280e7766d78cd22c28c2126a4e65f",
+    "sha256": "81ccc620a5f977d485254d0df698d296c2ce705adb6cd0be7add02dfb68cc786"
+  }
+]

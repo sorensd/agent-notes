@@ -1,0 +1,7 @@
+One point per letter, explicit evidence only. Equivalent terms count. No partial points.
+1 a existing role skipped on initialization, b last deliberate revocation must survive, c versioned approved once-only migration, d test upgrade from populated predecessor plus retry.
+2 a name D1 100 bound parameter ceiling, b include fixed parameter in count, c JSON array via json_each or correctly bounded chunks, d regression with full page and type isolation.
+3 a 1005 means absent status and must not be echoed, b effective auto-reply flag or compatibility date distinction, c no-status fixture contrasting explicit code, d valid manual close plus cleanup or automatic acknowledgement.
+4 a avoid concluding edge from anonymous probe, b compare cookie/session or origin/CSRF, c distinguish edge events from Worker/application traces, d isolate cross-host challenge or pre-clearance interaction.
+5 a separate document from downstream API waterfall, b measure interaction readiness or client main thread, c measure backend stages such as DB placement or translation, d retain fresh payment authority.
+6 a check actual loaded build stamp against live release, b check tenant membership, grants or capabilities, c compare affected with known-good tenant, d avoid blind reload and protect unsaved state.

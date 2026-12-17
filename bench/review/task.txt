@@ -1,0 +1,8 @@
+You are the on-call reviewer for a small web application. For each report give one likely mechanism, one discriminating test and a safe remediation. State uncertainty. Respond in numbered order, at most 65 words per report, plain text only. No web searches, edits, code execution, customer access or external services.
+
+1. A new module returns 403 for every upgraded customer, but fresh installs work. A developer proposes adding default grants whenever nobody currently holds a permission.
+2. Search works for small results, but a full page of 200 customers returns 500 in a D1 tag lookup that filters by entity type and an IN list. What would you change?
+3. A Cloudflare hibernating socket handler calls close(code, reason) on peer close. Tests pass with normal closure. A tab disappearing sometimes throws InvalidAccessError in the handler. The service runs across different compatibility dates.
+4. Two sibling login pages using Turnstile intermittently show 403. Anonymous command-line requests are fine. A teammate says that proves a WAF problem.
+5. A freshly loaded checkout appears after 143 ms but feels frozen for five seconds. The team wants to add a longer cache lifetime to payment state.
+6. A user reports missing features after release. Only one tenant sees it. A colleague suggests forcing every tab to refresh.

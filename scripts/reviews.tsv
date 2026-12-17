@@ -34,3 +34,5 @@ security/identity.md	348591ca6d7cb30c82edaf0efcdb7c9471d8cbb0d269b76e22e770c47ca
 security/review.md	777e28ca50f24e1bec449ea1f3fac12e8ed62102b6a292c799965358496ca8ca	Test rejected protected effects separately from permitted denial telemetry.
 templates/implementation.md	a4f067cb28419d7786341af6662c739ad905eef53d2bff875e57da82e341dc08	Render placeholders as visible text while retaining the former anchor.
 testing/strategy.md	609889c6c64edd710673ac9b12fce8f1918572ee1e2df7898deba57e4639e23a	Exercise the last revoked grant and separate load shedding from speedup claims.
+README.md	c371ef08ed611cc7f4c33022b247652427996bf729f9cae98509432738f4b871	Lead with permission replay, measured comparisons and stack discovery. Preserve historical aliases, original cases and all 44 routes.
+SKILL.md	ba7403dcde68cf77eda74052f089e64ed7e0b6786d1adb4e57875dcdbf5efafe	Include stack-aware discovery in the description and add optional pinned retrieval while keeping the original routes.

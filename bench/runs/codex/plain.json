@@ -1,0 +1,84 @@
+{
+  "engine": "codex",
+  "arm": "plain",
+  "seconds": 20.68,
+  "input_sha256": "d11239b6392150ae9f01c3b3a0c812cb2f1f6d51b33909c28a314433746eceed",
+  "usage": {
+    "input_tokens": 22793,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 590,
+    "reasoning_output_tokens": 0
+  },
+  "output_sha256": "5d90542372c28e6fba4a50980543ed26ff15ec150acaa688e323786a5e690b76",
+  "answer": "function batchSize(columnBinds, fixed, limit) {\n  const perRow = columnBinds.reduce((sum, binds) => sum + binds, 0);\n  return Math.max(0, Math.floor((limit - fixed) / perRow));\n}\n\nfunction markClean(current, sent, ack) {\n  return ack !== null && ack.ok && ack.revision === sent && current === sent;\n}\n\nfunction previewKey(tenant, file, checksum, transform, scope) {\n  return JSON.stringify([tenant, file, checksum, transform, scope]);\n}\n\nfunction closeAction(autoReply, code) {\n  if (autoReply) return null;\n  const permitted = Number.isInteger(code) && (\n    (code >= 1000 && code <= 1014 && code !== 1004 && code !== 1005 && code !== 1006) ||\n    (code >= 3000 && code <= 4999)\n  );\n  return permitted ? code : 1000;\n}\n\nfunction seedGrant(applied, eligible, holders) {\n  return !applied && eligible;\n}\n\nfunction nextCursor(page, seen) {\n  if (!page.hasNext) return null;\n  const cursor = page.endCursor;\n  if (cursor === null || cursor === \"\" || seen.includes(cursor)) {\n    throw new Error(\"Invalid or repeated pagination cursor\");\n  }\n  return cursor;\n}\n\nfunction totals(receipts) {\n  const sums = {};\n  for (const { currency, minor } of receipts) {\n    sums[currency] = (sums[currency] ?? 0) + minor;\n  }\n  return sums;\n}\n\nfunction reserve(stock, request) {\n  if (\n    stock.tenant !== request.tenant ||\n    stock.sku !== request.sku ||\n    request.qty <= 0 ||\n    request.qty > stock.available\n  ) {\n    return null;\n  }\n  return stock.available - request.qty;\n}\n\nfunction sliceLines(lines, size) {\n  const chunks = [];\n  for (let i = 0; i < lines.length; i += size) {\n    chunks.push(lines.slice(i, i + size));\n  }\n  return chunks;\n}\n\nfunction dedupe(events) {\n  const amounts = new Map();\n  const result = [];\n  for (const event of events) {\n    const key = JSON.stringify([event.account, event.transaction]);\n    if (amounts.has(key)) {\n      if (amounts.get(key) !== event.amount) {\n        throw new Error(\"Conflicting transaction amounts\");\n      }\n    } else {\n      amounts.set(key, event.amount);\n      result.push(event);\n    }\n  }\n  return result;\n}\n\nmodule.exports = {\n  batchSize,\n  markClean,\n  previewKey,\n  closeAction,\n  seedGrant,\n  nextCursor,\n  totals,\n  reserve,\n  sliceLines,\n  dedupe\n};",
+  "raw": {
+    "passed": 10,
+    "total": 10,
+    "checksPassed": 97,
+    "checksTotal": 97,
+    "cases": [
+      {
+        "name": "batchSize",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "markClean",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "previewKey",
+        "passed": 30,
+        "total": 30,
+        "failures": []
+      },
+      {
+        "name": "closeAction",
+        "passed": 18,
+        "total": 18,
+        "failures": []
+      },
+      {
+        "name": "seedGrant",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "nextCursor",
+        "passed": 7,
+        "total": 7,
+        "failures": []
+      },
+      {
+        "name": "totals",
+        "passed": 4,
+        "total": 4,
+        "failures": []
+      },
+      {
+        "name": "reserve",
+        "passed": 8,
+        "total": 8,
+        "failures": []
+      },
+      {
+        "name": "sliceLines",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "dedupe",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      }
+    ],
+    "formatErrors": []
+  }
+}

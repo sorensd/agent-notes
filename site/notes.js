@@ -1,0 +1,202 @@
+'use strict'
+const workers = 'platform/cloudflare-workers.md#'
+const speed = 'platform/fast-data-hydration.md#'
+const notes = [
+  {
+    topic:'Performance', stack:'Workers · D1',
+    title:'A fast page hides a slow checkout',
+    symptom:'The document responded in 143 ms. Three fresh reads of the same checkout each took over five seconds.',
+    ask:'Checkout takes five seconds. What would you investigate first?',
+    answers:['Compress the 9 KB response','Trace the checkout read and its start time','Cache the last payment total across requests'],
+    correct:1,
+    proof:'The client waited for translations. Repeated reads and serial work far from the database added more delay. Measure time to a usable checkout and recheck payment authority at write time.',
+    path:speed+'a-fast-shell-can-still-hide-a-five-second-checkout'
+  },
+  {
+    topic:'Databases', stack:'Cloudflare D1',
+    title:'Small searches work. Full pages return 500.',
+    symptom:'The page query succeeds. A secondary tag lookup breaks as the result set grows to 200 customers.',
+    ask:'D1 returns HTTP 500 on full pages. What would you inspect?',
+    trace:'SELECT tags … WHERE type = ?\nAND id IN (? × 200)',
+    answers:['Count every bind in the secondary query','Increase the browser timeout','Stop loading tags after the first 100 rows'],
+    correct:0,
+    proof:'200 IDs and one type generated 201 binds against a limit of 100. Bind scalar IDs as one JSON array using json_each, bound the payload and test the maximum page with unrelated entities.',
+    path:workers+'full-pages-fail-with-http-500-while-small-searches-work'
+  },
+  {
+    topic:'Integrations', stack:'Shopify · TypeScript',
+    title:'A typed import could miss line 101',
+    symptom:'A code review exposed a pagination risk. An order could look complete before the final line had arrived.',
+    ask:'The order list is complete. What proves the import has all 101 lines?',
+    trace:'orders.hasNextPage     false\nlineItems.hasNextPage  true',
+    answers:['The type checker passed','The final order count matches','Finish each line cursor and verify the IDs'],
+    correct:2,
+    proof:'Each nested connection can have more pages. Track its own cursor and source revision. Interrupt page two, replay and assert exact IDs, quantities, amount and currency before marking the import complete.',
+    path:'engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines'
+  },
+  {
+    topic:'Security', stack:'Access control',
+    title:'The revoked grant that came back',
+    symptom:'A replay of a permission seeder restored a grant after an administrator had removed its last holder.',
+    ask:'Nobody holds a permission. Should the initializer grant it again?',
+    trace:'revoke export → 0 holders\nrestart       → 1 holder',
+    answers:['Yes, if the grant count is zero','Only under explicit migration authority','Yes, after every new build stamp'],
+    correct:1,
+    proof:'Zero holders can mean an intentional revocation. Record migration completion atomically with approved grants. Revoke the last one and restart twice to prove it stays denied.',
+    path:workers+'a-release-test-must-start-from-the-previous-releases-data-2026-09'
+  },
+  {
+    topic:'Integrations', stack:'WebSocket · Workers',
+    title:'A normal disconnect breaks the handler',
+    symptom:'A browser closes its socket without sending a status. The handler throws InvalidAccessError when it tries to reply.',
+    ask:'A Worker sees close code 1005. What should the handler do?',
+    trace:'webSocketClose → 1005\nws.close(1005) → InvalidAccessError',
+    answers:['Echo the code without the reason','Retry the same close on a timer','Check the auto-reply flag and clean up once'],
+    correct:2,
+    proof:'1005 represents a missing status locally and cannot go on the wire. Let the runtime acknowledge if configured. Otherwise use a permitted close. Include a no-status fixture.',
+    path:workers+'hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket'
+  },
+  {
+    topic:'Performance', stack:'FFmpeg',
+    title:'The benchmark skipped the slow path',
+    symptom:'A 12-second UHD clip flew through the encoder. Longer jobs opened and decoded the same source five times.',
+    ask:'Which benchmark would expose the branch that missed long clips?',
+    trace:'fast path → SDR UHD, duration ≤ 60 s\nfallback  → decode per rendition',
+    answers:['Test 59, 60 and 61 seconds and count decodes','Run the 12-second clip 100 more times','Count only the successfully encoded files'],
+    correct:0,
+    proof:'The short clip always qualified for the fast path. Exercise both sides of the predicate and verify source decodes, output quality, fallback and end-to-end time on the actual host.',
+    path:'engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path'
+  },
+  {
+    topic:'Workflow', stack:'Git · Worktrees',
+    title:'A stash turns up in the wrong worktree',
+    symptom:'Two agents stash their edits in separate worktrees. One pops the other agent’s changes.',
+    ask:'How should two agents checkpoint independent work?',
+    trace:'tree A → git stash\ntree B → git stash\ntree A → git stash pop',
+    answers:['Assume each worktree owns a stash','Commit on separate branches or save patches','Pop twice in the first worktree'],
+    correct:1,
+    proof:'Linked worktrees share refs/stash. Keep checkpoints private to each slice and check the checkout, branch and commit before integration. Never discard unfamiliar edits.',
+    path:'process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo'
+  },
+  {
+    topic:'Frontend', stack:'Forms · Autofill',
+    title:'Unsaved changes before anyone typed',
+    symptom:'A password manager touched the form after hydration. A delay hid the warning but could swallow an early edit.',
+    ask:'How can a form preserve edits during hydration?',
+    trace:'load → autofill → dirty\nfast user edit → ignored by timer',
+    answers:['Compare the draft with a hydrated baseline','Ignore the first second of input','Only handle changes on focused fields'],
+    correct:0,
+    proof:'Identify application writes, define autofill behavior per field and protect early edits from later responses. Test paste, assistive input, revert and conflicting tabs.',
+    path:'design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem'
+  },
+  {
+    topic:'Databases', stack:'SQLite · D1',
+    title:'The booking succeeded with no stock',
+    symptom:'A conditional update affected zero rows. The next statement in the batch still inserted a reservation.',
+    ask:'How can inventory and its reservation succeed or fail together?',
+    trace:'UPDATE stock … → 0 rows\nINSERT booking → 1 row',
+    answers:['Check inventory in a separate request','Release the stock on a later timeout','Reject invalid reservations inside the write'],
+    correct:2,
+    proof:'A zero-row update can succeed. The SQLite fixture uses a trigger that aborts an invalid insert and decrements stock for valid ones. Test duplicate requests, missing stock, cross-tenant access and invalid quantities.',
+    path:'databases/transactions.md#d1-reservation-fixture'
+  }
+]
+const byId = id => document.getElementById(id)
+const source = note => 'https://github.com/sorensd/agent-notes/blob/main/' + note.path
+const number = i => String(i + 1).padStart(2,'0')
+let active = 0
+function challenge(i, focus = true) {
+  active = (i + notes.length) % notes.length
+  const note = notes[active]
+  byId('position').textContent = number(active) + ' / ' + number(notes.length - 1)
+  const panel = byId('question')
+  const chart = '<div class="trace">Document<i style="width:2.63%"></i>143 ms</div><div class="trace">Checkout<i></i>5,447 ms</div>'
+  panel.innerHTML = '<h2 tabindex="-1">' + note.ask + '</h2><div class="scope">' +
+    (note.trace ? '<pre>' + note.trace + '</pre>' : chart) + '</div><div class="options"></div>'
+  const options = panel.lastElementChild
+  note.answers.forEach((text,j) => {
+    const option = document.createElement('button')
+    option.className = 'option'
+    option.innerHTML = '<span>' + 'ABC'[j] + '</span>' + text
+    option.onclick = () => {
+      options.innerHTML = '<div class="outcome" tabindex="-1"><strong>' +
+        (j === note.correct ? 'Correct. ' : 'Best answer · ' + 'ABC'[note.correct] + '. ') +
+        '</strong>' + note.proof + '<br><a href="' + source(note) + '">Read the evidence ↗</a></div>' +
+        '<button class="advance">Next challenge <span>→</span></button>'
+      options.lastElementChild.onclick = () => challenge(active + 1)
+      options.firstElementChild.focus()
+    }
+    options.append(option)
+  })
+  if (focus) panel.firstElementChild.focus({preventScroll:true})
+}
+byId('back').onclick = () => challenge(active - 1)
+byId('next').onclick = () => challenge(active + 1)
+challenge(0,false)
+const query = byId('query')
+let topic = 'All'
+function filter() {
+  const terms = query.value.trim().toLowerCase().split(/\s+/)
+  const cards = byId('cards')
+  cards.replaceChildren()
+  for (const button of byId('categories').children)
+    button.setAttribute('aria-pressed',String(button.textContent === topic))
+  notes.forEach((note,i) => {
+    if (topic !== 'All' && note.topic !== topic) return
+    const text = Object.values(note).join(' ').toLowerCase()
+    if (!terms.every(term => text.includes(term))) return
+    const card = document.createElement('article')
+    card.className = 'card'
+    card.innerHTML = '<div class="meta"><span>' + number(i) + '</span>' + note.stack +
+      '</div><h3>' + note.title + '</h3><p>' + note.symptom +
+      '</p><div class="card-actions"><button>Try challenge ↑</button><a href="' + source(note) +
+      '">Read note ↗</a></div>'
+    const btn = card.querySelector('button')
+    btn.setAttribute('aria-label','Try challenge · ' + note.title)
+    btn.onclick = () => {
+      challenge(i)
+      byId('challenge').scrollIntoView({block:'center'})
+    }
+    cards.append(card)
+  })
+  const count = cards.childElementCount
+  byId('count').textContent = count + (count === 1 ? ' note' : ' notes')
+  if (!count) {
+    cards.innerHTML = '<p>No matching notes. <button class="textlink"><u>Clear filters</u></button></p>'
+    cards.querySelector('button').onclick = () => {
+      query.value = ''
+      topic = 'All'
+      filter()
+      query.focus()
+    }
+  }
+}
+for (const name of new Set(['All',...notes.map(n => n.topic)])) {
+  const btn = document.createElement('button')
+  btn.textContent = name
+  btn.onclick = () => {topic = name; filter()}
+  byId('categories').append(btn)
+}
+filter()
+query.oninput = filter
+document.addEventListener('keydown',e => {
+  if (e.key === '/' && !e.target.matches('input,textarea,[contenteditable]') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault()
+    query.focus()
+  }
+})
+const feedback = byId('feedback')
+const initial = feedback.textContent
+let timer
+byId('copy').onclick = async () => {
+  const command = byId('command')
+  try {
+    await navigator.clipboard.writeText(command.textContent)
+    feedback.textContent = 'Install command copied'
+  } catch {
+    window.getSelection().selectAllChildren(command)
+    feedback.textContent = 'Copy the selected command'
+  }
+  clearTimeout(timer)
+  timer = setTimeout(() => {feedback.textContent = initial},3000)
+}

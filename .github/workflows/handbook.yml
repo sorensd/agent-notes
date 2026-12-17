@@ -21,4 +21,30 @@ jobs:
           git merge-base --is-ancestor "$BASE" HEAD
           python3 scripts/check.py --test --base "$BASE"
           python3 scripts/examples.py
+          python3 scripts/verify-evidence.py
           git diff --check "$BASE" HEAD
+      - name: Check finder and interactive guide
+        run: |
+          node scripts/test-finder.mjs
+          for file in site/*.js; do node --check "$file"; done
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: github.event_name == 'push'
+        with:
+          path: site
+  publish:
+    if: github.event_name == 'push'
+    needs: preservation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

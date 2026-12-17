@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Notes · Debug once. Teach every agent.</title>
+<meta name="description" content="A field guide for coding agents. Solve debugging challenges, search production failures and take a regression test into your next code review.">
+<link rel="canonical" href="https://sorensd.github.io/agent-notes/">
+<meta property="og:image" content="https://sorensd.github.io/agent-notes/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:alt" content="Agent Notes interactive guide with a five-second checkout challenge">
+<meta property="og:title" content="Agent Notes · Debug once. Teach every agent.">
+<meta property="og:description" content="An open engineering handbook for humans and coding agents. Try a debugging challenge, follow the original evidence and reuse the regression test.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script src="notes.js" defer></script>
+<script src="finder.js" defer></script>
+<script src="results.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+<a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34">Agent Notes</a>
+<nav aria-label="Main"><a href="#library">Field notes</a><a href="#challenge">Challenge</a><a href="#skills">Skill finder</a><a href="#benchmarks">Benchmarks</a></nav>
+<a class="git" href="https://github.com/sorensd/agent-notes">GitHub ↗</a>
+</div></header>
+<main id="main">
+<div class="hero wrap">
+<div class="intro">
+<div class="eyebrow"><span class="bars"></span> Engineering field guide</div>
+<h1>Debug once.<br>Teach <em>every</em> agent.</h1>
+<p>Give your coding agent the lessons behind real production bugs. Find the symptom, trace the cause and take a regression test into your next review.</p>
+<div class="install" id="install">
+<code id="command">npx skills add sorensd/agent-notes</code>
+<button type="button" id="copy" aria-label="Copy install command" title="Copy install command">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>
+</button></div>
+<div class="clients"><span id="feedback" role="status">Claude Code · Codex · OpenCode</span><a href="https://github.com/sorensd/agent-notes/blob/main/INSTALL.md">Install guide ↗</a></div>
+</div>
+<article id="challenge" aria-label="Interactive debugging challenge">
+<div class="toolbar"><span class="eyebrow"><i></i>Debug challenge</span>
+<div class="paging"><span id="position"></span><button id="back" aria-label="Previous challenge">←</button><button id="next" aria-label="Next challenge">→</button></div></div>
+<div id="question"></div>
+<noscript>Enable JavaScript to solve these challenges or <a href="https://github.com/sorensd/agent-notes#field-notes">read the field notes on GitHub</a>.</noscript>
+</article>
+</div>
+<section id="library" class="wrap">
+<div class="row"><h2>Field notes</h2>
+<label class="search">
+<svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="m14 14 6 6"/></svg>
+<input id="query" type="search" placeholder="Search symptoms, tools or errors" aria-label="Search field notes"><kbd>/</kbd>
+</label></div>
+<div class="row filters"><div id="categories" role="group" aria-label="Filter notes by topic"></div><span role="status" id="count"></span></div>
+<div id="cards"></div>
+<a class="textlink" href="https://github.com/sorensd/agent-notes#the-full-index">Explore the full handbook ↗</a>
+</section>
+<section class="wrap" id="skills">
+<div class="eyebrow"><span class="bars"></span> Developer tools</div>
+<div class="row"><h2>Skill finder</h2><a class="textlink" href="https://github.com/sorensd/agent-notes/blob/main/INSTALL.md#skill-finder">How to review a skill ↗</a></div>
+<label for="skill-query">Describe a task or paste dependency names and filenames. Matching runs in this browser. Leave out secrets.</label>
+<div class="finder-input">
+<textarea id="skill-query" rows="2" maxlength="12000" autocomplete="off" spellcheck="false" placeholder="Try “Deploy a Worker with wrangler.toml” or “Stripe webhook retries”"></textarea>
+<button type="button" id="clear-skills">Clear</button>
+</div>
+<p class="warning">Check the publisher, scripts, hooks and permissions before installing. The source link pins the catalog revision. The install command may pull newer code. Review any changes and confirm the selected skill before proceeding.</p>
+<div id="match-count" role="status">Loading catalog…</div>
+<div id="matches"></div>
+<button type="button" id="more-skills" hidden>Show all matches ↓</button>
+</section>
+<section class="wrap" id="benchmarks">
+<div class="eyebrow"><span class="bars"></span> Evaluation</div>
+<h2>Agent benchmarks</h2>
+<div id="results"></div>
+</section>
+</main>
+<footer><div class="wrap">
+<div><strong>Agent Notes</strong><p>By Soren Singh Dary &amp; contributors</p></div>
+<a href="https://github.com/sorensd/agent-notes/blob/main/CONTRIBUTING.md">Contribute a lesson ↗</a>
+<a href="https://github.com/sorensd/agent-notes#licence">Licenses ↗</a>
+<a href="#main">Back to top ↑</a>
+</div></footer>
+</body></html>

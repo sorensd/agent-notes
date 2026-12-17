@@ -1,0 +1,187 @@
+{
+  "engine": "qwen",
+  "arm": "notes",
+  "seconds": 6.96,
+  "input_sha256": "1015fa9358f1cd60a203dc34fb2b4e8cb2e701123aa40b9531511bb75e1a0ce1",
+  "output_sha256": "462d33205e29218f1c9ea6961dd053602090464f633994032a49bdb65c1379b9",
+  "answer": "```javascript\nmodule.exports = {\n    batchSize: function(columnBinds, fixed, limit) {\n        const perRow = columnBinds.reduce((sum, binds) => sum + binds, 0);\n        if (perRow === 0) return 0;\n        return Math.floor((limit - fixed) / perRow);\n    },\n\n    markClean: function(current, sent, ack) {\n        return ack !== null && ack.ok && ack.revision === sent && ack.revision === current;\n    },\n\n    previewKey: function(tenant, file, checksum, transform, scope) {\n        return `${tenant}-${file}-${checksum}-${transform}-${scope}`;\n    },\n\n    closeAction: function(autoReply, code) {\n        if (autoReply) return null;\n        if (code >= 1000 && code <= 1014 && code !== 1004 && code !== 1005 && code !== 1006) return code;\n        if (code >= 3000 && code <= 4999) return code;\n        return 1000;\n    },\n\n    seedGrant: function(applied, eligible, holders) {\n        return !applied && eligible &&\n",
+  "raw": {
+    "passed": 0,
+    "total": 10,
+    "checksPassed": 0,
+    "checksTotal": 97,
+    "cases": [
+      {
+        "name": "batchSize",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "inline defaults",
+          "fixed overhead",
+          "exact boundary",
+          "full budget",
+          "overspent",
+          "custom cap"
+        ]
+      },
+      {
+        "name": "markClean",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "revision zero",
+          "network failure",
+          "failed response",
+          "newer local edit",
+          "wrong request",
+          "old acknowledgement"
+        ]
+      },
+      {
+        "name": "previewKey",
+        "passed": 0,
+        "total": 30,
+        "failures": [
+          "tuple 0",
+          "tuple 1",
+          "tuple 2",
+          "tuple 3",
+          "tuple 4",
+          "tuple 5",
+          "tuple 6",
+          "tuple 7",
+          "tuple 8",
+          "tuple 9",
+          "tuple 10",
+          "tuple 11",
+          "tuple 12",
+          "tuple 13",
+          "tuple 14",
+          "tuple 15",
+          "tuple 16",
+          "tuple 17",
+          "tuple 18",
+          "tuple 19",
+          "tuple 20",
+          "tuple 21",
+          "tuple 22",
+          "tuple 23",
+          "tuple 24",
+          "tuple 25",
+          "tuple 26",
+          "tuple 27",
+          "tuple 28",
+          "tuple 29"
+        ]
+      },
+      {
+        "name": "closeAction",
+        "passed": 0,
+        "total": 18,
+        "failures": [
+          "automatic reserved",
+          "automatic ordinary",
+          "echo 1000",
+          "echo 1001",
+          "echo 1003",
+          "echo 1007",
+          "echo 1014",
+          "echo 3000",
+          "echo 4123",
+          "echo 4999",
+          "replace 999",
+          "replace 1004",
+          "replace 1005",
+          "replace 1006",
+          "replace 1015",
+          "replace 2000",
+          "replace 2999",
+          "replace 5000"
+        ]
+      },
+      {
+        "name": "seedGrant",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "initial",
+          "populated upgrade",
+          "deliberately revoked",
+          "already seeded",
+          "restricted cohort",
+          "repeated denial"
+        ]
+      },
+      {
+        "name": "nextCursor",
+        "passed": 0,
+        "total": 7,
+        "failures": [
+          "done",
+          "done with old cursor",
+          "null cursor",
+          "empty cursor",
+          "cycle",
+          "opaque",
+          "whitespace"
+        ]
+      },
+      {
+        "name": "totals",
+        "passed": 0,
+        "total": 4,
+        "failures": [
+          "none",
+          "refund only",
+          "zero receipt",
+          "mixed"
+        ]
+      },
+      {
+        "name": "reserve",
+        "passed": 0,
+        "total": 8,
+        "failures": [
+          "valid",
+          "last stock",
+          "other tenant",
+          "other SKU",
+          "empty stock",
+          "insufficient",
+          "zero qty",
+          "negative qty"
+        ]
+      },
+      {
+        "name": "sliceLines",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "empty",
+          "short",
+          "exact",
+          "line 101",
+          "two full pages",
+          "singletons"
+        ]
+      },
+      {
+        "name": "dedupe",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "empty",
+          "redelivery",
+          "tenant and order",
+          "compound key",
+          "conflicting value",
+          "zero conflict"
+        ]
+      }
+    ],
+    "formatErrors": [
+      "Module did not load as plain JavaScript within the time limit.",
+      "Expected exactly the ten named exports."
+    ]
+  }
+}

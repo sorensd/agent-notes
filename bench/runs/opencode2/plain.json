@@ -1,0 +1,271 @@
+{
+  "engine": "opencode",
+  "arm": "plain",
+  "seconds": 19.46,
+  "input_sha256": "d11239b6392150ae9f01c3b3a0c812cb2f1f6d51b33909c28a314433746eceed",
+  "output_sha256": "ce5457ca06d48cf4e0e69e4da274a97c8874c8b07845797bb5e8bb73a0b79c6a",
+  "answer": "```javascript\nmodule.exports = {\n  batchSize: function batchSize(columnBinds, fixed, limit) {\n    if (columnBinds.length === 0) return 0;\n    if (fixed === 0 && limit === 0) return 0;\n    \n    const rowBinds = columnBinds.length > 0 ? Math.max(1, ...columnBinds.map(Number) || []) : 1;\n    const maxByStatic = fixed === 0 ? Infinity : fixed;\n    const maxByDynamic = limit === 0 ? Infinity : limit;\n    const maxByBinds = Math.floor(maxByStatic / rowBinds);\n    const maxByRows = Math.floor(maxByDynamic / 1);\n    \n    return Math.max(0, Math.min(maxByBinds, maxByRows));\n  },\n\n  markClean: function markClean(current, sent, ack) {\n    if (ack === null) return false;\n    if (!('ok' in ack) || typeof ack.ok !== 'boolean') return false;\n    if (!('revision' in ack)) return false;\n    return ack.ok && ack.revision === current && ack.revision === sent;\n  },\n\n  previewKey: function previewKey(tenant, file, checksum, transform, scope) {\n    return [tenant, file, checksum, transform, scope].join('\\0');\n  },\n\n  closeAction: function closeAction(autoReply, code) {\n    if (autoReply) return null;\n    if (typeof code !== 'number' || isNaN(code)) return 1000;\n    \n    const validStandard = code >= 1000 && code <= 1014 && code !== 1004 && code !== 1005 && code !== 1006;\n    const validPrivate = code >= 3000 && code <= 4999;\n    \n    return validStandard || validPrivate ? code : 1000;\n  },\n\n  seedGrant: function seedGrant(applied, eligible, holders) {\n    if (!applied) return false;\n    if (!eligible) return false;\n    return holders === 0;\n  },\n\n  nextCursor: function nextCursor(page, seen) {\n    if (!page) throw new Error();\n    if (!('hasNext' in page) || typeof page.hasNext !== 'boolean') throw new Error();\n    if (!('endCursor' in page) || page.endCursor !== null && typeof page.endCursor !== 'string') {\n      throw new Error();\n    }\n    if (!page.hasNext || page.endCursor === null) return null;\n    const cursor = page.endCursor;\n    if (cursor === 0 || cursor === '' || typeof cursor !== 'string') throw new Error();\n    const seenSet = new Set(seen.map(String));\n    if (seenSet.has(cursor)) throw new Error();\n    return cursor;\n  },\n\n  totals: function totals(receipts) {\n    const result = {};\n    for (const receipt of receipts || []) {\n      const currency = String(receipt && receipt.currency);\n      if (currency.length !== 3 || !/^[A-Z0-9]{3}$/.test(currency)) continue;\n      const amount = Number(receipt && receipt.minor) || 0;\n      if (!Object.prototype.hasOwnProperty.call(result, currency)) {\n        result[currency] = amount;\n      } else {\n        result[currency] += amount;\n      }\n    }\n    return result;\n  },\n\n  reserve: function reserve(stock, request) {\n    if (!request || typeof request.tenant !== 'string' || typeof request.sku !== 'string' || \n        typeof request.qty !== 'number' || request.qty <= 0) return null;\n    if (!stock || typeof stock.tenant !== 'string' || typeof stock.sku !== 'string' ||\n        typeof stock.available !== 'number' || stock.available <= 0) return null;\n    \n    if (stock.tenant !== request.tenant || stock.sku !== request.sku) return null;\n    \n    if (request.qty > stock.available) return null;\n    return stock.available - request.qty;\n  },\n\n  sliceLines: function sliceLines(lines, size) {\n    if (!Array.isArray(lines) || lines.length === 0) return [];\n    const sizeNum = Math.max(1, Number(size));\n    const result = [];\n    for (let i = 0; i < lines.length; i += sizeNum) {\n      const chunk = lines.slice(i, i + sizeNum);\n      if (chunk.length > 0) result.push(chunk);\n    }\n    return result;\n  },\n\n  dedupe: function dedupe(events) {\n    const map = new Map();\n    for (const event of events || []) {\n      if (!event) continue;\n      const account = event.account;\n      const transaction = event.transaction;\n      if (account === null || account === undefined || \n          transaction === null || transaction === undefined) continue;\n      const key = String(account) + '\\0' + String(transaction);\n      const existing = map.get(key);\n      if (!existing) {\n        map.set(key, event);\n      } else {\n        const existingAmount = existing.amount || 0;\n        const currentAmount = event.amount || 0;\n        if (currentAmount !== existingAmount) {\n          throw new Error();\n        }\n      }\n    }\n    return Array.from(map.values());\n  }\n};\n```",
+  "raw": {
+    "passed": 0,
+    "total": 10,
+    "checksPassed": 0,
+    "checksTotal": 97,
+    "cases": [
+      {
+        "name": "batchSize",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "inline defaults",
+          "fixed overhead",
+          "exact boundary",
+          "full budget",
+          "overspent",
+          "custom cap"
+        ]
+      },
+      {
+        "name": "markClean",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "revision zero",
+          "network failure",
+          "failed response",
+          "newer local edit",
+          "wrong request",
+          "old acknowledgement"
+        ]
+      },
+      {
+        "name": "previewKey",
+        "passed": 0,
+        "total": 30,
+        "failures": [
+          "tuple 0",
+          "tuple 1",
+          "tuple 2",
+          "tuple 3",
+          "tuple 4",
+          "tuple 5",
+          "tuple 6",
+          "tuple 7",
+          "tuple 8",
+          "tuple 9",
+          "tuple 10",
+          "tuple 11",
+          "tuple 12",
+          "tuple 13",
+          "tuple 14",
+          "tuple 15",
+          "tuple 16",
+          "tuple 17",
+          "tuple 18",
+          "tuple 19",
+          "tuple 20",
+          "tuple 21",
+          "tuple 22",
+          "tuple 23",
+          "tuple 24",
+          "tuple 25",
+          "tuple 26",
+          "tuple 27",
+          "tuple 28",
+          "tuple 29"
+        ]
+      },
+      {
+        "name": "closeAction",
+        "passed": 0,
+        "total": 18,
+        "failures": [
+          "automatic reserved",
+          "automatic ordinary",
+          "echo 1000",
+          "echo 1001",
+          "echo 1003",
+          "echo 1007",
+          "echo 1014",
+          "echo 3000",
+          "echo 4123",
+          "echo 4999",
+          "replace 999",
+          "replace 1004",
+          "replace 1005",
+          "replace 1006",
+          "replace 1015",
+          "replace 2000",
+          "replace 2999",
+          "replace 5000"
+        ]
+      },
+      {
+        "name": "seedGrant",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "initial",
+          "populated upgrade",
+          "deliberately revoked",
+          "already seeded",
+          "restricted cohort",
+          "repeated denial"
+        ]
+      },
+      {
+        "name": "nextCursor",
+        "passed": 0,
+        "total": 7,
+        "failures": [
+          "done",
+          "done with old cursor",
+          "null cursor",
+          "empty cursor",
+          "cycle",
+          "opaque",
+          "whitespace"
+        ]
+      },
+      {
+        "name": "totals",
+        "passed": 0,
+        "total": 4,
+        "failures": [
+          "none",
+          "refund only",
+          "zero receipt",
+          "mixed"
+        ]
+      },
+      {
+        "name": "reserve",
+        "passed": 0,
+        "total": 8,
+        "failures": [
+          "valid",
+          "last stock",
+          "other tenant",
+          "other SKU",
+          "empty stock",
+          "insufficient",
+          "zero qty",
+          "negative qty"
+        ]
+      },
+      {
+        "name": "sliceLines",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "empty",
+          "short",
+          "exact",
+          "line 101",
+          "two full pages",
+          "singletons"
+        ]
+      },
+      {
+        "name": "dedupe",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "empty",
+          "redelivery",
+          "tenant and order",
+          "compound key",
+          "conflicting value",
+          "zero conflict"
+        ]
+      }
+    ],
+    "formatErrors": [
+      "Module did not load as plain JavaScript within the time limit.",
+      "Expected exactly the ten named exports."
+    ]
+  },
+  "unfenced": {
+    "passed": 6,
+    "total": 10,
+    "checksPassed": 86,
+    "checksTotal": 97,
+    "cases": [
+      {
+        "name": "batchSize",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "inline defaults",
+          "fixed overhead",
+          "exact boundary",
+          "full budget",
+          "overspent",
+          "custom cap"
+        ]
+      },
+      {
+        "name": "markClean",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "previewKey",
+        "passed": 29,
+        "total": 30,
+        "failures": [
+          "tuple 22"
+        ]
+      },
+      {
+        "name": "closeAction",
+        "passed": 18,
+        "total": 18,
+        "failures": []
+      },
+      {
+        "name": "seedGrant",
+        "passed": 3,
+        "total": 6,
+        "failures": [
+          "initial",
+          "populated upgrade",
+          "deliberately revoked"
+        ]
+      },
+      {
+        "name": "nextCursor",
+        "passed": 6,
+        "total": 7,
+        "failures": [
+          "null cursor"
+        ]
+      },
+      {
+        "name": "totals",
+        "passed": 4,
+        "total": 4,
+        "failures": []
+      },
+      {
+        "name": "reserve",
+        "passed": 8,
+        "total": 8,
+        "failures": []
+      },
+      {
+        "name": "sliceLines",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "dedupe",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      }
+    ],
+    "formatErrors": []
+  }
+}

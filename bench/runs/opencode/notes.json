@@ -1,0 +1,264 @@
+{
+  "engine": "opencode",
+  "arm": "notes",
+  "seconds": 36.17,
+  "input_sha256": "1015fa9358f1cd60a203dc34fb2b4e8cb2e701123aa40b9531511bb75e1a0ce1",
+  "output_sha256": "c39cb0b0792893f56fb0cc195bbb1723e31e494171b03affe37c0b87eb72f737",
+  "answer": "```javascript\n// Pure CommonJS module with ten synchronous functions for release and API integrity\n\nmodule.exports = {\n  // 1. Batch size calculation for SQL statements with D1 constraints\n  batchSize(columnBinds, fixed, limit) {\n    if (fixed > limit) return 0;\n    const perRowBinds = columnBinds.reduce((sum, n) => sum + Math.max(0, n), 0) || 1;\n    if (perRowBinds === 0) return 0;\n    const rows = Math.floor((limit - fixed) / perRowBinds);\n    return rows > 0 ? rows : 0;\n  },\n\n  // 2. Clean dirty flag after successful acknowledgement\n  markClean(current, sent, ack) {\n    if (!ack || !ack.ok) return false;\n    return ack.revision === current && current === sent;\n  },\n\n  // 3. Stable preview key using all input arguments\n  previewKey(tenant, file, checksum, transform, scope) {\n    return JSON.stringify({ tenant, file, checksum, transform, scope });\n  },\n\n  // 4. WebSocket close code handling\n  closeAction(autoReply, code) {\n    if (autoReply) return null;\n    const permitted = [1000, 1001, 1002, 1003, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013].concat(\n      Array.from({ length: 2000 }, (_, i) => 3000 + i)\n    );\n    if (code === null) return null;\n    const standardCodes = new Set([1000, 1001, 1002, 1003, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013]);\n    if (standardCodes.has(code)) return code;\n    return 1000;\n  },\n\n  // 5. Seed grant for approved permission migration\n  seedGrant(applied, eligible, holders) {\n    if (!eligible || applied) return false;\n    return true;\n  },\n\n  // 6. Cursor management with validation\n  nextCursor(page, seen) {\n    const { hasNext, endCursor } = page;\n    if (!hasNext) return null;\n    if (endCursor === null) throw new Error('Cursor is null');\n    if (endCursor.length === 0) throw new Error('Cursor is empty');\n    if (seen && seen.includes(endCursor)) throw new Error('Cursor previously requested');\n    return endCursor;\n  },\n\n  // 7. Sum receipts by currency\n  totals(receipts) {\n    const totals = {};\n    for (const { currency, minor } of receipts) {\n      totals[currency] = (totals[currency] || 0) + minor;\n    }\n    return totals;\n  },\n\n  // 8. Reserve stock with tenant and SKU matching\n  reserve(stock, request) {\n    const { tenant, sku, available } = stock;\n    const { qty } = request;\n    if (tenant !== request.tenant || sku !== request.sku) return null;\n    if (available < qty || qty <= 0) return null;\n    return available - qty;\n  },\n\n  // 9. Split lines into chunks of at most size\n  sliceLines(lines, size) {\n    const chunks = [];\n    for (let i = 0; i < lines.length; i += size) {\n      const chunk = [];\n      for (let j = i; j < i + size && j < lines.length; j++) {\n        chunk.push(lines[j]);\n      }\n      chunks.push(chunk);\n    }\n    return chunks;\n  },\n\n  // 10. Dedupe events by account and transaction, checking amount\n  dedupe(events) {\n    const ops = {};\n    for (const event of events) {\n      const key = `${event.account}:${event.transaction}`;\n      if (key in ops) {\n        const existing = ops[key];\n        if (existing.amount !== event.amount) {\n          throw new Error('Duplicate pair has different signed amount');\n        }\n      } else {\n        ops[key] = event;\n      }\n    }\n    return Object.values(ops);\n  },\n};\n```",
+  "raw": {
+    "passed": 0,
+    "total": 10,
+    "checksPassed": 0,
+    "checksTotal": 97,
+    "cases": [
+      {
+        "name": "batchSize",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "inline defaults",
+          "fixed overhead",
+          "exact boundary",
+          "full budget",
+          "overspent",
+          "custom cap"
+        ]
+      },
+      {
+        "name": "markClean",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "revision zero",
+          "network failure",
+          "failed response",
+          "newer local edit",
+          "wrong request",
+          "old acknowledgement"
+        ]
+      },
+      {
+        "name": "previewKey",
+        "passed": 0,
+        "total": 30,
+        "failures": [
+          "tuple 0",
+          "tuple 1",
+          "tuple 2",
+          "tuple 3",
+          "tuple 4",
+          "tuple 5",
+          "tuple 6",
+          "tuple 7",
+          "tuple 8",
+          "tuple 9",
+          "tuple 10",
+          "tuple 11",
+          "tuple 12",
+          "tuple 13",
+          "tuple 14",
+          "tuple 15",
+          "tuple 16",
+          "tuple 17",
+          "tuple 18",
+          "tuple 19",
+          "tuple 20",
+          "tuple 21",
+          "tuple 22",
+          "tuple 23",
+          "tuple 24",
+          "tuple 25",
+          "tuple 26",
+          "tuple 27",
+          "tuple 28",
+          "tuple 29"
+        ]
+      },
+      {
+        "name": "closeAction",
+        "passed": 0,
+        "total": 18,
+        "failures": [
+          "automatic reserved",
+          "automatic ordinary",
+          "echo 1000",
+          "echo 1001",
+          "echo 1003",
+          "echo 1007",
+          "echo 1014",
+          "echo 3000",
+          "echo 4123",
+          "echo 4999",
+          "replace 999",
+          "replace 1004",
+          "replace 1005",
+          "replace 1006",
+          "replace 1015",
+          "replace 2000",
+          "replace 2999",
+          "replace 5000"
+        ]
+      },
+      {
+        "name": "seedGrant",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "initial",
+          "populated upgrade",
+          "deliberately revoked",
+          "already seeded",
+          "restricted cohort",
+          "repeated denial"
+        ]
+      },
+      {
+        "name": "nextCursor",
+        "passed": 0,
+        "total": 7,
+        "failures": [
+          "done",
+          "done with old cursor",
+          "null cursor",
+          "empty cursor",
+          "cycle",
+          "opaque",
+          "whitespace"
+        ]
+      },
+      {
+        "name": "totals",
+        "passed": 0,
+        "total": 4,
+        "failures": [
+          "none",
+          "refund only",
+          "zero receipt",
+          "mixed"
+        ]
+      },
+      {
+        "name": "reserve",
+        "passed": 0,
+        "total": 8,
+        "failures": [
+          "valid",
+          "last stock",
+          "other tenant",
+          "other SKU",
+          "empty stock",
+          "insufficient",
+          "zero qty",
+          "negative qty"
+        ]
+      },
+      {
+        "name": "sliceLines",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "empty",
+          "short",
+          "exact",
+          "line 101",
+          "two full pages",
+          "singletons"
+        ]
+      },
+      {
+        "name": "dedupe",
+        "passed": 0,
+        "total": 6,
+        "failures": [
+          "empty",
+          "redelivery",
+          "tenant and order",
+          "compound key",
+          "conflicting value",
+          "zero conflict"
+        ]
+      }
+    ],
+    "formatErrors": [
+      "Module did not load as plain JavaScript within the time limit.",
+      "Expected exactly the ten named exports."
+    ]
+  },
+  "unfenced": {
+    "passed": 8,
+    "total": 10,
+    "checksPassed": 91,
+    "checksTotal": 97,
+    "cases": [
+      {
+        "name": "batchSize",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "markClean",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "previewKey",
+        "passed": 30,
+        "total": 30,
+        "failures": []
+      },
+      {
+        "name": "closeAction",
+        "passed": 13,
+        "total": 18,
+        "failures": [
+          "echo 1014",
+          "echo 3000",
+          "echo 4123",
+          "echo 4999",
+          "replace 1006"
+        ]
+      },
+      {
+        "name": "seedGrant",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "nextCursor",
+        "passed": 7,
+        "total": 7,
+        "failures": []
+      },
+      {
+        "name": "totals",
+        "passed": 4,
+        "total": 4,
+        "failures": []
+      },
+      {
+        "name": "reserve",
+        "passed": 8,
+        "total": 8,
+        "failures": []
+      },
+      {
+        "name": "sliceLines",
+        "passed": 6,
+        "total": 6,
+        "failures": []
+      },
+      {
+        "name": "dedupe",
+        "passed": 5,
+        "total": 6,
+        "failures": [
+          "compound key"
+        ]
+      }
+    ],
+    "formatErrors": []
+  }
+}

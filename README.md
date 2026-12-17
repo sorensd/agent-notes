@@ -1,27 +1,99 @@
-# agent-notes
+# Agent Notes
 
-**An engineering field guide for people and coding agents.** Find a failure by
-its symptom, see which check missed it and take the regression test with you.
+**Debug once. Teach every agent.**
 
-A checkout once took five seconds to become usable even though the page responded in
-143 milliseconds. The next time a screen feels slow, we already know
-[what to measure and where to look](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout).
+An engineering field guide for **Claude Code, Codex, OpenCode and people who review their work**.
+One skill routes an agent from a symptom to a past failure, the assumption that broke
+and a regression test for the next change.
 
-**[Start a project](project-starter.md)** · [Browse the handbook](#handbook) · [Official skills](platform/README.md) · [Agent routing](#agent-routing) · [Install](INSTALL.md)
+**[Explore the interactive guide](https://sorensd.github.io/agent-notes/)** · **[Compare agent runs](https://sorensd.github.io/agent-notes/#benchmarks)** · [Search by symptom](#field-notes) · [Browse the handbook](#handbook) · [Agent routing](#agent-routing)
 
-**Debug by symptom** · [1005 on disconnect](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) · [missing order lines](engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines) · [a revoked grant returns](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) · [worktree mix-ups](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo)
+## Install
 
-[Run an agent on a bounded task](process/agent-first.md) · [Verify the handbook](CONTRIBUTING.md#preservation-check)
+Run the [Skills CLI](https://github.com/vercel-labs/skills) from your project directory.
 
-These notes combine observed failures, code-review risks, owner decisions and proposed
-patterns. Apply local rules in their original scope. For changing APIs, check the
-deployed version and the linked primary source before relying on a workaround.
+```sh
+npx skills add sorensd/agent-notes
+```
 
-**Try it in a review** · “Find the failure that most closely matches this diff.
-Show me the relevant section, the assumption that might differ here and one test
-that would fail if the same bug shipped again.”
+Review the destination and selected agents. Start a fresh session, then try this on a diff.
 
-[Historical editions and preservation checks](CONTRIBUTING.md#preservation-check) · [How to record a failure](process/knowledge.md#minimum-incident-record)
+> Use Agent Notes to find a past failure that could happen in this change.
+> Cite the section. What assumption differs here? Write one test that would
+> catch the bug. If there’s no close match, say so.
+
+[Manual setup](INSTALL.md) · [Inspect the skill](SKILL.md) · [Use the handbook without installing](#start-here)
+
+## Find a skill for your stack
+
+[Search 24 publisher skills](https://sorensd.github.io/agent-notes/#skills) or let the
+agent match your task and local dependency names against the bundled catalog.
+Try “Shopify Liquid”, “Stripe webhook retries” or “Cloudflare Durable Objects”.
+Inspect the exact upstream revision, then decide what to install.
+
+From a clone, run `node scripts/find.mjs --project ../my-app "review webhooks"`.
+The [finder](INSTALL.md#skill-finder) works offline. Add `--fetch` to read the
+highest-ranked vendor reference with its SHA-256 checked.
+
+## What happened in our first benchmark
+
+In one paired Codex review of six synthetic incidents, two independent AI graders
+gave the unaided answers **13/24** each. With handbook lookup they scored
+**19/24** and **20/24**. The assisted review took 39.1 seconds versus 19.5.
+On a separate, fully specified coding task Codex passed **97/97** checks in both
+conditions, twice. The incident questions came from this handbook. These small
+tests measure coverage of specific lessons. They cannot establish a general uplift.
+
+[Read the prompts, outputs and limitations](https://github.com/sorensd/agent-notes/tree/main/bench) · [Inspect the scorecard](https://sorensd.github.io/agent-notes/#benchmarks)
+
+## The test we wish we had written
+
+**Every test passed. Every route in the new module returned 403 for existing installations.**
+
+The test database started empty. Production already had roles with grants. The seeder
+skipped those roles to protect manual edits, which meant nobody got the new permission.
+
+One tempting fix was to seed a permission whenever nobody held it. We tried that
+rule in a small replay. It restored access an administrator had deliberately revoked.
+
+| Start with | Run | Assert |
+|---|---|---|
+| Last release’s role data | Apply the approved migration | Only the intended roles gain access |
+| A successful upgrade | Revoke the last grant and rerun initialization | The grant stays revoked |
+
+[Read the investigation](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) · [See the upgrade test strategy](testing/strategy.md)
+
+From a clone of this repository, reproduce the revocation case, a lost SQLite
+update and a stock reservation under insufficient inventory with disposable in-memory data.
+
+```sh
+python3 scripts/examples.py
+```
+
+## Find your failure
+
+| What you see | What to investigate |
+|---|---|
+| [A page responds in 143 ms, yet checkout takes five seconds](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) | Trace what the browser waits for after the document arrives. |
+| [A typed import risks losing line 101](engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines) | Follow pagination inside each order and compare the actual line IDs. |
+| [Closing a WebSocket triggers an exception](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) | Reproduce a close without a status and check how the runtime handles 1005. |
+| [Another agent’s changes appear in your worktree](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo) | Inspect the shared stash before attempting recovery. |
+
+[More field notes](#field-notes) · [Start a project](project-starter.md) · [Run an agent on a bounded task](process/agent-first.md) · [Official platform skills](platform/README.md)
+
+## How the skill works
+
+The [routing table](SKILL.md) directs the agent to the relevant files for the task.
+The instructions ask it to check whether the old constraints still apply, carry the
+failure into a new test and explain any departure from the earlier decision.
+You can use the same procedure in a human review.
+
+These notes distinguish production incidents, risks found during code review,
+local owner decisions and proposed patterns. Verify changing APIs against the
+deployed version and linked primary source. A project-specific rule applies in its
+original scope.
+
+[Compare runs with and without the skill](https://sorensd.github.io/agent-notes/#benchmarks) · [Review historical editions and preservation checks](CONTRIBUTING.md#preservation-check) · [Record your own failure](process/knowledge.md#minimum-incident-record)
 
 ## Before deciding how to build it
 
@@ -43,12 +115,6 @@ that would fail if the same bug shipped again.”
 | Design a screen | [Required use-case table](design/ui-library-ecosystem.md#7-generation-is-use-case-aware--name-the-use-case-first) | What belongs first and what could go wrong |
 | Diagnose a report | [Evidence over theory](process/delivery-rules.md#evidence-over-theory-when-debugging) | A measurement that matches the user's experience |
 | Ship a change | [Delivery](process/delivery-rules.md) and [execution](process/efficient-execution.md) | A working journey, verified release and preserved safeguards |
-
-> **How to read these notes**
->
-> The original rules and field notes come from production work. The newer pattern
-> guides add examples, alternatives and failure tests. Keep the original requirements
-> intact. A platform directory points to the publisher for current skill sources.
 
 ## Decisions to reuse
 
@@ -106,9 +172,9 @@ the relevant local notes and a check to run in the intended environment.
 
 ## If you are a human, start here
 
-Three notes carry most of the weight:
+Start with the question you need to answer.
 
-| | |
+| Read | What you’ll learn |
 |---|---|
 | **[The closed-loop rule](process/delivery-rules.md)** | Every increment works end to end. Also: how to debug when your measurements disagree with the person reporting the bug — usually because they answer different questions. |
 | **[Integrate before authoring](engineering/coding-agent-instructions.md)** | The base ruleset. When to reach for a library and when not to, and the page-type rule that stops every project looking like the same dashboard. |
@@ -290,8 +356,8 @@ context the actual task needs.
 ## What has earned its keep
 
 **Evidence over theory.** When a measurement disagrees with the person reporting the bug,
-the measurement is usually answering a different question. Ask for the actual failing
-request — headers included — early.
+check whether it answers the same question. Collect the failing request's method, route,
+status and relevant sanitized headers. Redact cookies, credentials and personal data.
 
 **Write down what cost you time.** Symptom, cause, fix, and *why it was hard to find*. That
 last part is what saves the next person an afternoon.
@@ -300,12 +366,19 @@ last part is what saves the next person an afternoon.
 what the repo already uses, and verify the attribution on the host afterwards. GitHub
 matches on the email, and the wrong one credits a stranger.
 
-**A passing build is not evidence.** Where the acceptance criterion is how something looks
-or how it behaves in production, the deliverable includes the screenshot or the trace.
+**Match the evidence to the claim.** A build proves compilation. For a visual change
+show the rendered result. For a production behavior, capture a sanitized trace.
 
 ---
 
 ## Contributing
+
+**What took you an afternoon to debug that the next engineer could catch in a test?**
+
+Show the symptom, the misleading green check, the cause you verified and the
+smallest repeatable example. Strip out customer data and secrets. If you find a
+wrong recommendation, include a counterexample so the correction survives the
+next rewrite.
 
 [Contribute a field note](CONTRIBUTING.md) · [Record a decision](process/knowledge.md) · [Install the skill](INSTALL.md)
 

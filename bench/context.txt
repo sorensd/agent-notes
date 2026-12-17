@@ -1,0 +1,179 @@
+platform/cloudflare-workers.md lines 486-501
+## A release test must start from the previous release's data (2026-09)
+
+**Symptom.** A new module shipped, every test was green, and in any environment that had been
+deployed before, nobody could use it: every route answered 403.
+
+**Cause.** Permissions and default role grants were seeded from code on the first request of a
+build. The seeder skipped any role that already had grants, to respect edited roles. On a fresh
+database every role is empty, so tests seeded everything. On a database one release old, every
+role already had grants, so the new module's keys were never granted to anyone.
+
+**Fix.** Separate catalogue registration from role grants. Use a versioned migration
+that writes only explicitly approved defaults for a new install or defined upgrade
+cohort and records completion atomically. Never infer entitlement from a new key,
+empty role or zero holders. The old zero-holder condition restored a deliberately
+revoked final grant in a minimal replay. If prior intent is unknown, keep access
+denied and resolve it explicitly.
+
+platform/cloudflare-workers.md lines 539-561
+## D1's 100 bound parameters apply to the generated statement
+
+The observed insert fit five rows at 17 binds each, although counting supplied
+fields suggested seven. Drizzle does not always bind every column. With SQLite
+and Drizzle ORM 0.45.2, two rows with four columns each emitted four binds total
+because some cells used SQL literals. Measure `.toSQL().params.length`. For uniform
+positive per-row counts use `floor((limit - fixed) / perRow)`. Include conflict
+clauses and check the final parameters on every chunk. Reject a row that cannot fit.
+Check [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) for statement,
+value and request budgets. Chunking across separate commits changes atomicity.
+
+### Full pages fail with HTTP 500 while small searches work
+
+OMS Customers showed “The server could not complete this request. Please retry.”
+The tag lookup expanded 200 customer IDs into 200 placeholders and bound the entity
+type separately. D1 permits 100 parameters per statement. Even a 100-row page
+exceeded the limit. The membership query already used chunks, so check every
+secondary lookup as well as the main page query.
+
+For scalar IDs, use `WHERE entity_type = ? AND entity_id IN (SELECT value FROM json_each(?))`
+and bind the type and `JSON.stringify(ids)`. Keep the JSON bound as data. With Drizzle,
+wrap the SELECT in parentheses inside the SQL fragment passed to `inArray`. This keeps
+sorting, pagination and atomic updates in one statement. Preserve the distinction
+
+platform/cloudflare-workers.md lines 597-615
+## Hibernation API: do not echo a received close code 1005 back to the socket
+
+**Symptom.** A Durable Object's `webSocketClose(ws, code, reason, wasClean)` handler crashes
+every time a client closes without an explicit code: `InvalidAccessError: Invalid WebSocket
+close code: 1005`. The error comes from inside the handler itself, thrown by calling
+`ws.close(code, reason)`.
+
+**Cause.** A Close frame can omit the status. The runtime may report 1005 locally.
+[RFC 6455 §7.4.1](https://www.rfc-editor.org/rfc/rfc6455#section-7.4.1) reserves that
+value. It must never appear on the wire. Echoing the received code caused the crash.
+
+**Fix.** Check effective [compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/).
+With `web_socket_auto_reply_to_close` (default from 2026-04-07 unless overridden),
+let the runtime acknowledge the close and perform application cleanup once.
+Where manual acknowledgement is required, use a permitted close such as
+`ws.close(1000)` for normal closure or omit the code as appropriate. Never
+blindly echo reserved [close codes](https://developers.cloudflare.com/workers/runtime-apis/websockets/).
+
+**Why it was hard.** Explicit-code tests missed a real browser close without
+
+platform/fast-data-hydration.md lines 204-225
+## Several artwork files in one revision must not share one thumbnail key
+
+**Symptom.** Different products displayed the same image even though their approved revision
+contained separate artwork files. A revision-level cache key collapsed distinct images.
+
+**Fix.** Key the private derivative by immutable file identity, source checksum and transform
+version. Key the client in-flight request by authorized checkout scope and immutable file
+identity. Rows using the same file share one transfer; different files in the same revision
+remain separate. If legacy metadata has no file ID, use a conservative line/revision fallback.
+
+Keep thumbnail bounds explicit and reject unsupported, corrupt or oversized sources before
+expensive decoding. A failed derivative must not silently download the original. Derivative
+cache hits do not grant access: resolve current order/grant/approval/assignment authority on
+every request and recheck it before serving bytes. Keep private blobs out of durable client
+storage and revoke object URLs when unused.
+
+This records the shipped thumbnail/identity behavior. It does not claim that fullscreen
+previews were already converted to bounded optimized images; that is a separate delivery.
+
+**Why it was hard to find.** Revision IDs looked stable and deduplicating them looked like a
+performance win. The revision was a container, not the identity of the image bytes.
+
+
+design/ux-patterns.md lines 110-125
+## Unsaved-changes tracking, and the autofill problem
+
+The “unsaved changes” bar appeared as soon as a password manager touched a form.
+A delay after hydration, a focus check and excluding the bar's own controls helped
+that case. Delays can swallow a fast edit and focus can move before a change fires.
+[Assigning a value in script does not itself fire native input](https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event).
+Browser autofill and framework events vary.
+
+1. Record a hydrated baseline and a distinct editable draft. Tag application writes
+   explicitly. Keep early edits when late data arrives or disable editing until ready.
+2. Compare meaningful normalized fields against the baseline. Define per-field
+   autofill behavior. Exclude save controls from the comparison. Reconcile actual
+   values before submitting, including browser-provided values.
+3. Test early typing, paste, assistive input, autofill, edit then revert, delayed
+   responses, save failure and conflicting tabs. Save must never re-dirty the form.
+
+
+engineering/coding-agent-instructions.md lines 629-654
+### Strict TypeScript passed while an import could silently lose lines
+
+**Symptom.** In a December 2026 OMS review, a Shopify order with 101 lines
+could appear complete after the first 100. The adapter also discarded currency
+codes. The review identified a code path, not a confirmed production loss.
+
+**Cause.** The query paginated orders, but each order had its own line cursor.
+See [Shopify GraphQL pagination](https://shopify.dev/docs/api/usage/pagination-graphql).
+An untyped mapper treated missing edges as an empty array. A schema applied to
+the converted object could no longer distinguish missing, truncated or foreign
+currency data. [noImplicitAny](https://www.typescriptlang.org/tsconfig/noImplicitAny.html) still permits explicit `any` and unchecked JSON.
+
+**Fix.** Parse untrusted input as `unknown` and validate fields before conversion.
+For signed webhooks, verify the original payload before narrowing or stripping
+fields. Check currency and integer minor units. Follow every nested cursor,
+reject repeated cursors and mixed revisions, and fail closed on incomplete data.
+For an import, publish the order and complete line set atomically. If the set
+cannot fit one transaction, stage isolated batches and publish only the verified
+revision. Retain provider receipts durably even if allocation must wait. Reconcile
+by scoped source ID, transaction, currency and amount before booking once.
+See [D1 statement limits](../platform/cloudflare-workers.md#d1s-100-bound-parameters-count-every-column-not-the-ones-you-set).
+
+Apply the same rule to browser messages and saved payment evidence. Explicit
+absence, such as an order field set to null, differs from a malformed response.
+Reject malformed callers before rendering. A bad optional error message should
+still allow call cleanup.
+
+commerce/payments.md lines 7-29
+## Keep three histories
+
+| History | Authoritative question | Example |
+|---|---|---|
+| Order | What did the buyer agree to? | Price snapshot, items, discount, tax, shipping, currency |
+| Payment attempts | What does the provider confirm? | Authorization, capture, failure, refund, dispute |
+| Fulfilment | What has the merchant delivered? | Shipment, entitlement, cancellation, return |
+
+Display a pending state when confirmation is missing. A success redirect is evidence
+of navigation. Fulfil only after the required trusted payment state and business checks.
+An authorized amount and a captured amount may differ.
+
+## Lost response after submission
+
+1. Resolve amount and currency on the server. Persist an operation key and immutable
+   request details before sending. Use exact units appropriate to the provider and currency.
+2. If the response is lost, retain the same logical attempt. Use the provider's supported
+   lookup or retry within its documented idempotency scope and retention window.
+   Escalate ambiguous outcomes before creating a second charge.
+3. Verify webhook authenticity with the official library and required original payload.
+   Check account, environment, object association, currency and expected amount.
+4. Durably accept the event before acknowledging it. Deduplicate delivery IDs and
+   independently guard the business effect. Two events can describe one transition.
+
+databases/transactions.md lines 6-24
+## Check the database assumptions that already failed
+
+A [nullable tenant key](../platform/cloudflare-workers.md#sqlite-unique-indexes-do-not-see-nulls-as-equal-d1)
+allowed duplicate global grants when two isolates initialized together. Test two
+concurrent initializations, both with a tenant and with a global scope. Verify
+uniqueness on the actual engine. For large lists also check
+[secondary queries](../platform/cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work)
+at the maximum page size.
+
+## Last item in stock
+
+Two customers see one unit. A read followed by a later unconditional write can
+accept both. One possible relational design uses a conditional mutation.
+
+```sql
+UPDATE inventory
+SET available = available - :qty
+WHERE tenant_id = :tenant AND sku = :sku AND available >= :qty;
+```
