@@ -28,6 +28,19 @@ rapid deterioration. Link each alert to a first diagnostic and an authorized act
 5. Record the timeline, contributing factors, missing detection, corrective action,
    owner and a repeatable test.
 
+## The restored database and bucket disagree by one version
+
+**Constructed fixture.** At 09:48 an invoice references `invoice.pdf` with
+digest A. At 09:52 a correction overwrites that key with bytes of digest B.
+Restore the database to 09:50 and the object store to 09:55 in an isolated
+environment. Counts match and every download succeeds, yet the historical
+invoice shows the correction.
+
+Retain immutable object versions through the database recovery window. Record
+the version and digest with the reference. Download through the restored app
+and verify digest A. In a second drill with A unavailable, require the restore
+check to fail even when the latest object returns HTTP 200.
+
 ## Restore drill
 
 Inventory database, objects, encryption keys, configuration, identity dependencies

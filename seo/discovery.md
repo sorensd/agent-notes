@@ -25,6 +25,19 @@ For the single-page model, use one group canonical and ensure each variant URL
 preselects the matching offer. For distinct pages, validate each page's markup and
 links to siblings. Check that the crawler can actually reach representative URLs.
 
+## Two landing pages collapse into one after a cache hit
+
+**Constructed fixture.** Publish distinct English and French guides at
+`/en/guide` and `/fr/guide`. Each origin response has its own canonical URL.
+A shared HTML cache drops the locale from its key. Warm it with English, then
+fetch French. Client rendering replaces the visible heading, hiding the English
+canonical and body in the original response.
+
+Key the cache by the full locale-specific path. Test both warm-up orders with
+fresh isolated caches. Check the anonymous response and rendered document for
+the expected language, heading and canonical URL. This proves what the site
+serves. Check the search engine's selected canonical separately.
+
 ## Make a claim easy to verify
 
 For a comparison or guide, state the specific answer, applicable conditions, primary

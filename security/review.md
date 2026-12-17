@@ -23,6 +23,18 @@ action. Include preview environments, build jobs, support tools and asynchronous
 4. Assign unresolved risks an owner, severity, containment, verification step and
    deadline. Preserve required independent review and release gates.
 
+## The success log is clean but the retry trace leaks
+
+**Constructed fixture.** Give a fake dependency client the harmless marker
+`TEST_ONLY_41` as a credential. Make it throw an error whose nested request
+metadata contains that marker. The normal request logger removes credentials,
+but exporting the whole exception can copy the request into a trace.
+
+Allowlist safe error fields at the reporting boundary. Capture the final
+serialized log, trace and failed-job record in memory after retry exhaustion.
+Require the marker to be absent from all three. Also require the correlation ID
+and safe error class in the trace so disabling reporting cannot pass this test.
+
 ## When a secret appears in output
 
 Limit further exposure. Identify the credential owner, privileges, consumers and

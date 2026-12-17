@@ -11,28 +11,20 @@ skill looks suspicious, but installed skill size and cumulative fork totals misl
 repeated discovery, context rebuilding and verification. It does not prove proportionally
 more completed work. The audit did not establish a general provider-side slowdown.
 
-## Owner rule: small tweaks ship within ten minutes
+## Reuse the evidence that still applies
 
-Soren, 7 December 2026: **small tweaks must be done and deployed within 10 minutes of the request.** This is a strict delivery budget, not permission to turn a small fix into an hours-long release.
+A cached build directory can still exist after an input changes. Keep a manifest
+of the source tree, dependencies, configuration, generated inputs and output
+digests. Change one input and verify the gate rejects reuse. Restore the inputs,
+then change an output byte and expect the same refusal. An unchanged artifact
+can still need a new test when the execution environment changes.
 
-- Keep one implementer, the smallest complete patch and one coordinated publisher. No extra features, speculative audits, new orchestration or routine full-suite sweeps.
-- Select focused happy-path, regression and permission checks for the changed behavior. Run applicable type/build/budget checks and the approved deploy path. Preserve draft, payment, authorization, idempotency, migration and old-client/asset safeguards where affected.
-- Reuse exact, still-valid evidence. Do not run a whole suite for a branch and repeat it merely because another branch was combined; rerun affected combined paths. A full suite needs a concrete risk or coverage reason, not habit. This owner-authorized exception supersedes blanket full-suite defaults for small tweaks.
-- Do not delay a finished tweak behind unrelated batching. Coordinate a fast single-owner handoff; combine only when it fits the same ten-minute budget. Never publish concurrently or interrupt an active publisher unsafely.
-- Verify the actual live behavior and state clearly when it is live. Do not make optional housekeeping or administrative closeout look like the feature is still unpublished.
-- If a real safety, approval, infrastructure or test failure prevents safe completion, report the exact blocker promptly and before the ten-minute limit. Do not silently extend the job, weaken assertions, skip a relevant safety boundary or claim an unfinished deployment succeeded.
-
-## Owner rule: one build, bounded waits, separate housekeeping
-
-Soren, 8 December 2026: stop status-command loops and duplicate builds. Small UI tweaks retain the strict ten-minute request-to-verified-live budget.
-
-- Start each long-running check or deployment once. Keep its session/job ID and await it using bounded tool waits. Read a focused log tail only on new output, an error, completion or a demonstrated stall; do not repeatedly run `tail`, `date`, `git status` or broad searches while it is working. Waiting is not a reason to launch another build, reviewer or suite.
-- Freeze the intended source and stamp before the production build. Reuse the exact checked artifact through the project's approved deployment path when source, dependencies/configuration, generated inputs and output bytes match. A changed or tampered artifact must fail closed or require fresh preparation and affected verification. Never reuse a build merely because a directory exists.
-- Separate **activation safety** from **housekeeping**. Asset publication/byte verification, current/rollback protection, mixed-client compatibility, relevant migration/permission/payment gates and live/continuity verification remain release blocking. Register the verified activation without deleting assets. Expired-asset inventory and deletion belong to a separately guarded cleanup job/command; preserve leases, grace, shared/legacy/payment pins and current-release fences. Record deferred cleanup explicitly. Do not interrupt a running publisher or bypass its safeguards.
-- Report **LIVE and verified** as soon as activation and applicable acceptance checks pass. Do not present optional cleanup or PR paperwork as an unpublished feature. Release the publisher only after its activation record/closeout is safe; do not strand an untracked background job.
-- Use one implementer, focused affected tests and one coordinated publisher. No automatic full-suite runs, duplicate validation after unrelated documentation edits or waiting behind unrelated batching. A genuine broader risk can require broader checks; explain the specific reason and report a blocker before ten minutes.
-
-These are workflow rules, not permission to weaken security, provider-money authority, draft preservation, immutable assets, independent reviews where required or explicit approval boundaries.
+Run each long job once. Retain its ID and use bounded waits. Inspect focused
+logs after meaningful output, failure, completion or a demonstrated stall.
+Coordinate a single release owner. Verify the active version, rollback assets
+and customer journey before reporting a release. Put eligible asset deletion
+in a separate guarded job. A cleanup failure after activation calls for checking
+the live state before considering another deployment.
 
 **Fix.** Apply these defaults while preserving the project's binding requirements:
 
@@ -66,8 +58,8 @@ These are workflow rules, not permission to weaken security, provider-money auth
   remain valid; include dirty-file state when applicable. Code, dependencies, migrations,
   generated inputs, environment changes, failures or uncertainty can invalidate results.
   Never claim an isolated slice proves the integrated candidate is green.
-- **Keep the applicable release gate.** Apply the ten-minute small-tweak rule above;
-  larger or materially risky changes retain their required broader gates. One owner
+- **Keep the applicable release gate.** Scope checks to the risk and the project’s
+  required coverage. One owner
   verifies the combined changed paths and all applicable security, authorization,
   permission-boundary, financial, typecheck, build, bundle-budget and migration checks. Preserve independent review,
   clean-database migration validation, approval boundaries, approved deployment commands
@@ -90,13 +82,40 @@ See [delivery rules](delivery-rules.md), [active release integration](parallel-a
 
 ## Checks, not notes alone
 
-Owner instruction, 8 December 2026: enforce/flag small-fix workflow violations mechanically.
+Enforce critical checks at a controlled build or deployment entry point.
+A supported pre-command hook can refuse a request. A log reader can only
+report an observed event. Test each independently with a harmless fixture and
+check that a refused request never starts the job. Preserve sandbox, review
+and approval requirements in every path.
 
-- Controlled build entrypoints should default to source/output-verified reuse. A forced diagnostic rebuild needs a concrete reason; source changes still trigger necessary preparation.
-- Whole-project suites require an explicit coverage justification before their bodies start. Preserve genuinely required CI/security/finance/permission coverage; never invent a reason simply to clear the check. Scope justifications to that command instead of exporting a permanent exemption.
-- Use supported pre-command hooks where the harness provides them. The installed OpenCode hook refuses new repeated-status, repeated-build and unjustified-full-suite shell requests; it does not interrupt running jobs and loads for new sessions.
-- For the current Codex desktop surface, an event-driven local native-session auditor flags literal submitted shell requests, emits desktop alerts and stores only time/chat/project/rule/count metadata privately. It makes no model calls and does no interval polling. Four consecutive status calls in two minutes or six in ten minutes trigger a flag. Shared manager chats are notified; dormant chats inherit the shared instructions on resume.
-- Report the boundary honestly: repo entrypoints can prevent duplicate compilation/unjustified suites, but a native-log auditor cannot universally intercept arbitrary/dynamic shell code or unobserved ephemeral harnesses before execution. Reasons are attestations, not security approvals. Existing sandboxes and approval rules remain authoritative.
-- In OMS, `npm run check:workflow` tests the checks; `npm run workflow:report` shows monitor health and recent flags. Read reports on alerts/handoff, not as another status loop. Do not disable or route around a refused check; correct the scope or detector with evidence.
+## Local policy example
 
-The local monitor is a supervised user service, not an unattended agent task or an untracked background process. No raw commands, environment values, credentials or customer content are copied into alerts.
+The following rules apply only where explicitly adopted. A short delivery
+target gives no authority to skip a required suite or ship unverified code.
+
+<a id="owner-rule-small-tweaks-ship-within-ten-minutes"></a>
+### Small-change delivery budget
+
+One team set a ten-minute target from request to live verification on 7 December
+2026. Its scoped exception allowed focused checks in place of routine full-suite
+reruns for small changes. It required a single implementer and publisher, no
+unrelated batching, all affected checks including draft, financial and permission
+boundaries, and a concrete blocker report before the deadline if needed.
+
+<a id="owner-rule-one-build-bounded-waits-separate-housekeeping"></a>
+### Build reuse and cleanup
+
+On 8 December the team separated activation from cleanup, retaining release
+locks, asset leases, grace periods, current and rollback fences and payment
+dependencies. An activation recorded zero deletions. Deferred cleanup had
+its own tracked job. See the [checkout test](../platform/customer-safe-deployments.md).
+
+The local build entry point required a reason for forced rebuilds and broad
+test runs. Reasons applied to one command and conveyed no security clearance.
+An OpenCode hook checked future shell requests in new sessions. A separately
+supervised, event-driven Codex monitor flagged four consecutive status requests
+in two minutes or six in ten. Alerts stored private time, session, project,
+rule and count metadata without raw commands, credentials or customer content.
+This setup could miss dynamic commands and ephemeral sessions. Neither tool
+was a built-in guarantee of the client. The team checked monitor health on
+alerts and handoffs, never by repeatedly querying it.

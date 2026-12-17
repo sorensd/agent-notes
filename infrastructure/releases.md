@@ -33,6 +33,19 @@ took checkout from about 0.6 seconds back to 6.5 seconds. Both fixes were in Git
 The publisher used a stale branch. Keep the original ancestry guard and verify the
 integrated runtime. Exercise the guard with current, stale and integrated fixtures.
 
+## A healthy release cannot read its own rollback data
+
+**Constructed fixture.** Version 1 accepts job states `queued` and `done`.
+Version 2 adds `paused`. Deploy v2 in isolation, pause one job and roll back
+only the application. A v1 health check passes while its strict reader rejects
+the entire queue on the first unknown state.
+
+Deploy a compatible reader before enabling the new writer. Keep paused jobs
+out of the runnable set, including on older workers. With one queued and one
+paused job, start the intended rollback artifact against the upgraded data.
+Require it to process only the queued job and preserve the paused row. Block
+writer activation if any supported rollback target fails.
+
 ## CI and artifacts
 
 1. Separate untrusted change checks from credentialed publishing. Review workflow

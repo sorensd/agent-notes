@@ -184,8 +184,7 @@ original scope.
 | Delivery | [Delivery rules](process/delivery-rules.md) · [Efficient execution](process/efficient-execution.md) · [Parallel work](process/parallel-agent-slices.md) · [Model routing](process/multi-model-orchestration.md) |
 | Agent workflow | [Tooling](process/skills-and-tooling.md) · [Continuation](process/usage-aware-continuation.md) · [Chat messages](process/messages-for-chat-apps.md) · [Handoffs](process/knowledge.md) |
 
-The [design system](design/design-system.md) preserves an original example. Its
-`src/client/theme.css` and `LEGACY_SYSTEM.md` paths refer to the source project.
+The [design system](design/design-system.md) shows how to adapt an existing interface using the target product’s own design constraints.
 
 ### Platforms and official skills
 
@@ -201,7 +200,7 @@ Start with the question you need to answer.
 | Read | What you’ll learn |
 |---|---|
 | **[The closed-loop rule](process/delivery-rules.md)** | Every increment works end to end. Also: how to debug when your measurements disagree with the person reporting the bug — usually because they answer different questions. |
-| **[Integrate before authoring](engineering/coding-agent-instructions.md)** | The base ruleset. When to reach for a library and when not to, and the page-type rule that stops every project looking like the same dashboard. |
+| **[Integrate before authoring](engineering/coding-agent-instructions.md)** | When to reach for a library and when not to, and the page-type rule that stops every project looking like the same dashboard. |
 | **[Name the use case first](design/ui-library-ecosystem.md)** | The UI ecosystem in five layers, what "futuristic" does and does not mean, and a table of thirteen use cases with the density, motion budget, required states and slop signal of each. |
 
 ---
@@ -212,7 +211,7 @@ Start with the question you need to answer.
 
 | Note | What it covers |
 |---|---|
-| [coding-agent-instructions](engineering/coding-agent-instructions.md) | Universal rules for a coding agent. Integrate before authoring; when to use a library and when not to; identify the page type before building a frontend. |
+| [coding-agent-instructions](engineering/coding-agent-instructions.md) | Choosing between reuse and new code, defining a screen or checking an import for missing lines. |
 | [api-versioning](engineering/api-versioning.md) | Why `/api/v1` belongs in the path from the first endpoint — path vs header, what stays unversioned, how retirement is announced. |
 | [roles-vs-capabilities](engineering/roles-vs-capabilities.md) | Roles for staff (few, fixed, a matrix); capabilities plus membership standing for external parties (data, N kinds, permissions computed per request, server-enforced). |
 | [cross-host-impersonation](engineering/cross-host-impersonation.md) | "Log in as" across two hosts that share no cookie: a hash-only single-use grant, no token in any URL, and the auth library's own session primitives. |
@@ -223,13 +222,13 @@ Start with the question you need to answer.
 
 | Note | What it covers |
 |---|---|
-| [delivery-rules](process/delivery-rules.md) | The closed-loop rule, deploying small, authorisation, auditing, deletes and undo, and how to debug when your measurements disagree with the person reporting the bug. |
+| [delivery-rules](process/delivery-rules.md) | Verifying a release or investigating a report that the team cannot reproduce. |
 | [parallel-agent-slices](process/parallel-agent-slices.md) | Fanning out agent slices in worktrees: reserve migration numbers, name the always-conflicting files, exclude worktrees from tests, stalled coordinators, rebase small onto big, gate and ship without masking a failure. |
 | [multi-model-orchestration](process/multi-model-orchestration.md) | One senior orchestrator, many worktree agents on cheaper tiers, the repo as the bus: model routing by task type, the brief as the interface, handoffs over chat, spawned vs separate chats, and the first night's scars (worktree base ref, `pnpm ci` shadowing, gated merges). |
 | [skills-and-tooling](process/skills-and-tooling.md) | Choosing a technology means finding its skills too — and never install a skill unsighted. How to scan one, how to read its noise, and whether a big harness earns its keep. |
-| [usage-aware-continuation](process/usage-aware-continuation.md) | Owner preference: phase boundaries are checkpoints, not idle points; check real usage, preserve reserve, schedule the next eligible post-reset resume and continue without duplicate work. |
+| [usage-aware-continuation](process/usage-aware-continuation.md) | Resuming interrupted work safely when a job or session hits a limit. |
 | [messages-for-chat-apps](process/messages-for-chat-apps.md) | Copyable status updates and client replies: one code block, the target app's own formatting, and a clear done / running / next structure. |
-| [efficient-execution](process/efficient-execution.md) | Owner-approved defaults to reduce context, coordination and repeated work while retaining security, review and deployment gates. |
+| [efficient-execution](process/efficient-execution.md) | Deciding which test evidence can be reused, avoiding duplicate builds or coordinating a handoff. |
 
 ### Platform
 
@@ -248,7 +247,7 @@ Start with the question you need to answer.
 | [generating-ui](design/generating-ui.md) | Do not hand-emit visual UI blind. Write a strong style-free brief, generate several variants where they can be rendered, let a human pick, then port the winner — tokens *and* chrome, replace not merge — and prove it with screenshots. |
 | [design-refactor](design/design-refactor.md) | De-slopping a UI that already exists, in one pass: name the use case, grep for the slop vocabulary, then tokens → delete decoration → one accent → unify primitives → density → motion budget → missing states → focus. |
 | [framework-selection](design/framework-selection.md) | Every framework serves one shape of problem: the app-vs-content test, what each web framework is for, and the UI resource layer — one library per capability, project-wide. |
-| [design-system](design/design-system.md) | Design-system rules — tokens, density, dark mode, what the system should *not* look like — with one project's tokens as a worked example. |
+| [design-system](design/design-system.md) | Auditing tokens, contrast, density and behavior through a worked redesign example. |
 | [ux-patterns](design/ux-patterns.md) | Interaction patterns that earned their place: one-time codes, nothing-written-until-save, unsaved-changes tracking that survives autofill, stacking contexts, operational tables, honest empty states. |
 
 ### AI
@@ -256,7 +255,7 @@ Start with the question you need to answer.
 | Note | What it covers |
 |---|---|
 | [data-intelligence](ai/data-intelligence.md) | Building analytics and suggestions into a product without producing something confident and wrong. |
-| [agentic-operations](ai/agentic-operations.md) | The business case: how instrumentation → data intelligence → automation compound, the agency spectrum (observe → recommend → assist → automate), and a worked example. |
+| [agentic-operations](ai/agentic-operations.md) | Choosing whether to act on an alert, checking stale approvals or preventing duplicate reminders. |
 
 ---
 
@@ -271,16 +270,16 @@ routes. Start a new project with the [starter](project-starter.md).
 
 | Load this | When the task involves |
 |---|---|
-| [engineering/coding-agent-instructions.md](engineering/coding-agent-instructions.md) | **Always.** Any code-writing task. It is the base ruleset the others assume. |
-| [process/delivery-rules.md](process/delivery-rules.md) | **Always.** Shipping anything, deciding what "done" means, or debugging a report you cannot reproduce. |
-| [process/efficient-execution.md](process/efficient-execution.md) | **Always.** Bounded context and delegation, deliberate reasoning, reusable check evidence, focused tests over habit suites, and one fully guarded release. |
+| [engineering/coding-agent-instructions.md](engineering/coding-agent-instructions.md) | Choosing between reuse and new code, defining a screen or checking an import for missing lines. |
+| [process/delivery-rules.md](process/delivery-rules.md) | Verifying a release or investigating a report that the team cannot reproduce. |
+| [process/efficient-execution.md](process/efficient-execution.md) | Deciding which test evidence can be reused, avoiding duplicate builds or coordinating a handoff. |
 
 | Load this | When the task involves |
 |---|---|
 | [design/ui-library-ecosystem.md](design/ui-library-ecosystem.md) | Any UI work at all. Contains the use-case table you must classify the screen against before designing it. |
 | [design/design-refactor.md](design/design-refactor.md) | A UI that already exists and is being restyled, modernised, or de-slopped. |
 | [design/generating-ui.md](design/generating-ui.md) | Producing a new visual design, or writing a brief for something else to generate one. |
-| [design/design-system.md](design/design-system.md) | Tokens, theming, dark mode, spacing or density decisions. |
+| [design/design-system.md](design/design-system.md) | Auditing tokens, contrast, density and behavior through a worked redesign example. |
 | [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals or overlays. |
 | [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, a component library, an icon set, a table/form/chart library. |
 | [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API surface. |
@@ -295,8 +294,8 @@ routes. Start a new project with the [starter](project-starter.md).
 | [process/multi-model-orchestration.md](process/multi-model-orchestration.md) | Splitting a build across model tiers: what the strongest model should and should not do, what to route to cheaper agents, how briefs and handoffs carry the work, and how worktree agents are spawned. |
 | [process/skills-and-tooling.md](process/skills-and-tooling.md) | Installing a skill, plugin or harness, or picking tooling for a chosen stack. |
 | [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations or anything that reports a number to a user. |
-| [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation work, or deciding how much agency a feature should have. |
-| [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Long-running or unattended work: continue across phases, inspect usage, checkpoint near limits and schedule resumption after reset. |
+| [ai/agentic-operations.md](ai/agentic-operations.md) | Choosing whether to act on an alert, checking stale approvals or preventing duplicate reminders. |
+| [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Resuming interrupted work safely when a job or session hits a limit. |
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 
@@ -358,15 +357,13 @@ so they are loaded before work starts:
 ```markdown
 ## Reference notes
 
-Read the always-load notes before touching anything, and load the rest by task
-using the routing table in ../agent-notes/README.md.
-
-Always:
-- ../agent-notes/engineering/coding-agent-instructions.md
-- ../agent-notes/process/delivery-rules.md
-- ../agent-notes/process/efficient-execution.md
+Choose the smallest matching section from ../agent-notes/SKILL.md.
+Apply this project's requirements. Other teams’ deadlines and tooling are examples.
 
 By task:
+- ../agent-notes/engineering/coding-agent-instructions.md  # integration and reuse
+- ../agent-notes/process/delivery-rules.md                 # release verification
+- ../agent-notes/process/efficient-execution.md            # test and build reuse
 - ../agent-notes/design/ui-library-ecosystem.md    # any UI work
 - ../agent-notes/platform/cloudflare-workers.md    # if on Cloudflare
 - ../agent-notes/platform/fast-data-hydration.md   # any screen that loads data

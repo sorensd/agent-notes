@@ -7,66 +7,42 @@ ones that changed outcomes, not the ones that sounded good.
 
 ## The closed-loop rule
 
-For unattended delivery, also follow [usage-aware continuation](usage-aware-continuation.md):
-keep working across verified phases while allowance and authorization permit.
+A team shipped a tested API and discovered months later that nobody could
+reach it from the product. The endpoint tests proved the wrong acceptance
+criterion.
 
-**Scope.** The following merge checklist governed a data-backed interactive
-product. For a CLI, library or service, use the real command or consumer as the
-acceptance surface. Keep applicable permissions, audits and recovery checks.
+Choose the real consumer and show the promised result. A CLI can demonstrate
+an invocation, exit code and output. A library can use a small downstream
+program. A service can exercise an authorized request and a denied one.
 
-**Every increment is a vertical slice: database → API → UI → tests, working end to end.**
+One interactive product required each feature to include relevant migrations,
+validated and authorized endpoints, a reachable screen, audit records, tests
+for success and denial, and a click-by-click demo path. Incomplete changes
+stayed in draft. Where a team ships an API or compatible migration first,
+track that milestone separately from user-facing availability.
 
-No API-only increments. No frontend shells wired to nothing. When a change merges, a person
-must be able to open the deployed app and *use* what was added.
-
-A change is not mergeable unless it contains, together:
-
-1. the migration, if the slice needs one
-2. the endpoints, with validation and authorisation
-3. the UI that exercises them, reachable from the navigation
-4. audit events for every state change
-5. tests covering the happy path **and** the permission boundary
-6. a **demo path** in the description — the literal clicks that prove the loop
-
-If it cannot be finished end to end, open a draft and stop.
-
-**Why it matters more with an agent than without one.** An agent will happily produce a
-beautiful API with no screen, or a screen wired to nothing, and both look like progress in
-a diff. The closed-loop rule is what makes "done" checkable by a person rather than
-inferable from a file listing.
-
-*It gets violated quietly.* On one occasion the API and its tests shipped and the screen
-never did — nobody noticed until the feature was needed months later. Check the loop, not
-the ticket.
-
-Follow [efficient execution](efficient-execution.md) for scoped development checks and
-commit/environment-specific evidence. All required combined release gates still apply.
+For a repeatable check, start with the same role and navigation as a real user.
+Perform the action, reopen the record and confirm persistence. Repeat as a
+restricted user and verify there was no unauthorized write.
 
 ## Deploy small and often
 
-**8 December workflow correction:** use one source/artifact-verified build, bounded job waits and a separate guarded cleanup path. See [the owner rule](efficient-execution.md#owner-rule-one-build-bounded-waits-separate-housekeeping). Activation safety remains blocking; expired-asset housekeeping must not hold a verified feature hostage.
+Use the approved release path and the required checks for the combined
+candidate. If another publisher is active, hand off the tested revision,
+confirm inclusion and recheck affected paths. Otherwise use the next safe
+release window. Avoid competing publishers. Explain a blocking dependency
+instead of silently leaving a user testing an older version.
 
-**Owner update, 7 December 2026:** small tweaks must be done and deployed within ten minutes of the request. Follow the [strict small-tweak rule](efficient-execution.md#owner-rule-small-tweaks-ship-within-ten-minutes): focused affected checks, no routine full-suite reruns, no unrelated batching delays, one safe publisher, and a concrete blocker reported before the deadline if safe delivery is prevented. This exception takes precedence over blanket test/batching defaults for small tweaks; financial, authorization, draft and customer-continuity safeguards remain.
-
-**If it is finished and green, get it into the next available release.** Do not leave usable
-work in a branch while the user tests an older production build.
-
-When a release candidate for the same application is already active, send the completed,
-tested slice to its owner for a combined release when that meets the small-tweak deadline.
-Otherwise coordinate the next safe prompt handoff and report any blocking publisher; do not
-queue a finished tweak behind unrelated work without explaining the delay. The owner confirms inclusion and revalidates the combined tree before shipping. Do not
-publish concurrently, bypass gates, or delay a ready candidate indefinitely for unfinished work.
-See [active release integration](parallel-agent-slices.md#integrate-into-the-active-release-candidate)
-for the commit handoff, freeze and verification rules.
-
-With no active candidate, ship the small verified slice through the normal approved path.
+See [execution](efficient-execution.md) for evidence reuse and bounded waits
+and [release integration](parallel-agent-slices.md#integrate-into-the-active-release-candidate)
+for coordinating the freeze. Time budgets are project decisions.
 
 ## Customer continuity is a release invariant
 
-Owner requirement (5 December 2026): **deployment must never cause a customer-facing outage,
-checkout interruption, missing asset, stale-chunk import failure or lost successful payment.**
-Treat a demonstrated violation as a release blocker, not an acceptable deployment window.
-This is an engineering acceptance requirement, not a claim that external providers cannot fail.
+For uninterrupted checkout, treat a deployment-induced outage, stale chunk,
+lost payment or interrupted checkout as a release blocker. See the
+[open-tab experiment](../platform/customer-safe-deployments.md) for its scope
+and the separate tests needed for migrations or provider authentication.
 
 - Keep the last healthy release serving until the complete candidate and its assets pass the
   approved release gates. One release owner publishes; never delete/recreate the live service,
@@ -116,8 +92,9 @@ from one source of truth — do not hand-mint sessions or roll a signature schem
 
 ## Authorise on the server, always
 
-Every protected route resolves permissions per request from the database. Never hardcode a
-role check, never trust the client.
+Authorize each protected operation on the server against the current policy.
+One system resolved grants from the database on every request so revocations
+took effect immediately. Test the revocation with an already-open session.
 
 **Hiding a control is not disabling it.** An endpoint that answers is a way in. When a
 capability is removed, remove the route — do not hide the button. When a whole surface is
@@ -129,13 +106,12 @@ release.
 
 ## Audit every state change
 
-`event_type`, `entity_type`, `entity_id`, `actor`, `before`, `after`. Append-only.
-
-Record the **whole row** before a delete, not a summary. That is what makes an undo feature
-possible later without any new plumbing — the information was there all along.
-
-Do not audit scratch state (drafts, chat threads, UI preferences). It buries the events that
-matter.
+Define auditable transitions, retention and access rules. A typical append-only
+event includes type, entity, actor, time and the permitted before/after fields.
+A deletion summary alone cannot restore a row. Store the minimum authorized
+recovery data separately when needed. Avoid copying credentials, private
+messages or sensitive field values into logs. Decide explicitly which draft
+and preference changes are security relevant.
 
 ## Deleting
 
@@ -169,21 +145,19 @@ a moment to notice which record is actually selected.
 
 ## Commit and deploy as the human, and ask who that is
 
-**Always ask for the author identity before the first commit. Never commit or deploy as
-Claude, as an agent, or as an address you inferred from context.**
+Use the approved author identity and deployment principal. Ask if either is
+unclear. A personal identity, service account or automation identity can be
+appropriate under different attribution policies.
 
 This went wrong in a way worth recording. An agent took the email from its own session
 context and used it as the git author. That address happened to be registered to a
 *different person's* GitHub account, so every commit in a new repository was publicly
 attributed to a stranger.
 
-The rules that follow from it:
+- Compare the configured author and committer with project policy before the
+  first commit. Session email and repository history alone cannot establish
+  the intended identity.
 
-- **Ask.** "What name and email should the commits use?" is one question and it costs
-  nothing. An email visible in a tool's configuration is not necessarily the one the person
-  commits under.
-- **Match the existing repo.** `git log --format='%an <%ae>' | sort -u` tells you the
-  identity already in use. Prefer it over anything you were told elsewhere.
 - **Verify the attribution after pushing**, not just the local commit. GitHub matches the
   author *email* to an account; a local `user.name` of the right person means nothing if the
   email belongs to someone else:
@@ -192,10 +166,8 @@ The rules that follow from it:
   gh api repos/OWNER/REPO/commits --jq '.[] | {author: .commit.author.email, github: .author.login}'
   ```
 
-- **Never add agent co-author trailers or agent-attributed commits** unless the person has
-  explicitly asked for them.
-- The same applies to deployments, releases and anything else that carries a name. It is
-  the human's work and the human's account.
+- Follow the project's disclosure and co-author rules. Keep attribution and
+  authorization to publish separate.
 
 ## Evidence over theory when debugging
 
@@ -206,7 +178,8 @@ Server-side probes returned healthy 200s for hours while production was genuinel
 because the probe could not carry the state that caused it. The evidence that settled it was
 the **browser's request headers**.
 
-So: ask for the actual failing request early — headers, response body, status. A platform
+Compare the failing status, response and headers after redacting cookies,
+credentials and personal data. A platform
 error page and your application's error look identical to a user and are completely
 different problems.
 
@@ -216,8 +189,8 @@ Unit tests on a local runtime are necessary and not sufficient. Layers they do n
 edge caching, asset serving, challenges, WAF rules — are exactly where the surprising
 failures live.
 
-After deploying, check the real URL **once**. Twice this caught a bug the whole test suite
-was happy about. Do not poll the live endpoint or re-check unchanged state afterwards.
+After deploying, verify the affected behavior on the real URL. Twice this caught a bug the whole test suite
+was happy about. Repeat when evidence changes or a rollout or monitoring policy requires it.
 
 Where behaviour depends on a layer the tests cannot model, **pin the invariant rather than
 the behaviour**: assert the file does not exist, assert the route is absent.

@@ -115,9 +115,8 @@ keep their changes from colliding or degrading the notes:
   "to verify". Recall is not a source.
 - **Anonymise as you write, not after.** No project names, hostnames, ticket links, client
   names. The technical content never depends on who the client was.
-- **Do not edit the always-load notes casually.** `coding-agent-instructions.md` and
-  `delivery-rules.md` are loaded into every session; a change there costs every future task
-  tokens. Prefer a new routed note and a one-line pointer.
+- **Keep routing conditional.** Name the decision or failure that needs the note.
+  Keep project deadlines and tool settings inside clearly labeled examples.
 - **Commit as the human** who is running you, with their name and email, no co-author
   trailers, in the repo's `area: ...` message style.
 
