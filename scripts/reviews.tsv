@@ -44,3 +44,6 @@ SKILL.md	d8c992e7a25c07df40fb3e5b7f18065bd755c55c0fa2b7bd980f4177f236ffda	Move d
 INSTALL.md	f34185f243a67b28e9bcb41fe47e7054766e38db0412eb4c74723c319c8dcab8	Replace manual digest and review steps with verified per-file screening and optional digest lock.
 README.md	909cfa6cf8417af9b06e11cb55e2fc79704ab813d64a3dde68d57bcccce87971	Explain unattended community excerpt selection while preserving package execution boundaries.
 SKILL.md	ba7898c58f0fe2ebe1506b321e2aa85763c36e8d27c9970671f4995c688e0ffe	Permit screened reference use automatically and preserve the ban on granting tool access.
+INSTALL.md	6502f24af876b86983ecdb1c3fb102c067d6779987cf203209a0c1b2435f24b1	Document persistent activation and removal while preserving the discovery-only Skills CLI option.
+README.md	b6b2037843391f5f46881096bac132e6add9b0fe533c67171996b7d90ea53536	Promote the tested profile installer and explain client controls and automatic screening.
+SKILL.md	9386e83e775c405728822abedd446d19641c1faa7babb7ad7e5ed6156a8e6826	Require routing on each new engineering task and preserve reuse for the same task.

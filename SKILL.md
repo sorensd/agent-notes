@@ -1,7 +1,9 @@
 ---
 name: agent-notes
 description: >
-  Automatically detect the stack, screen and load relevant engineering guidance when coding, debugging or reviewing a project. Use for requirements,
+  Use by default on every engineering task, including planning, design, coding,
+  debugging, review, testing and deployment. Detect the stack, screen and load
+  relevant engineering guidance. Use for requirements,
   ranked technology choices, implementation.md, Git setup, official platform skills,
   security, testing, databases, payments, operations, AI evaluation, closed-loop delivery,
   customer-safe Cloudflare Workers/D1/R2 releases, UI/UX rules, and efficient execution (focused checks,
@@ -24,7 +26,7 @@ Check versions and current vendor documentation. Match the symptom first, includ
 
 ## Source relevant skills
 
-**Agent action.** On the first relevant engineering task in a project, run the
+**Agent action.** On each new engineering task, run the
 bundled loader yourself before proposing a change. No separate user command is
 needed. Use the directory containing this SKILL.md as the skill directory.
 Use the affected project root or package directory, not the skill checkout.

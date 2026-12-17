@@ -6,27 +6,42 @@ You can also open [the routing table](README.md#agent-routing) without installin
 
 ## One command
 
-From your project directory with Node and npm available, review the
-[Skills CLI](https://github.com/vercel-labs/skills) and run
+With Node 22+, npm and Git, review [the installer](https://github.com/sorensd/agent-notes/blob/main/scripts/install.mjs) and run
 
 ```sh
-npx skills add sorensd/agent-notes
+npx github:sorensd/agent-notes
 ```
 
-Select the intended clients and project or user scope, then start a fresh session.
-To preview discovery use `npx skills add sorensd/agent-notes --list`.
-The project install was exercised with `--agent codex claude-code opencode --yes`
-in an isolated home. This checked installed files and symlinks. Client invocation
-depends on your settings. Use the manual paths below for an audited checkout.
+This runs code from the GitHub repository. To use a reviewed commit, append
+`#<full-commit-sha>` to the repository argument. The installer stores a managed
+copy in `~/.agent-notes`. Reinstalling replaces that directory. Keep personal
+edits elsewhere. Outside it, the installer adds a marked block to each selected
+user profile and a managed reminder plugin for OpenCode v2.
+
+| Client | Default location | Select one |
+| --- | --- | --- |
+| Codex | `~/.codex/AGENTS.md` or existing `AGENTS.override.md` | `--client codex` |
+| Claude Code | `~/.claude/CLAUDE.md` | `--client claude` |
+| OpenCode v2 | `~/.config/opencode/AGENTS.md` and `plugins/agent-notes-managed.js` | `--client opencode` |
+
+Append one or more client flags to narrow the default. The installer respects
+`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `OPENCODE_CONFIG_DIR` and `XDG_CONFIG_HOME`.
+Use the same profile settings to uninstall. Run
+`npx github:sorensd/agent-notes --uninstall` to remove all managed rules,
+the reminder and the managed copy. With a client flag, removal keeps the shared copy.
+
+For skill discovery alone, the [Skills CLI](https://github.com/vercel-labs/skills)
+still supports `npx skills add sorensd/agent-notes`. It copies files without
+configuring persistent activation. Existing users of that command can run the
+new installer once. Older copies remain in place.
 
 ## Automatic reference loading
 
-Once your client activates Agent Notes on an engineering task, its instructions
-tell the agent to run the bundled Node 22+ loader itself. No second user command
-is needed. Client configuration determines whether the skill is selected, which
-tools can run and whether the network is available. Installation adds no background
-daemon, shell hook or forced activation. A client that skips the skill cannot
-perform this step. Select Agent Notes in that client's skill controls if necessary.
+Start a fresh session. For each new engineering task the user-level rules direct
+the client to read the skill and run the loader without a manual mention. OpenCode
+v2 also supplies that rule at prompt time. The agent skips unrelated conversation.
+Client instruction limits, overrides, tool permissions and network restrictions
+still apply. An agent can miss a rule. No background service runs.
 
 The agent detects the affected project, ranks candidates and screens up to six
 SKILL.md files to find up to two usable references. The default read path tries pinned handbook references and

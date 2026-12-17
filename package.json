@@ -1,0 +1,45 @@
+{
+  "name": "sorensd-agent-notes",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT AND CC-BY-4.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agent-notes": "scripts/install.mjs"
+  },
+  "files": [
+    "README.md",
+    "SKILL.md",
+    "INSTALL.md",
+    "project-starter.md",
+    "LICENSE",
+    "LICENSE-CODE",
+    "ai",
+    "backend",
+    "commerce",
+    "core",
+    "databases",
+    "design",
+    "engineering",
+    "frontend",
+    "infrastructure",
+    "mobile",
+    "platform",
+    "process",
+    "security",
+    "seo",
+    "templates",
+    "testing",
+    "scripts/install.mjs",
+    "scripts/auto.mjs",
+    "scripts/find.mjs",
+    "scripts/stack.mjs",
+    "scripts/discovery.mjs",
+    "scripts/vet.mjs",
+    "scripts/auto-pins.json",
+    "site/catalog.json",
+    "site/community.json"
+  ]
+}

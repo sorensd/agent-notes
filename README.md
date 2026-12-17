@@ -10,17 +10,17 @@ and a regression test for the next change.
 
 ## Install
 
-Run the [Skills CLI](https://github.com/vercel-labs/skills) from your project directory.
+With Node 22+, npm and Git, install the handbook and user-level instructions
+for Codex, Claude Code and OpenCode v2 across your projects.
 
 ```sh
-npx skills add sorensd/agent-notes
+npx github:sorensd/agent-notes
 ```
 
-Review the destination and selected agents. Start a fresh session and give it an
-engineering task. When the client selects Agent Notes, the agent runs stack detection
-and screens relevant reference text itself. No separate discovery command is needed.
-[Automatic loading and limits](INSTALL.md#automatic-reference-loading) explain which
-references qualify and what happens offline.
+Start a fresh session and ask an engineering question. The instructions tell the
+agent to detect the stack and screen relevant references on each new task.
+OpenCode v2 also gets a prompt reminder. Clients control instruction loading
+and tool access. [Choose clients, inspect changes or uninstall](INSTALL.md#one-command).
 
 Try this on a diff.
 
