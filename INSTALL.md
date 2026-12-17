@@ -19,6 +19,39 @@ The project install was exercised with `--agent codex claude-code opencode --yes
 in an isolated home. This checked installed files and symlinks. Client invocation
 depends on your settings. Use the manual paths below for an audited checkout.
 
+## Automatic reference loading
+
+Once your client activates Agent Notes on an engineering task, its instructions
+tell the agent to run the bundled Node 22+ loader itself. No second user command
+is needed. Client configuration determines whether the skill is selected, which
+tools can run and whether the network is available. Installation adds no background
+daemon, shell hook or forced activation. A client that skips the skill cannot
+perform this step. Select Agent Notes in that client's skill controls if necessary.
+
+The agent detects the affected project, ranks candidates and screens at most two
+SKILL.md files. The default read path tries pinned handbook references and
+specific Angular, Prisma and Redis pins first. For other matches it can read
+the latest community snapshot and search by a detected public label when local
+matches are insufficient. It never automatically submits private task words.
+Offline mode avoids network access and uses matching bundled platform guidance.
+
+**Security boundary.** The loader verifies the complete file digest, checks its
+declared name and screens text for common instruction overrides, hidden characters,
+credential requests, risky execution patterns, embedded active content, encoded
+payloads and tool permission declarations. It removes frontmatter and fenced
+examples and returns at most 3,500 characters per eligible file. Only catalog
+picks and explicitly pinned supplemental revisions qualify for automatic excerpts.
+Other community listings require review even after a clean scan. The loader
+reports rejected entries by ID, source and reason, without their body. On failure
+a matching local guide may be used instead. No remote scripts, hooks or companion
+files are installed or run.
+
+These are conservative text heuristics. Legitimate examples may trigger refusal,
+and malicious natural language may evade them. A clean result never grants
+permissions or certifies a package. Use an independent full-package review
+before installation. The [manual finder](#skill-finder) remains available for
+diagnosis, listing and inspecting specific sources.
+
 ## Skill finder
 
 The [web finder](https://sorensd.github.io/agent-notes/#skills) matches text locally.

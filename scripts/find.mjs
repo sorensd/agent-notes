@@ -1,5 +1,5 @@
 // Offline by default. Only a validated catalog URL is sent when --fetch is explicit.
-import {readFileSync, lstatSync} from 'node:fs'
+import {realpathSync,readFileSync, lstatSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {hash,read,discover,validListing} from './discovery.mjs'
 import {detect,readManifest,safeRoot} from './stack.mjs'
@@ -98,7 +98,7 @@ export function rank(project,task,stack,entries) {
   return [...primary,...unique.values()].sort((a,b)=>b.score-a.score||Number(!!a.community)-Number(!!b.community)||a.id.localeCompare(b.id)).slice(0,10)
 }
 
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href) {
   const {values:v,positionals}=parseArgs({allowPositionals:true,options:{
     project:{type:'string',default:'.'},json:{type:'boolean'},fetch:{type:'boolean'},list:{type:'boolean'},
     digest:{type:'string'},discover:{type:'boolean'},search:{type:'string'},stack:{type:'boolean'}

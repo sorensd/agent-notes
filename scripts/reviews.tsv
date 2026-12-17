@@ -39,3 +39,5 @@ SKILL.md	ba7403dcde68cf77eda74052f089e64ed7e0b6786d1adb4e57875dcdbf5efafe	Includ
 INSTALL.md	fca52375c801627b0752c4c6bef3c0378bf8c5460a6614e09f7dd123bf804484	Expand local lookup to multi-language detection, public discovery and scheduled refresh while retaining install paths and explicit review.
 README.md	5cc81d8e1f1321aea7df60a5ae3daf663c1e46c80a4ee29f17dc2b9780327296	Replace the fixed-directory summary with searchable community and curated routes. Keep prior cases and detailed task routing.
 SKILL.md	89a5627fa67e0bdb3a0dc604d394ed6c4036fb0b70d1186c6a579a7a3ba02ad5	Introduce stack-aware discovery and public query boundaries, preserving local-first selection, digest review and installation authority.
+README.md	75bd35584f61f50903d21db6cf10832f2239bf020509d6f8980b39dfe8ab27bb	Explain host selection and automatic loading while retaining the existing installation and review examples.
+SKILL.md	d8c992e7a25c07df40fb3e5b7f18065bd755c55c0fa2b7bd980f4177f236ffda	Move discovery from manual finder steps into an agent-run text screening step. Preserve all routes, network boundaries and source review.

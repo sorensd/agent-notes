@@ -1,0 +1,45 @@
+[
+  {
+    "repo": "angular/skills",
+    "id": "angular-developer",
+    "sha": "107cd69bed51bc4916d34a6ac10ce2a0197e2cf4",
+    "path": "angular-developer/SKILL.md",
+    "sha256": "dfdcfd791dc19428a1e376584ed76a3a11a3af744a2cb091d8de19ee68f7c850",
+    "vendor": "angular",
+    "title": "angular developer",
+    "description": "Generates Angular code and provides architectural guidance. Trigger when creating projects, components, services, or HTTP communication, or for best practices on reactivity (signals, linkedSignal, res",
+    "sources": [
+      "VoltAgent"
+    ],
+    "checked": "2026-12-17"
+  },
+  {
+    "repo": "prisma/skills",
+    "id": "prisma-client-api",
+    "sha": "556883610f4e5e0364c810b280d0cb862666bb30",
+    "path": "prisma-client-api/SKILL.md",
+    "sha256": "ba094b64a1f27806cc1210b6c217dfc29bd744d7430960e214a82db79627160f",
+    "vendor": "prisma",
+    "title": "prisma client api",
+    "description": "Prisma Client API reference covering model queries, filters, operators, and client methods. Use when writing database queries, using CRUD operations, filtering data, or configuring Prisma Client. Trig",
+    "sources": [
+      "skills.sh",
+      "VoltAgent"
+    ],
+    "checked": "2026-12-17"
+  },
+  {
+    "repo": "redis/agent-skills",
+    "id": "redis-core",
+    "sha": "74708dab4b3f81a9845803c3f642a4f7d443af69",
+    "path": "skills/redis-core/SKILL.md",
+    "sha256": "7ab1000e7a1548c4f82179ea1d5a57ced43851e6a924ac647cecd822015b81a7",
+    "vendor": "redis",
+    "title": "redis core",
+    "description": "Core Redis modeling guidance — choose the right data structure (String, Hash, List, Set, Sorted Set, JSON, Stream, Vector Set) and use consistent colon-separated key names. Use when designing a Redis ",
+    "sources": [
+      "VoltAgent"
+    ],
+    "checked": "2026-12-17"
+  }
+]

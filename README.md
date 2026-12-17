@@ -16,7 +16,13 @@ Run the [Skills CLI](https://github.com/vercel-labs/skills) from your project di
 npx skills add sorensd/agent-notes
 ```
 
-Review the destination and selected agents. Start a fresh session, then try this on a diff.
+Review the destination and selected agents. Start a fresh session and give it an
+engineering task. When the client selects Agent Notes, the agent runs stack detection
+and screens relevant reference text itself. No separate discovery command is needed.
+[Automatic loading and limits](INSTALL.md#automatic-reference-loading) explain which
+references qualify and what happens offline.
+
+Try this on a diff.
 
 > Use Agent Notes to find a past failure that could happen in this change.
 > Cite the section. What assumption differs here? Write one test that would
