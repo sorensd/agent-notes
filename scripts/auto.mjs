@@ -102,7 +102,7 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
     let decision={reasons:['offline']}
     if(offline&&typeof cache[e.sha256]==='string'){
       decision=vet(e,cache[e.sha256],topics)
-      if(decision.approval)decision.cached=true
+      if(decision.approval)decision={cached:true,...decision}
     }else if(!offline)try{
       decision=vet(e,await reference(e,request),topics)
     }catch{decision={reasons:['unavailable-or-integrity-failure']}}

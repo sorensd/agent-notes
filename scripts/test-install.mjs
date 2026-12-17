@@ -31,6 +31,7 @@ try {
   await handler({sessionID:'test',delivery:'now'})
   assert.equal(notice.resume,false)
   assert.match(notice.text,/auto\.mjs/)
+  assert.match(notice.text,/without truncating/)
   writeFileSync(join(home,'package.json'),'{"dependencies":{"stripe":"latest"}}')
   const result=JSON.parse(run(join(dir,'scripts/auto.mjs'),'--project',home,'--offline','stripe'))
   assert(result.stack.includes('stripe'))
