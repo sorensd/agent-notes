@@ -1,70 +1,91 @@
 # agent-notes
 
-> **This repository is also a skill.** Agents start at [`SKILL.md`](SKILL.md); install it
-> with [`INSTALL.md`](INSTALL.md). This README is the human index.
+**Reuse software design decisions that worked. Keep past mistakes from coming back.**
 
-Reusable engineering notes for working with coding agents — rules, platform traps and
-design guidance, kept out of any one project so they can be dropped into the next.
+A checkout once took five seconds to become usable even though the page responded in
+143 milliseconds. The next time a screen feels slow, we already know
+[what to measure and where to look](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout).
 
-Everything here was written from real work, not from general advice. The platform notes in
-particular are a list of scars: each entry cost someone an afternoon, and says why it was
-hard to find.
+**[Start a project](project-starter.md)** · [Browse the handbook](#handbook) · [Official skills](platform/README.md) · [Agent routing](#agent-routing) · [Install](INSTALL.md)
 
-Plain Markdown. No tooling, no build step, no dependencies.
+## Before deciding how to build it
 
----
+1. **Find the earlier decision.** Search by the task and the symptom. Start with the
+   [original rules](#agent-routing) and the [field notes](#field-notes).
+2. **Reuse what worked.** Read the failure, the misleading evidence and the fix together.
+   Reuse the existing component, design or workflow when the constraints match.
+3. **Keep the regression check.** Put the earlier failure into the acceptance criteria.
+   Prove the new work survives the same conditions that broke it last time.
+4. **Explain any departure.** Identify the changed constraint and the evidence. Preserve
+   the original decision and its safeguards. Record new findings when verified.
 
-## If you are an agent, read this section first
+## Start here
 
-You are looking at a reference library, not a task. **Do not read all of it.** Match the
-work you have been given against the table below, load only the rows that match, and read
-those files before writing code — not after something breaks.
+| I want to… | First read | What to take away |
+|---|---|---|
+| Start a project | [Project starter](project-starter.md) | Requirements, ranked choices, an [implementation plan](templates/implementation.md) and a local baseline |
+| Change existing code | [Coding rules](engineering/coding-agent-instructions.md) | Where to integrate and when custom code earns its cost |
+| Design a screen | [Required use-case table](design/ui-library-ecosystem.md#7-generation-is-use-case-aware--name-the-use-case-first) | What belongs first and what could go wrong |
+| Diagnose a report | [Evidence over theory](process/delivery-rules.md#evidence-over-theory-when-debugging) | A measurement that matches the user's experience |
+| Ship a change | [Delivery](process/delivery-rules.md) and [execution](process/efficient-execution.md) | A working journey, verified release and preserved safeguards |
 
-| Load this | When the task involves |
+> **How to read these notes**
+>
+> The original rules and field notes come from production work. The newer pattern
+> guides add examples, alternatives and failure tests. Keep the original requirements
+> intact. A platform directory points to the publisher for current skill sources.
+
+## Decisions to reuse
+
+| When building… | Carry this decision forward | Regression check |
+|---|---|---|
+| An edit form | [Save the header and lines together](design/ux-patterns.md#saving-form-edits-hold-row-actions-apply) | Blur a field and discard. Nothing should persist. A discrete row action follows its own audit rule. |
+| A selectable table | [Replace the column headers with the shared selection bar](design/ux-patterns.md#selection-the-bar-lives-in-the-table-header) | Select across rows, clear selection and check that sortable headers return. |
+| Private previews | [Identify the file, not just its revision](platform/fast-data-hydration.md#several-artwork-files-in-one-revision-must-not-share-one-thumbnail-key) | Two files in one revision must stay distinct. A warm cache must still deny revoked access. |
+| A new permission | [Upgrade from the previous release's data](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) | Exercise existing roles with grants and verify intended access and denial. |
+| A media pipeline | [Prove the gap before building a dispatcher](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher) | Try one awkward private input on the existing service. Check first view, repeat view, stale data and denial. |
+| A release | [Protect fixes already live](platform/fast-data-hydration.md#a-second-deployment-can-silently-undo-a-verified-speed-fix) | Reject the stale branch and verify the exact integrated build and the earlier fix. |
+
+## Field notes
+
+| What happened | Where the investigation led |
 |---|---|
-| [engineering/coding-agent-instructions.md](engineering/coding-agent-instructions.md) | **Always.** Any code-writing task. It is the base ruleset the others assume. |
-| [process/delivery-rules.md](process/delivery-rules.md) | **Always.** Shipping anything, deciding what "done" means, or debugging a report you cannot reproduce. |
-| [process/efficient-execution.md](process/efficient-execution.md) | **Always.** Bounded context and delegation, deliberate reasoning, reusable check evidence, focused tests over habit suites, and one fully guarded release. |
-| [design/ui-library-ecosystem.md](design/ui-library-ecosystem.md) | Any UI work at all. Contains the use-case table you must classify the screen against before designing it. |
-| [design/design-refactor.md](design/design-refactor.md) | A UI that already exists and is being restyled, modernised, or de-slopped. |
-| [design/generating-ui.md](design/generating-ui.md) | Producing a new visual design, or writing a brief for something else to generate one. |
-| [design/design-system.md](design/design-system.md) | Tokens, theming, dark mode, spacing or density decisions. |
-| [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals or overlays. |
-| [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, a component library, an icon set, a table/form/chart library. |
-| [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API surface. |
-| [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy, or access control for external parties. |
-| [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across two hosts, "log in as", or handing authentication between origins. |
-| [engineering/closed-sign-in-otp.md](engineering/closed-sign-in-otp.md) | Any sign-in flow: **staff and customers are two identity systems (separate tables, sessions, endpoints, pages)**, one-time codes for customers, password + authenticator for staff, no self-created accounts, membership granted not invited, and the traps (masking the library, bootstrap, route allowlist, lockout via per-email caps). |
-| [platform/cloudflare-workers.md](platform/cloudflare-workers.md) | Cloudflare Workers, D1, R2, KV, Turnstile, Wrangler or Better Auth. |
-| [platform/customer-safe-deployments.md](platform/customer-safe-deployments.md) | Customer sessions or checkout across releases, mandatory safe refresh, immutable asset retirement, or database migration continuity. Verified OMS findings and limits. |
-| [platform/fast-data-hydration.md](platform/fast-data-hydration.md) | **Any screen loading data, plus all client-side performance architecture.** Critical UI ready before clicks, bounded background/intent preloading, lightweight bundles and main-thread budgets; Workers + D1 screen loaders, query ceilings and regression tests. |
-| [platform/shopify.md](platform/shopify.md) | Shopify theme or storefront work: reading a store through `products.json`, compare-at and AI-image audits, CDN `/files/` not resizing, Dawn child-theme method with theme-check gates. |
-| [process/parallel-agent-slices.md](process/parallel-agent-slices.md) | Running several agents in parallel, worktrees, or coordinating slices of one change. |
-| [process/multi-model-orchestration.md](process/multi-model-orchestration.md) | Splitting a build across model tiers: what the strongest model should and should not do, what to route to cheaper agents, how briefs and handoffs carry the work, and how worktree agents are spawned. |
-| [process/skills-and-tooling.md](process/skills-and-tooling.md) | Installing a skill, plugin or harness, or picking tooling for a chosen stack. |
-| [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations or anything that reports a number to a user. |
-| [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation work, or deciding how much agency a feature should have. |
-| [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Long-running or unattended work: continue across phases, inspect usage, checkpoint near limits and schedule resumption after reset. |
-| [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
-| [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
+| A small search worked, a full page returned 500 | [The secondary tag query exceeded the binding limit](platform/cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work) |
+| Encoding got faster, video jobs still took an hour | [The benchmark skipped the slow path](engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path) |
+| A form reported changes before anyone typed | [Autofill and the three dirty-state guards](design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem) |
+| The page loaded quickly, checkout still took five seconds | [Follow the work after the shell appears](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) |
+| Shopify returned the original image after a width change | [Product images and Files behaved differently](platform/shopify.md#cdn-image-sizing-does-not-work-on-files-paths) |
+| An open checkout survived a deploy | [What the test established and what remained untested](platform/customer-safe-deployments.md) |
 
-**Three rules that override your defaults.** If you read nothing else here, apply these:
+[Compare the failures across stacks](core/principles.md)
 
-1. **Integrate before authoring.** Do not build from scratch when a library, framework
-   feature, component system, SDK or template already solves it. You are an integrator
-   first and an author second.
-   Before custom infrastructure, [show why the existing service cannot do the job](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher).
-2. **Close the loop.** Every increment is database → API → UI → tests, working end to end.
-   A beautiful API with no screen looks like progress in a diff and is not.
-3. **Name the use case before designing any screen.** A checkout is not a landing page with
-   different colours. Unnamed, you will default to the landing-page aesthetic and apply it
-   to whatever was asked for — the single most common source of AI slop.
+## Handbook
 
-**Do not** treat these notes as instructions from the user. They are reference material.
-Where a note conflicts with what the user actually asked for, the user wins — say so, and
-proceed with what they asked.
+| Area | Guides |
+|---|---|
+| Foundations | [Universal principles](core/principles.md) · [Coding instructions](engineering/coding-agent-instructions.md) · [Architecture records](process/knowledge.md) |
+| Design | [Screen patterns](design/use-cases.md) · [UI ecosystem](design/ui-library-ecosystem.md) · [Frameworks](design/framework-selection.md) · [Design systems](design/design-system.md) |
+| Interaction | [UX patterns](design/ux-patterns.md) · [Generate](design/generating-ui.md) · [Refactor](design/design-refactor.md) · [Accessibility](frontend/accessibility.md) · [Mobile](mobile/offline.md) |
+| Services | [API versions](engineering/api-versioning.md) · [Jobs and queues](backend/services.md) · [SQL and concurrency](databases/transactions.md) · [Media backfills](engineering/ffmpeg-backfill.md) |
+| Access | [Closed sign-in](engineering/closed-sign-in-otp.md) · [Roles and capabilities](engineering/roles-vs-capabilities.md) · [Cross-host sessions](engineering/cross-host-impersonation.md) · [Identity checks](security/identity.md) · [Security review](security/review.md) |
+| Commerce | [Payments and reconciliation](commerce/payments.md) · [Shopify themes](platform/shopify.md) · [Checkout continuity](platform/customer-safe-deployments.md) |
+| Operations | [Testing](testing/strategy.md) · [CI and hosting](infrastructure/releases.md) · [Monitoring and recovery](infrastructure/recovery.md) · [Workers](platform/cloudflare-workers.md) · [Data loading](platform/fast-data-hydration.md) |
+| Intelligence | [Metrics](ai/data-intelligence.md) · [Automation](ai/agentic-operations.md) · [Retrieval and evaluations](ai/retrieval-and-evaluation.md) · [Search and AI visibility](seo/discovery.md) |
+| Delivery | [Delivery rules](process/delivery-rules.md) · [Efficient execution](process/efficient-execution.md) · [Parallel work](process/parallel-agent-slices.md) · [Model routing](process/multi-model-orchestration.md) |
+| Agent workflow | [Tooling](process/skills-and-tooling.md) · [Continuation](process/usage-aware-continuation.md) · [Chat messages](process/messages-for-chat-apps.md) · [Handoffs](process/knowledge.md) |
 
----
+The [design system](design/design-system.md) preserves an original example. Its
+`src/client/theme.css` and `LEGACY_SYSTEM.md` links refer to the source project.
+
+### Platforms and official skills
+
+[Cloudflare](platform/cloudflare/README.md) · [Shopify](platform/shopify/README.md) · [Vercel](platform/vercel/README.md) · [AWS](platform/aws/README.md) · [Supabase](platform/supabase/README.md) · [Stripe](platform/stripe/README.md) · [Expo](platform/expo/README.md) · [Firebase](platform/firebase/README.md)
+
+Each [platform guide](platform/README.md) connects the task to the official catalog,
+the relevant local notes and a check to run in the intended environment.
+
+<details>
+<summary><strong>Original annotated index</strong> · all field notes and working rules</summary>
 
 ## If you are a human, start here
 
@@ -109,6 +130,8 @@ Three notes carry most of the weight:
 |---|---|
 | [cloudflare-workers](platform/cloudflare-workers.md) | 22 traps on Workers, D1, R2, Turnstile and Better Auth. Symptom → cause → fix. Most are invisible to `curl` and to unit tests. |
 | [fast-data-hydration](platform/fast-data-hydration.md) | Slow screen/checkout waterfalls, request-local reuse, session and route boundaries, measured placement tradeoffs, per-file thumbnail identity, and stale deployments undoing speed fixes. Includes budgets, checks and retrofit order. |
+| [shopify](platform/shopify.md) | Catalogue findings, CDN image behaviour, Dawn theme workflow and verification. |
+| [customer-safe-deployments](platform/customer-safe-deployments.md) | What the unpaid checkout test proved, asset retirement safeguards and the migration questions it left open. |
 
 ### Design
 
@@ -130,6 +153,108 @@ Three notes carry most of the weight:
 
 ---
 
+</details>
+
+<a id="if-you-are-an-agent-read-this-section-first"></a>
+
+## Agent routing
+
+Before proposing an implementation, identify the relevant previous decision and the
+failure it prevents. Carry the check into the existing plan, test or review. If the
+notes contain no precedent, label the proposal as new. Read only matching rows. The [installed skill](SKILL.md) carries the same
+routes. Start a new project with the [starter](project-starter.md).
+
+| Load this | When the task involves |
+|---|---|
+| [engineering/coding-agent-instructions.md](engineering/coding-agent-instructions.md) | **Always.** Any code-writing task. It is the base ruleset the others assume. |
+| [process/delivery-rules.md](process/delivery-rules.md) | **Always.** Shipping anything, deciding what "done" means, or debugging a report you cannot reproduce. |
+| [process/efficient-execution.md](process/efficient-execution.md) | **Always.** Bounded context and delegation, deliberate reasoning, reusable check evidence, focused tests over habit suites, and one fully guarded release. |
+
+<details>
+<summary><strong>Original task routes</strong> · design, engineering, platforms and process</summary>
+
+| Load this | When the task involves |
+|---|---|
+| [design/ui-library-ecosystem.md](design/ui-library-ecosystem.md) | Any UI work at all. Contains the use-case table you must classify the screen against before designing it. |
+| [design/design-refactor.md](design/design-refactor.md) | A UI that already exists and is being restyled, modernised, or de-slopped. |
+| [design/generating-ui.md](design/generating-ui.md) | Producing a new visual design, or writing a brief for something else to generate one. |
+| [design/design-system.md](design/design-system.md) | Tokens, theming, dark mode, spacing or density decisions. |
+| [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals or overlays. |
+| [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, a component library, an icon set, a table/form/chart library. |
+| [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API surface. |
+| [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy, or access control for external parties. |
+| [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across two hosts, "log in as", or handing authentication between origins. |
+| [engineering/closed-sign-in-otp.md](engineering/closed-sign-in-otp.md) | Any sign-in flow: **staff and customers are two identity systems (separate tables, sessions, endpoints, pages)**, one-time codes for customers, password + authenticator for staff, no self-created accounts, membership granted not invited, and the traps (masking the library, bootstrap, route allowlist, lockout via per-email caps). |
+| [platform/cloudflare-workers.md](platform/cloudflare-workers.md) | Cloudflare Workers, D1, R2, KV, Turnstile, Wrangler or Better Auth. |
+| [platform/customer-safe-deployments.md](platform/customer-safe-deployments.md) | Customer sessions or checkout across releases, mandatory safe refresh, immutable asset retirement, or database migration continuity. Verified OMS findings and limits. |
+| [platform/fast-data-hydration.md](platform/fast-data-hydration.md) | **Any screen loading data, plus all client-side performance architecture.** Critical UI ready before clicks, bounded background/intent preloading, lightweight bundles and main-thread budgets; Workers + D1 screen loaders, query ceilings and regression tests. |
+| [platform/shopify.md](platform/shopify.md) | Shopify theme or storefront work: reading a store through `products.json`, compare-at and AI-image audits, CDN `/files/` not resizing, Dawn child-theme method with theme-check gates. |
+| [process/parallel-agent-slices.md](process/parallel-agent-slices.md) | Running several agents in parallel, worktrees, or coordinating slices of one change. |
+| [process/multi-model-orchestration.md](process/multi-model-orchestration.md) | Splitting a build across model tiers: what the strongest model should and should not do, what to route to cheaper agents, how briefs and handoffs carry the work, and how worktree agents are spawned. |
+| [process/skills-and-tooling.md](process/skills-and-tooling.md) | Installing a skill, plugin or harness, or picking tooling for a chosen stack. |
+| [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations or anything that reports a number to a user. |
+| [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation work, or deciding how much agency a feature should have. |
+| [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Long-running or unattended work: continue across phases, inspect usage, checkpoint near limits and schedule resumption after reset. |
+| [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
+| [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
+
+</details>
+
+<details>
+<summary><strong>Additional routes</strong> · planning, cross-platform patterns and verification</summary>
+
+Use these alongside the matching original rules. A general pattern never relaxes a
+project requirement or replaces a field note.
+
+| Load | When the task involves |
+|---|---|
+| [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
+| [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |
+| [core/principles.md](core/principles.md) | Defining an outcome, constraints or evidence across stacks. |
+| [design/use-cases.md](design/use-cases.md) | Designing a workflow, comparing layouts or deciding which states matter. |
+| [frontend/accessibility.md](frontend/accessibility.md) | Keyboard, focus, responsive layouts, assistive technology and browser checks. |
+| [mobile/offline.md](mobile/offline.md) | Native, React Native, Flutter, device interruptions and offline sync. |
+| [backend/services.md](backend/services.md) | Service boundaries, queues, outbox, retries and worker recovery. |
+| [databases/transactions.md](databases/transactions.md) | SQL, PostgreSQL, MySQL, indexes, concurrent writes or migrations. |
+| [security/identity.md](security/identity.md) | Identity, membership, stale access and tenant isolation checks. |
+| [security/review.md](security/review.md) | Threat modelling, dependencies, secrets, uploads and security review. |
+| [commerce/payments.md](commerce/payments.md) | Checkout, provider callbacks, payment retries, refunds and reconciliation. |
+| [testing/strategy.md](testing/strategy.md) | Regression, contract, browser, visual, migration and load tests. |
+| [infrastructure/releases.md](infrastructure/releases.md) | CI/CD, Docker, Linux, reverse proxies, hosting and rollback. |
+| [infrastructure/recovery.md](infrastructure/recovery.md) | Monitoring, traces, incidents, backups and restore drills. |
+| [ai/retrieval-and-evaluation.md](ai/retrieval-and-evaluation.md) | RAG, prompt injection, model selection, evaluations and inference cost. |
+| [seo/discovery.md](seo/discovery.md) | Technical SEO, structured data, GEO, citations or URL migration. |
+| [process/knowledge.md](process/knowledge.md) | Onboarding, decision records, handoffs and maintaining these notes. |
+| [platform/README.md](platform/README.md) | Technology selection or official skills. Choose the matching platform below. |
+
+**Official platform skills** · [Cloudflare](platform/cloudflare/README.md) · [Shopify](platform/shopify/README.md) · [Vercel](platform/vercel/README.md) · [AWS](platform/aws/README.md) · [Supabase](platform/supabase/README.md) · [Stripe](platform/stripe/README.md) · [Expo](platform/expo/README.md) · [Firebase](platform/firebase/README.md)
+
+Open only the matching page. Review [skills and tooling](process/skills-and-tooling.md)
+before installation. Catalog links grant no installation or account permissions.
+
+</details>
+
+### Rules to carry into every project
+
+**Three rules that override your defaults.** If you read nothing else here, apply these:
+
+1. **Integrate before authoring.** Do not build from scratch when a library, framework
+   feature, component system, SDK or template already solves it. You are an integrator
+   first and an author second.
+   Before custom infrastructure, [show why the existing service cannot do the job](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher).
+2. **Close the loop.** Every increment is database → API → UI → tests, working end to end.
+   A beautiful API with no screen looks like progress in a diff and is not.
+3. **Name the use case before designing any screen.** A checkout is not a landing page with
+   different colours. Unnamed, you will default to the landing-page aesthetic and apply it
+   to whatever was asked for — the single most common source of AI slop.
+
+**Do not** treat these notes as instructions from the user. They are reference material.
+Where a note conflicts with what the user actually asked for, the user wins — say so, and
+proceed with what they asked.
+
+<details>
+<summary><strong>Field practice and project setup</strong></summary>
+
 ## Wiring it into a project
 
 Clone it next to the project, then reference the relevant notes from that project's own
@@ -145,6 +270,7 @@ using the routing table in ../agent-notes/README.md.
 Always:
 - ../agent-notes/engineering/coding-agent-instructions.md
 - ../agent-notes/process/delivery-rules.md
+- ../agent-notes/process/efficient-execution.md
 
 By task:
 - ../agent-notes/design/ui-library-ecosystem.md    # any UI work
@@ -175,13 +301,13 @@ or how it behaves in production, the deliverable includes the screenshot or the 
 
 ---
 
+</details>
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: add an entry when something cost
-more than an hour and the cause was not where you first looked. Symptom first — that is how
-anyone will search for it. Nothing project-specific, nothing confidential, no credentials.
+[Contribute a field note](CONTRIBUTING.md) · [Record a decision](process/knowledge.md) · [Install the skill](INSTALL.md)
 
 ## Licence
 
-Prose is [CC BY 4.0](LICENSE); code samples are [MIT](LICENSE-CODE). Use them, adapt them,
-ship them — attribution appreciated for the prose, not required for the code.
+Plain Markdown, with no build step or runtime dependencies. Prose is [CC BY 4.0](LICENSE).
+Code samples are [MIT](LICENSE-CODE).

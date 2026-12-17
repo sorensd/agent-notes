@@ -1,0 +1,51 @@
+# A release you can identify and reverse
+
+**Supplement** · Follow [delivery rules](../process/delivery-rules.md) and
+[efficient execution](../process/efficient-execution.md). Keep the approved publisher,
+all activation checks and the separate guarded cleanup path.
+
+## Choose the operational boundary
+
+| Target | Who owns what | Rehearse before promotion |
+|---|---|---|
+| Static host | Team owns artifact, headers, routes and cache behaviour | Deep link, missing file, stale HTML and old assets |
+| Managed runtime | Team owns application, bindings and dependency limits | Cold start, timeout, missing binding, old client |
+| Linux VPS | Team owns patches, service identity, proxy, disk and backups | Restart, certificate renewal, disk pressure and restoration |
+| Container service | Team owns image, configuration, probes and shutdown | Replace an instance with requests in flight |
+| Mobile distribution | Multiple installed versions can coexist | Older binary with current API, interrupted update |
+
+## Example · Linux service behind a reverse proxy
+
+Keep the application on the intended private listener. Configure the public hostname,
+TLS and forwarded headers at the trusted proxy. Ignore untrusted forwarding input.
+Run under a dedicated service identity with narrowly writable paths. Keep persistent
+data outside each release directory. Record supervised startup, log retention, disk
+alerts, patch owner and certificate renewal checks.
+
+Probe the process directly, then the public route. If local requests work and public
+requests fail, compare host routing, forwarded scheme, body limits, timeouts and logs
+using one request identifier. Include a graceful restart and an interrupted upload.
+
+## Why the exact tree matters
+
+A [second release](../platform/fast-data-hydration.md#a-second-deployment-can-silently-undo-a-verified-speed-fix)
+took checkout from about 0.6 seconds back to 6.5 seconds. Both fixes were in Git.
+The publisher used a stale branch. Keep the original ancestry guard and verify the
+integrated runtime. Exercise the guard with current, stale and integrated fixtures.
+
+## CI and artifacts
+
+1. Separate untrusted change checks from credentialed publishing. Review workflow
+   changes and third-party actions. Limit tokens to the job that needs them.
+2. Build from recorded source, dependencies and configuration. For containers separate
+   build tools from runtime files, exclude private inputs and inspect the final image.
+   See [Docker build guidance](https://docs.docker.com/build/building/best-practices/).
+3. Record the source revision, configuration identity, artifact digest, migration
+   state, check results, approver where required and previous known-good artifact.
+4. Promote verified bytes through the project's release path. Check the running
+   revision, user journey, denied path, previous client and dependency health.
+5. Define stop conditions and who decides. If errors rise, distinguish code rollback,
+   traffic shift, data repair and external compensation. Practise each required action.
+
+For mixed client versions see [customer continuity](../platform/customer-safe-deployments.md).
+For data loss see [recovery](recovery.md).

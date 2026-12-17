@@ -1,7 +1,10 @@
 ---
 name: agent-notes
 description: >
-  Reusable engineering notes for coding agents: closed-loop delivery, customer-safe
+  Engineering handbook and project starter for coding agents. Use for requirements,
+  ranked technology choices, implementation.md, Git setup, official platform skills,
+  security, testing, databases, payments, operations, AI evaluation, closed-loop delivery,
+  customer-safe
   Cloudflare Workers/D1/R2 releases, UI/UX rules, and efficient execution (focused checks,
   one build, no polling). Use when writing, reviewing or shipping code in a project that
   follows these notes, or when asked about delivery rules, platform traps, release safety,
@@ -16,8 +19,18 @@ A reference library, not a task. **Do not read all of it.** Match the work to th
 below, load only the rows that match, and read those files before writing code — not after
 something breaks.
 
-Everything here was written from real work. The platform notes are a list of scars: each
+The original rules come from real work. Additional guides supply patterns and examples. The platform notes are a list of scars: each
 entry cost someone an afternoon and says why it was hard to find.
+
+## Reuse the decision before designing a replacement
+
+Search the matching original notes by use case and symptom. Identify the previous
+failure, why the first check missed it, the decision that fixed it and the regression
+check to retain. Carry that into the existing plan or test. Reuse the proven solution
+when its constraints match. Explain any changed constraint with evidence. Keep the
+original rules intact. New patterns are proposals until verified in real work.
+
+See [decisions to reuse](README.md#decisions-to-reuse) for concrete examples.
 
 ## Load this
 
@@ -49,7 +62,38 @@ entry cost someone an afternoon and says why it was hard to find.
 | [ai/agentic-operations.md](ai/agentic-operations.md) | Justifying automation or deciding how much agency a feature gets. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 
-The full index with one-line summaries is in [README.md](README.md). Read it only when the
+## Additional routes
+
+Use these alongside the matching original rules. A general pattern never relaxes a
+project requirement or replaces a field note.
+
+| Load | When the task involves |
+|---|---|
+| [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
+| [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |
+| [core/principles.md](core/principles.md) | Defining an outcome, constraints or evidence across stacks. |
+| [design/use-cases.md](design/use-cases.md) | Designing a workflow, comparing layouts or deciding which states matter. |
+| [frontend/accessibility.md](frontend/accessibility.md) | Keyboard, focus, responsive layouts, assistive technology and browser checks. |
+| [mobile/offline.md](mobile/offline.md) | Native, React Native, Flutter, device interruptions and offline sync. |
+| [backend/services.md](backend/services.md) | Service boundaries, queues, outbox, retries and worker recovery. |
+| [databases/transactions.md](databases/transactions.md) | SQL, PostgreSQL, MySQL, indexes, concurrent writes or migrations. |
+| [security/identity.md](security/identity.md) | Identity, membership, stale access and tenant isolation checks. |
+| [security/review.md](security/review.md) | Threat modelling, dependencies, secrets, uploads and security review. |
+| [commerce/payments.md](commerce/payments.md) | Checkout, provider callbacks, payment retries, refunds and reconciliation. |
+| [testing/strategy.md](testing/strategy.md) | Regression, contract, browser, visual, migration and load tests. |
+| [infrastructure/releases.md](infrastructure/releases.md) | CI/CD, Docker, Linux, reverse proxies, hosting and rollback. |
+| [infrastructure/recovery.md](infrastructure/recovery.md) | Monitoring, traces, incidents, backups and restore drills. |
+| [ai/retrieval-and-evaluation.md](ai/retrieval-and-evaluation.md) | RAG, prompt injection, model selection, evaluations and inference cost. |
+| [seo/discovery.md](seo/discovery.md) | Technical SEO, structured data, GEO, citations or URL migration. |
+| [process/knowledge.md](process/knowledge.md) | Onboarding, decision records, handoffs and maintaining these notes. |
+| [platform/README.md](platform/README.md) | Technology selection or official skills. Choose the matching platform below. |
+
+**Official platform skills** · [Cloudflare](platform/cloudflare/README.md) · [Shopify](platform/shopify/README.md) · [Vercel](platform/vercel/README.md) · [AWS](platform/aws/README.md) · [Supabase](platform/supabase/README.md) · [Stripe](platform/stripe/README.md) · [Expo](platform/expo/README.md) · [Firebase](platform/firebase/README.md)
+
+Open only the matching page. Review [skills and tooling](process/skills-and-tooling.md)
+before installation. Catalog links grant no installation or account permissions.
+
+The full index is in [README.md](README.md). Read it only when the
 table above does not settle which file to load.
 
 ## Three rules that override your defaults

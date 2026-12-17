@@ -1,0 +1,39 @@
+# Mobile workflows that survive interruption
+
+**Pattern guide** · Select behaviour per action. A device can support offline reading
+and drafting while requiring a live decision to spend money or grant access.
+
+| Action | Device behaviour | Reconnection rule |
+|---|---|---|
+| Browse a catalogue | Cached view with freshness | Refresh and show unavailable items |
+| Edit a note | Preserve a draft and base version | Merge independent fields or show conflict |
+| Record an inspection | Durable local operation with stable ID | Replay once logically, retain acknowledgement |
+| Reserve scarce stock | Pending request only if permitted | Server decides availability |
+| Approve a payment | Require current trusted confirmation | Reconcile an interrupted attempt before retrying |
+
+## Example · field inspection
+
+Persist the operation ID, account, tenant, object version and attachment references
+together. Distinguish saved locally, syncing, confirmed, conflicted and rejected.
+After interruption resume from durable acknowledgement. Do not mark a record complete
+while an essential attachment is missing.
+
+If the inspector loses access, stop replay and apply the project's local retention and
+revocation policy. Never upload a previous account's queue as the next user. Avoid
+device-clock ordering for contested updates. Show both versions when a human decision
+is required.
+
+## Choosing a client
+
+Prefer a responsive web flow when links and installation-free access dominate. Evaluate
+React Native or Flutter when shared interaction code matters and required plugins work
+on both target platforms. Choose native integrations when background work, hardware,
+accessibility or platform-specific controls demand them. Prototype the hardest device
+capability first on real hardware.
+
+Test process death before and after acknowledgement, duplicate delivery, denied camera
+access, expired credentials, insufficient storage, slow reconnect and a schema upgrade
+with pending work. Include large text and the on-screen keyboard.
+
+See [Android offline-first guidance](https://developer.android.com/topic/architecture/data-layer/offline-first), [Expo](../platform/expo/README.md)
+and [accessible flows](../frontend/accessibility.md).
