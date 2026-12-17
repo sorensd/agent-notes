@@ -72,7 +72,7 @@ function reconcile(db,root,now){
   db.prepare('INSERT OR REPLACE INTO maintenance VALUES (1,?)').run(now)
 }
 
-function withIndex(root,write,read,now=Date.now()){
+function openIndex(root,write,read,now){
   const path=join(root,'lookup-v1.sqlite')
   const info=lstatSync(path,{throwIfNoEntry:false})
   if(info&&!info.isFile())throw Error('Invalid cache index')
@@ -81,13 +81,20 @@ function withIndex(root,write,read,now=Date.now()){
   try{
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=2000')
     if(!db.prepare('PRAGMA user_version').get().user_version){
-      db.exec(`CREATE TABLE IF NOT EXISTS refs(file TEXT PRIMARY KEY,id TEXT,meta TEXT,stamp REAL);
-        CREATE TABLE IF NOT EXISTS words(token TEXT,file TEXT,strong INTEGER,PRIMARY KEY(token,file)) WITHOUT ROWID;
-        CREATE INDEX IF NOT EXISTS by_file ON words(file);
-        CREATE TABLE IF NOT EXISTS maintenance(id INTEGER PRIMARY KEY,last_run INTEGER);
-        PRAGMA user_version=1`)
+      db.exec('BEGIN IMMEDIATE')
+      if(!db.prepare('PRAGMA user_version').get().user_version){
+        db.exec(`CREATE TABLE IF NOT EXISTS refs(file TEXT PRIMARY KEY,id TEXT,meta TEXT,stamp REAL);
+          CREATE TABLE IF NOT EXISTS words(token TEXT,file TEXT,strong INTEGER,PRIMARY KEY(token,file)) WITHOUT ROWID;
+          CREATE INDEX IF NOT EXISTS by_file ON words(file);
+          CREATE TABLE IF NOT EXISTS maintenance(id INTEGER PRIMARY KEY,last_run INTEGER);
+          PRAGMA user_version=1`)
+      }
+      db.exec('COMMIT')
     }
-    const due=()=>now-(db.prepare('SELECT last_run FROM maintenance WHERE id=1').get()?.last_run||0)>=day
+    const due=()=>{
+      const last=db.prepare('SELECT last_run FROM maintenance WHERE id=1').get()?.last_run||0
+      return now-last>=day||now<last
+    }
     if(write||due()){
       db.exec('BEGIN IMMEDIATE')
       if(due())reconcile(db,root,now)
@@ -96,6 +103,22 @@ function withIndex(root,write,read,now=Date.now()){
     }
     return read?.(db)
   }finally{db.close()}
+}
+
+function withIndex(root,write,read,now=Date.now()){
+  try{return openIndex(root,write,read,now)}
+  catch(error){
+    if(error?.code==='ERR_UNKNOWN_BUILTIN_MODULE'||error?.message==='Invalid cache index')throw error
+    const msg=String(error?.message||'')
+    if(!/corrupt|not a database|malformed|no such table|disk image/i.test(msg))throw error
+    const path=join(root,'lookup-v1.sqlite')
+    for(const suffix of ['','-wal','-shm','-journal']){
+      const target=path+suffix
+      const info=lstatSync(target,{throwIfNoEntry:false})
+      if(info?.isFile())try{unlinkSync(target)}catch{}
+    }
+    return openIndex(root,write,read,now)
+  }
 }
 
 // Score in the index before parsing JSON, including for very common stack terms.
@@ -114,7 +137,9 @@ function candidates(db,{keywords,task,stack}){
       GROUP BY file HAVING max(eligible*strong)=1
     )
     SELECT meta FROM scores JOIN refs USING(file)
-    ORDER BY score+80*(id=?) DESC,id,file LIMIT 64`).all(JSON.stringify(query),task.trim().toLowerCase())
+    ORDER BY score+80*(id=?) DESC,
+      EXISTS (SELECT 1 FROM q WHERE requested=1 AND (id=token OR id LIKE token||'-%')) DESC,
+      id,file LIMIT 128`).all(JSON.stringify(query),task.trim().toLowerCase())
 }
 
 export function savedReferences(root,query,now){
@@ -144,6 +169,7 @@ export function remember(root,e,text){
   const {repo,id,path,sha,sha256,checked,description,sources}=e
   const entry={repo,id,path,sha,sha256,checked,description,sources:sources||['GitHub']}
   if(!validListing(entry))throw Error('Invalid cache metadata')
+  if(typeof text!=='string'||Buffer.byteLength(text)>196608)throw Error('Invalid cache content')
   mkdirSync(root,{recursive:true,mode:0o700})
   if(!lstatSync(root).isDirectory())throw Error('Invalid cache directory')
   const name=filename(entry)
@@ -153,7 +179,12 @@ export function remember(root,e,text){
     return
   }
   const tmp=join(root,randomUUID()+'.tmp')
-  writeFileSync(tmp,JSON.stringify({entry,text,checksum:hash(JSON.stringify([entry,text]))}),{mode:0o600,flag:'wx'})
+  try{
+    writeFileSync(tmp,JSON.stringify({entry,text,checksum:hash(JSON.stringify([entry,text]))}),{mode:0o600,flag:'wx'})
+  }catch(err){
+    try{unlinkSync(tmp)}catch{}
+    throw err
+  }
   const pathOnDisk=join(root,name)
   try{
     withIndex(root,put=>{
@@ -163,7 +194,7 @@ export function remember(root,e,text){
     })
   }catch{
     if(lstatSync(tmp,{throwIfNoEntry:false})){
-      try{renameSync(tmp,pathOnDisk)}catch(failure){unlinkSync(tmp);throw failure}
+      try{renameSync(tmp,pathOnDisk)}catch(failure){try{unlinkSync(tmp)}catch{};throw failure}
     }
   }
 }

@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "test": "node scripts/test-finder.mjs && node scripts/test-stack.mjs && node scripts/test-auto.mjs && node scripts/test-install.mjs && node scripts/test-discovery.mjs && node scripts/check-catalog.mjs"
+  },
   "bin": {
     "agent-notes": "scripts/install.mjs"
   },
@@ -13,6 +16,7 @@
     "README.md",
     "SKILL.md",
     "INSTALL.md",
+    "CONTRIBUTING.md",
     "project-starter.md",
     "LICENSE",
     "LICENSE-CODE",

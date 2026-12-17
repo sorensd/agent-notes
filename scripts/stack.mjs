@@ -52,26 +52,29 @@ export function readManifest(path) {
   const limit = 512 * 1024
   let fd
   try {
-    fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    const pre = lstatSync(path, { throwIfNoEntry: false })
+    if (!pre || !pre.isFile() || pre.size > limit) return ''
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0))
     const stat = fstatSync(fd)
     if (!stat.isFile() || stat.size > limit) return ''
     const buf = Buffer.alloc(stat.size)
-    const bytes = readSync(fd, buf)
-    return bytes === stat.size ? buf.toString('utf8') : ''
+    let offset = 0
+    while (offset < stat.size) {
+      const n = readSync(fd, buf, offset, stat.size - offset, null)
+      if (n <= 0) break
+      offset += n
+    }
+    return offset === stat.size ? buf.toString('utf8') : ''
   } catch { return '' }
   finally { if (fd !== undefined) closeSync(fd) }
 }
 
 export function safeRoot(project) {
-  const root = resolve(project)
-  let current = parse(root).root
+  if (typeof project !== 'string' || !project) return false
   try {
-    for(const part of root.slice(current.length).split(sep)){
-      current = join(current,part)
-      if(!lstatSync(current).isDirectory()) return false
-    }
-    return true
-  } catch {return false}
+    const info = lstatSync(resolve(project), { throwIfNoEntry: false })
+    return Boolean(info && info.isDirectory())
+  } catch { return false }
 }
 export function detect(project) {
   const found = new Set()
@@ -79,10 +82,10 @@ export function detect(project) {
     if (labels) for (const label of labels.split(' ')) found.add(label)
   }
   function dependency(name) { add(packages.get(name.toLowerCase())) }
+  if (!safeRoot(project)) return []
   const root = resolve(project)
   let dir
   try {
-    if(!safeRoot(project))return []
     dir = opendirSync(root)
     for (let i=0; i<4096; i++) {
       const entry = dir.readSync()
@@ -102,8 +105,11 @@ export function detect(project) {
           : ['require','require-dev']
         let data
         try { data = JSON.parse(readManifest(path)) } catch { continue }
-        for (const field of fields)
-          for (const name of Object.keys(data?.[field] ?? {})) dependency(name)
+        for (const field of fields) {
+          const bag = data?.[field]
+          if (bag && typeof bag === 'object' && !Array.isArray(bag))
+            for (const name of Object.keys(bag)) dependency(name)
+        }
         continue
       }
       if (!['requirements.txt','pyproject.toml','Gemfile','Cargo.toml','go.mod','pubspec.yaml',
@@ -116,19 +122,28 @@ export function detect(project) {
         if (file === 'requirements.txt') hit = /^([\w.-]+)(?=$|[\s<>=!~;@\[])/.exec(line)
         if (file === 'Gemfile') hit = /^gem\s*\(?\s*['"]([^'"]+)['"]/.exec(line)
         if (file === 'go.mod') {
-          if (/^require\s*\($/.test(line)) list = true
-          if (line === ')') list = false
-          hit = (list ? /^(\S+)\s+v\d/ : /^require\s+(\S+)\s+v\d/).exec(line)
+          const clean = line.replace(/\s*\/\/.*$/, '')
+          if (/^require\s*\($/.test(clean)) list = true
+          if (clean === ')') list = false
+          hit = (list ? /^(\S+)\s+v\d/ : /^require\s+(\S+)\s+v\d/).exec(clean)
         }
         if (file === 'pubspec.yaml') {
           if (/^\S/.test(original)) list = /^(dev_)?dependencies:/.test(original)
           if (list) hit = /^  ([\w-]+):/.exec(original)
         }
         if (file === 'pyproject.toml' || file === 'Cargo.toml') {
-          if (line.startsWith('[')) { section = line; list = false }
+          if (line.startsWith('[')) {
+            section = line
+            list = false
+            if (file === 'Cargo.toml') {
+              const sub = /^\[(?:.*\.)?(?:dev-|build-)?dependencies\.([\w.-]+)\]$/.exec(line)
+              if (sub) dependency(sub[1])
+            }
+          }
           if (/^\[(?:.*\.)?(?:dev-|build-)?dependencies\]$/.test(section))
             hit = /^['"]?([\w.-]+)['"]?\s*=/.exec(line)
-          if (file === 'pyproject.toml' && (list || /^dependencies\s*=\s*\[/.test(line))) {
+          if (file === 'pyproject.toml' && (list || /^dependencies\s*=\s*\[/.test(line) ||
+              ((section === '[project.optional-dependencies]' || section === '[dependency-groups]') && /^[\w.-]+\s*=\s*\[/.test(line)))) {
             for (const match of line.split('#')[0].matchAll(/['"]([\w.-]+)(?=['"\s<>=!~;@\[])/g))
               dependency(match[1])
             list = !line.split('#')[0].trim().endsWith(']')

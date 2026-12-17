@@ -32,13 +32,17 @@ export function find(project,task) {
   const safeProject=safeRoot(project)
   const exists = filename => {
     if(!safeProject)return false
-    let path=project
-    for(const part of filename.split('/')) {
-      path=resolve(path,part)
-      const info=lstatSync(path,{throwIfNoEntry:false})
-      if(!info||info.isSymbolicLink()) return false
-    }
-    return true
+    try {
+      let path=project
+      const parts=filename.split('/')
+      for(let i=0;i<parts.length;i++) {
+        path=resolve(path,parts[i])
+        const info=lstatSync(path,{throwIfNoEntry:false})
+        if(!info||info.isSymbolicLink()) return false
+        if(i<parts.length-1?!info.isDirectory():!info.isFile()) return false
+      }
+      return true
+    } catch { return false }
   }
   const packages=new Set()
   const manifest=resolve(project,'package.json')
@@ -46,7 +50,9 @@ export function find(project,task) {
     let pkg={}
     try{pkg=JSON.parse(readManifest(manifest))||{}}catch{ /* Malformed manifest, use markers only. */ }
     for(const key of ['dependencies','devDependencies','peerDependencies','optionalDependencies']) {
-      for(const name of Object.keys(pkg[key]||{})) packages.add(name)
+      const bag=pkg[key]
+      if(bag&&typeof bag==='object'&&!Array.isArray(bag))
+        for(const name of Object.keys(bag)) packages.add(name)
     }
   }
   const words=s=>' '+s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' '
@@ -54,7 +60,11 @@ export function find(project,task) {
   return catalog.map(e=>{
     const files=e.files.filter(exists)
     const deps=e.packages.filter(x=>packages.has(x))
-    const terms=[...new Set([e.vendor,e.id,...e.keywords])].filter(x=>query.includes(words(x)))
+    const seenTerms=new Set(),terms=[]
+    for(const raw of [e.vendor,e.id,...e.keywords]){
+      const norm=words(raw)
+      if(norm.length>2&&!seenTerms.has(norm)&&query.includes(norm)){seenTerms.add(norm);terms.push(raw)}
+    }
     const score=(query.includes(words(e.id))?200:0)+25*terms.length+4*deps.length+2*files.length
     return {id:e.id,title:e.title,score,signals:[...new Set([...terms,...deps,...files])],
       source:'https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path,
@@ -83,7 +93,7 @@ export function rankingTerms(task,stack) {
   const hints=new Set(stack.flatMap(tokens))
   return {explicit,hints}
 }
-export function rank(project,task,stack,entries,primary=find(project,task)) {
+export function rank(project,task,stack,entries,primary=find(project,task),limit=10) {
   const {explicit,hints}=rankingTerms(task,stack)
   const unique=new Map()
   for(const e of entries) {
@@ -99,7 +109,7 @@ export function rank(project,task,stack,entries,primary=find(project,task)) {
       source:'https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path,checked:e.checked,
       sources:e.sources,sha256:e.sha256,community:true,entry:e})
   }
-  return [...primary,...unique.values()].sort((a,b)=>b.score-a.score||Number(!!a.community)-Number(!!b.community)||a.id.localeCompare(b.id)).slice(0,10)
+  return [...primary,...unique.values()].sort((a,b)=>b.score-a.score||Number(!!a.community)-Number(!!b.community)||a.id.localeCompare(b.id)).slice(0,limit)
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href) {
@@ -119,7 +129,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[
   if(live){
     try{
       const newer=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',8_000_000))
-      if(newer.updated>=snapshot.updated&&Array.isArray(newer.skills)&&newer.skills.length&&newer.skills.every(validListing))snapshot=newer
+      if(typeof newer?.updated==='string'&&/^\d{4}-\d{2}-\d{2}/.test(newer.updated)&&newer.updated>=snapshot.updated&&Array.isArray(newer.skills)&&newer.skills.length&&newer.skills.every(validListing))snapshot=newer
     }catch{console.error('Live index unavailable. Using the bundled snapshot.')}
     const languages=new Set('javascript nodejs python ruby java typescript npm yarn pnpm php rust go'.split(' '))
     const sorted=stack.slice().sort((a,b)=>Number(languages.has(a))-Number(languages.has(b)))

@@ -1,11 +1,11 @@
 // Live public lookups in disposable homes. No tokens or private project data.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 const root=resolve(process.argv[2]||'.'),runs=Number(process.argv[3]||5)
-const home=mkdtempSync(join(tmpdir(),'notes-network-'))
+const home=mkdtempSync(join(realpathSync(tmpdir()),'notes-network-'))
 const env={HOME:home,USERPROFILE:home,PATH:process.env.PATH}
 try{
   const probe=join(home,'fetch.cjs')

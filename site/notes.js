@@ -105,30 +105,50 @@ const byId = id => document.getElementById(id)
 const source = note => 'https://github.com/sorensd/agent-notes/blob/main/' + note.path
 const number = i => String(i + 1).padStart(2,'0')
 let active = 0
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = text
+  if (cls) node.className = cls
+  return node
+}
 function challenge(i, focus = true) {
   active = (i + notes.length) % notes.length
   const note = notes[active]
   byId('position').textContent = number(active) + ' / ' + number(notes.length - 1)
   const panel = byId('question')
-  const chart = '<div class="trace">Document<i style="width:2.63%"></i>143 ms</div><div class="trace">Checkout<i></i>5,447 ms</div>'
-  panel.innerHTML = '<h2 tabindex="-1">' + note.ask + '</h2><div class="scope">' +
-    (note.trace ? '<pre>' + note.trace + '</pre>' : chart) + '</div><div class="options"></div>'
-  const options = panel.lastElementChild
+  const heading = el('h2', note.ask)
+  heading.tabIndex = -1
+  const scope = el('div', undefined, 'scope')
+  if (note.trace) {
+    scope.append(el('pre', note.trace))
+  } else {
+    scope.innerHTML = '<div class="trace">Document<i style="width:2.63%"></i>143 ms</div><div class="trace">Checkout<i></i>5,447 ms</div>'
+  }
+  const options = el('div', undefined, 'options')
   note.answers.forEach((text,j) => {
-    const option = document.createElement('button')
-    option.className = 'option'
-    option.innerHTML = '<span>' + 'ABC'[j] + '</span>' + text
+    const option = el('button', undefined, 'option')
+    option.append(el('span', 'ABC'[j]), document.createTextNode(text))
     option.onclick = () => {
-      options.innerHTML = '<div class="outcome" tabindex="-1"><strong>' +
-        (j === note.correct ? 'Correct. ' : 'Best answer · ' + 'ABC'[note.correct] + '. ') +
-        '</strong>' + note.proof + '<br><a href="' + source(note) + '">Read the evidence ↗</a></div>' +
-        '<button class="advance">Next challenge <span>→</span></button>'
-      options.lastElementChild.onclick = () => challenge(active + 1)
-      options.firstElementChild.focus()
+      const outcome = el('div', undefined, 'outcome')
+      outcome.tabIndex = -1
+      const link = el('a', 'Read the evidence ↗')
+      link.href = source(note)
+      outcome.append(
+        el('strong', j === note.correct ? 'Correct. ' : 'Best answer · ' + 'ABC'[note.correct] + '. '),
+        document.createTextNode(note.proof),
+        document.createElement('br'),
+        link
+      )
+      const advance = el('button', 'Next challenge ', 'advance')
+      advance.append(el('span', '→'))
+      advance.onclick = () => challenge(active + 1)
+      options.replaceChildren(outcome, advance)
+      outcome.focus()
     }
     options.append(option)
   })
-  if (focus) panel.firstElementChild.focus({preventScroll:true})
+  panel.replaceChildren(heading, scope, options)
+  if (focus) heading.focus({preventScroll:true})
 }
 byId('back').onclick = () => challenge(active - 1)
 byId('next').onclick = () => challenge(active + 1)
@@ -145,30 +165,36 @@ function filter() {
     if (topic !== 'All' && note.topic !== topic) return
     const text = Object.values(note).join(' ').toLowerCase()
     if (!terms.every(term => text.includes(term))) return
-    const card = document.createElement('article')
-    card.className = 'card'
-    card.innerHTML = '<div class="meta"><span>' + number(i) + '</span>' + note.stack +
-      '</div><h3>' + note.title + '</h3><p>' + note.symptom +
-      '</p><div class="card-actions"><button>Try challenge ↑</button><a href="' + source(note) +
-      '">Read note ↗</a></div>'
-    const btn = card.querySelector('button')
+    const card = el('article', undefined, 'card')
+    const meta = el('div', undefined, 'meta')
+    meta.append(el('span', number(i)), document.createTextNode(note.stack))
+    const btn = el('button', 'Try challenge ↑')
     btn.setAttribute('aria-label','Try challenge · ' + note.title)
     btn.onclick = () => {
       challenge(i)
       byId('challenge').scrollIntoView({block:'center'})
     }
+    const readLink = el('a', 'Read note ↗')
+    readLink.href = source(note)
+    const actions = el('div', undefined, 'card-actions')
+    actions.append(btn, readLink)
+    card.append(meta, el('h3', note.title), el('p', note.symptom), actions)
     cards.append(card)
   })
   const count = cards.childElementCount
   byId('count').textContent = count + (count === 1 ? ' note' : ' notes')
   if (!count) {
-    cards.innerHTML = '<p>No matching notes. <button class="textlink"><u>Clear filters</u></button></p>'
-    cards.querySelector('button').onclick = () => {
+    const empty = el('p', 'No matching notes. ')
+    const clear = el('button', undefined, 'textlink')
+    clear.append(el('u', 'Clear filters'))
+    clear.onclick = () => {
       query.value = ''
       topic = 'All'
       filter()
       query.focus()
     }
+    empty.append(clear)
+    cards.replaceChildren(empty)
   }
 }
 for (const name of new Set(['All',...notes.map(n => n.topic)])) {
@@ -194,7 +220,7 @@ byId('copy').onclick = async () => {
     await navigator.clipboard.writeText(command.textContent)
     feedback.textContent = 'Install command copied'
   } catch {
-    window.getSelection().selectAllChildren(command)
+    window.getSelection()?.selectAllChildren(command)
     feedback.textContent = 'Copy the selected command'
   }
   clearTimeout(timer)

@@ -1,13 +1,13 @@
 // Run with node bench/cache.mjs [checkout] [sources] [runs] [broad] [--check]. Uses disposable data only.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,realpathSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {hash,record} from '../scripts/discovery.mjs'
 const broad=process.argv[5]==='broad'
 const root=resolve(process.argv[2]||'.'), count=Number(process.argv[3]||12000), runs=Number(process.argv[4]||11)
-const home=mkdtempSync(join(tmpdir(),'notes-bench-'))
+const home=mkdtempSync(join(realpathSync(tmpdir()),'notes-bench-'))
 const store=join(home,'.cache','agent-notes','references-v1')
 const env={HOME:home,USERPROFILE:home,PATH:process.env.PATH}
 try{

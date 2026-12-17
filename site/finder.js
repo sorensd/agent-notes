@@ -7,8 +7,8 @@
   const filters = document.querySelectorAll('.finder-filters button')
   let catalog, matches = [], scope = 'all', timer
   const normalize = value => String(value).toLowerCase().replace(/[^a-z0-9@./_+-]+/g, ' ').trim()
-  const skip = new Set('for and the with using from how this add use app build file json skill skills github com deploy'.split(' '))
-  const words = text => normalize(text).split(/[\s./_+-]+/).filter(word => word.length >= 3 && !skip.has(word))
+  const skip = new Set('for and the with using from how this add use app build file json skill skills github com deploy to in on of or is it at by an as be if no so up we do my'.split(' '))
+  const words = text => normalize(text).split(/[\s./_+-]+/).filter(word => word.length >= 2 && !skip.has(word))
   const clean = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim() : ''
   const strings = value => Array.isArray(value) ? value.map(clean).filter(Boolean) : []
   function safe(entry) {
@@ -76,7 +76,7 @@
           await navigator.clipboard.writeText(cmd.textContent)
           copy.textContent = 'Copied'
         } catch {
-          window.getSelection().selectAllChildren(cmd)
+          window.getSelection()?.selectAllChildren(cmd)
           copy.textContent = 'Copy selection'
         }
         setTimeout(() => {copy.textContent = 'Copy command'},2500)
@@ -96,7 +96,7 @@
       'No matching skill. Try a package name or clear your search.'
     more.hidden = matches.length <= count
     more.textContent = 'Show ' + Math.min(matches.length - count,8) + ' more ↓'
-    if (start) list.children[start]?.querySelector('a').focus()
+    if (start) list.children[start]?.querySelector('a')?.focus()
   }
   function render() {
     clearTimeout(timer)
@@ -106,7 +106,7 @@
     const tokens = new Set(text.split(' '))
     const rows = scope === 'all' ? catalog : catalog.filter(r => r.origin === scope)
     matches = text ? rows.map(record => ({record,rank:score(record,text,tokens,terms)}))
-      .filter(item => item.rank > 0).sort((a,b) => b.rank - a.rank).map(item => item.record) : rows
+      .filter(item => item.rank > 0).sort((a,b) => b.rank - a.rank || Number(b.record.origin === 'handbook') - Number(a.record.origin === 'handbook')).map(item => item.record) : rows
     list.replaceChildren()
     page()
   }
@@ -135,7 +135,7 @@
   Promise.all([load('./catalog.json'),load('./community.json')]).then(([original,snapshot]) => {
     const picks = index(original,'handbook')
     const found = index(snapshot?.skills,'community')
-    const distinct=new Set(found.map(r=>r.entry.sha256)).size
+    const distinct=new Set(found.map(r=>r.entry.sha256).filter(Boolean)).size
     const date = clean(snapshot?.updated).slice(0,10)
     const info = document.getElementById('catalog-status')
     info.textContent = (picks.length ? picks.length + ' handbook picks' : 'Handbook unavailable') + ' · ' +

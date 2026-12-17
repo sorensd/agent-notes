@@ -54,8 +54,9 @@ await mapLimit(batch,4,async k=>{
   if(++completed%100===0)console.log('Processed',completed,'of',batch.length,'in',Math.round((Date.now()-started)/1000),'seconds')
 })
 const skills=[...previous.values()].flat().filter(e=>!curated.some(c=>c.repo.toLowerCase()===e.repo.toLowerCase()&&c.path===e.path&&c.sha===e.sha))
-skills.sort((a,b)=>a.repo.localeCompare(b.repo)||a.path.localeCompare(b.path))
-const report={updated:day,offset:(start+queries.length)%terms.length,queries,voltRepos:feed.length,attempted:batch.length,errors,queue:[...queue.slice(batch.length),...batch],skills}
+skills.sort((a,b)=>(a.repo<b.repo?-1:a.repo>b.repo?1:a.path<b.path?-1:a.path>b.path?1:0))
+const nextQueue=[...queue.slice(batch.length),...batch].slice(0,10000)
+const report={updated:day,offset:(start+queries.length)%terms.length,queries,voltRepos:feed.length,attempted:batch.length,errors,queue:nextQueue,skills}
 console.log('Community:',skills.length,'skills,',batch.length,'attempts,',errors,'unavailable')
 if(errors>=batch.length*0.5||skills.length<Math.max(50,old.skills.length*0.85))throw Error('Abnormal source loss. Keep previous snapshot.')
 writeFileSync(file,JSON.stringify(report)+'\n')

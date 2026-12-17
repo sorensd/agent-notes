@@ -14,10 +14,11 @@ try {
     ['package.json', '{bad:"stripe"}', 'javascript nodejs'],
     ['package.json', JSON.stringify({dependencies:{stripe:'*'},ignored:'x'.repeat(600000)}), 'javascript nodejs'],
     ['requirements.txt', '# flask\n-r ../../secret\nDjango>=4.0\nprivate-thing\nFastAPI[all]', 'python django fastapi'],
-    ['pyproject.toml','[project]\nname="flask"\ndependencies = [\n"django>=5.1", "torch"\n]\n[tool.poetry.dependencies]\npytest = "*"', 'python django pytorch pytest'],
+    ['package.json', JSON.stringify({dependencies:'invalid',devDependencies:['bad']}), 'javascript nodejs'],
+    ['pyproject.toml','[project]\nname="flask"\ndependencies = [\n"django>=5.1", "torch"\n]\n[project.optional-dependencies]\ndev = ["pytest>=8"]\n[dependency-groups]\nlinter = [\n"pydantic"\n]\n[tool.poetry.dependencies]\nfastapi = "*"', 'python django fastapi pydantic pytest pytorch'],
     ['Gemfile', 'gem "rails", "~> 7"\n# gem "sinatra"', 'ruby rails'],
-    ['Cargo.toml', '[package]\nname = "axum"\n[dependencies]\ntokio = "1"\nserde = {version="1"}', 'rust tokio serde'],
-    ['go.mod', 'module private.local/team\nrequire (\ngithub.com/gin-gonic/gin v1.0.0\n)\nrequire gorm.io/gorm v1.0.0', 'go gin gorm'],
+    ['Cargo.toml', '[package]\nname = "axum"\n[dependencies]\nserde = {version="1"}\n[dependencies.tokio]\nversion = "1"', 'rust tokio serde'],
+    ['go.mod', 'module private.local/team\nrequire ( // indirect block\ngithub.com/gin-gonic/gin v1.0.0\n)\nrequire gorm.io/gorm v1.0.0', 'go gin gorm'],
     ['composer.json', '{"require":{"laravel/framework":"*"},"require-dev":{"phpunit/phpunit":"*"}}', 'php laravel phpunit'],
     ['pom.xml','<dependency><artifactId>spring-boot-starter-web</artifactId></dependency>', 'java maven spring-boot'],
     ['build.gradle.kts','implementation("org.springframework.boot:spring-boot-starter")', 'gradle kotlin spring-boot'],
@@ -49,6 +50,9 @@ try {
   writeFileSync(join(project,'tsconfig.json'),'')
   symlinkSync(project,join(root,'alias'),'dir')
   assert.deepEqual(detect(join(root,'alias')),[])
+  mkdirSync(join(project,'nested'))
+  writeFileSync(join(project,'nested','Cargo.toml'),'')
+  assert.deepEqual(detect(join(root,'alias','nested')),['rust'])
   assert.deepEqual(detect(join(root,'missing')),[])
   console.log('Stack detection passed for',examples.length,'fixtures plus symlink and missing project checks')
 } finally {

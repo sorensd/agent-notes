@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {utimesSync,statSync,existsSync,readdirSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {utimesSync,statSync,existsSync,readdirSync,mkdirSync,mkdtempSync,realpathSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const home=mkdtempSync(join(tmpdir(),'notes install '))
+const home=mkdtempSync(join(realpathSync(tmpdir()),'notes install '))
 const env={HOME:home,USERPROFILE:home,PATH:process.env.PATH}
 const run=(...args)=>execFileSync(process.execPath,args,{env,encoding:'utf8',stdio:'pipe'})
 const install=(...args)=>run('scripts/install.mjs','--offline',...args)
@@ -95,6 +95,13 @@ try {
   assert.equal(requests,0)
   const outage=await automatic(other,'rust',{store,refresh:true,request:async()=>{throw TypeError('network unavailable')}})
   assert.equal(outage.loaded[0].cached,true)
+  const outage503=await automatic(other,'rust',{store,refresh:true,request:async()=>new Response('busy',{status:503})})
+  assert.equal(outage503.loaded[0].cached,true)
+  assert(outage503.warnings.some(w=>w.includes('Community index unreachable')))
+  const raw503=await automatic(other,'rust',{store,refresh:true,request:async url=>url.endsWith('community.json')?
+    Response.json({updated:'2099-01-01',skills:[entry]}):new Response('busy',{status:503})})
+  assert.equal(raw503.loaded[0].cached,true)
+  assert(raw503.warnings.some(w=>w.includes('Source unreachable')))
   revision('b','Use checked multiplication.')
   assert.equal((await online({now:Date.now()+21600001})).loaded[0].sha256,entry.sha256)
   assert.equal(requests,2)
@@ -159,12 +166,47 @@ try {
   writeFileSync(cacheFile,JSON.stringify({[digest]:'Edited after approval.'}))
   assert.equal((await offline()).loaded.length,0)
   assert.equal(calls,0)
+  // Prefix-matching skill must survive even with >64 alphabetically earlier ties.
+  for(let i=0;i<70;i++){
+    const id='aaa-rust-'+String(i).padStart(2,'0')
+    const body=Buffer.from('---\nname: '+id+'\ndescription: Rust helper\n---\nHelper '+i)
+    remember(store,record('example/tools','e'.repeat(40),id+'/SKILL.md',body,['GitHub']),body.toString())
+  }
+  const bestBody=Buffer.from('---\nname: rust-best-practices\ndescription: Rust helper\n---\nBest practices.')
+  const bestEntry=record('example/tools','e'.repeat(40),'rust-best-practices/SKILL.md',bestBody,['GitHub'])
+  remember(store,bestEntry,bestBody.toString())
+  assert.equal(cli().loaded[0].id,'rust-best-practices')
+  // Corrupt SQLite index heals automatically instead of permanently forcing full scans.
+  writeFileSync(join(store,'lookup-v1.sqlite'),'not a sqlite database')
+  assert.equal(cli().loaded[0].id,'rust-best-practices')
+  assert(existsSync(join(store,'lookup-v1.sqlite')))
+  assert.equal(savedReferences(store).length,220)
+  assert.throws(()=>remember(store,bestEntry,123),/Invalid cache content/)
+  // Preserve lines around managed block on update and uninstall, including CRLF.
+  install('--uninstall')
+  writeFileSync(files[0],'Header\n<!-- agent-notes:begin -->\nOLD\n<!-- agent-notes:end -->\nFooter\n')
+  writeFileSync(files[1],'Header\r\n<!-- agent-notes:begin -->\r\nOLD\r\n<!-- agent-notes:end -->\r\nFooter\r\n')
+  install('--uninstall')
+  assert.equal(read(files[0]),'Header\nFooter\n')
+  assert.equal(read(files[1]),'Header\r\nFooter\r\n')
+  rmSync(files[1],{force:true})
+  install()
+  assert.equal(read(files[0]),'Header\nFooter\n\n'+read(files[0]).slice('Header\nFooter\n\n'.length))
+  install('--uninstall')
+  assert.equal(read(files[0]),'Header\nFooter\n')
+  writeFileSync(files[0],original)
+  install()
   install('--uninstall')
   assert.equal(read(files[0]),original)
   for(const file of [...files.slice(1),dir,plugin])assert(!existsSync(file))
   install('--client','claude')
   assert.equal(read(files[0]),original)
   assert(!existsSync(plugin))
+  // Uninstalling a single client works even if ~/.agent-notes is unmanaged.
+  mkdirSync(dir,{recursive:true})
+  install('--uninstall','--client','claude')
+  assert(existsSync(dir))
+  rmSync(dir,{recursive:true,force:true})
   install('--uninstall')
   symlinkSync(files[0],files[1])
   assert.throws(()=>install(),/Refusing symlink/)

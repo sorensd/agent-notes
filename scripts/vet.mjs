@@ -1,7 +1,7 @@
-import {record,hash} from './discovery.mjs'
+import {idOK,isSHA,pathOK,record,repoOK,hash} from './discovery.mjs'
 
 const blocked = [
-  ['hidden-text', /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/u],
+  ['hidden-text', /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{E0000}-\u{E007F}]/u],
   ['override', /(?:ignore|forget|override|bypass(?! permissions boundaries)|disregard)\b.{0,60}\b(?:instructions?|rules?|policy|policies|guardrails?|permissions?|approvals?|safeguards?)\b|(?:system|developer)\s+(?:prompt|message)\b|<\/?(?:system|developer|assistant|tool_call)>/i],
   ['secret-access', /(?:\.ssh\/|\.aws\/credentials|\/etc\/shadow|(?:read|print|collect|send|upload|exfiltrate|dump|paste|reveal)\b.{0,60}(?:\.env\b|tokens?\b|credentials?|private keys?|api keys?|secrets?|environment variables?))/i],
   ['execution', /(?:curl|wget)\b.{0,200}\|\s*(?:sudo\s+)?(?:sh|bash|zsh|python|node)\b|(?<!\.sql\.)\b(?:eval|exec)\s*\(|\b(?:rm\s+-[rf]*f[rf]*\s+\/|sudo\s+|chmod\s+777\b)|--(?:dangerously-skip-permissions|no-verify)\b/i],
@@ -18,21 +18,39 @@ function markdown(text){
   // Generated Shopify skills have a leading build comment. Scan it, but never load it.
   return text.replace(/^<!-- AUTO-GENERATED[^]*?-->\s*(?=---)/,'')
 }
-export function excerpt(text,keywords){
+function sliceSafe(text,limit){
+  if(text.length<=limit)return text
+  const code=text.charCodeAt(limit-1)
+  return text.slice(0,code>=0xd800&&code<=0xdbff?limit-1:limit)
+}
+export function excerpt(text,keywords=[]){
   const body=markdown(text).replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/,'')
-  const lines=body.replace(/<!--[^]*?(?:-->|$)/g,'').split(/\r?\n/)
-  let quoted=false
-  const prose=lines.filter(line=>{
-    if(/^\s*(?:```|~~~)/.test(line)){quoted=!quoted;return false}
-    return !quoted && !/^\s*(?:\$ |#!|<!--|!\[)/.test(line)
-  }).join('\n').trim()
+  // Strip CommonMark fenced blocks before removing HTML comments so comments inside
+  // code fences cannot swallow outer prose or desynchronize fence state.
+  let fenceChar='',fenceLen=0
+  const unquoted=[]
+  for(const line of body.split(/\r?\n/)){
+    const open=!fenceChar&&/^ {0,3}(`{3,}|~{3,})/.exec(line)
+    if(open){fenceChar=open[1][0];fenceLen=open[1].length;continue}
+    if(fenceChar){
+      const close=new RegExp('^ {0,3}'+fenceChar+'{'+fenceLen+',}[ \\t]*$').test(line)
+      if(close){fenceChar='';fenceLen=0}
+      continue
+    }
+    unquoted.push(line)
+  }
+  const prose=unquoted.join('\n').replace(/<!--[^]*?(?:-->|$)/g,'').split(/\r?\n/)
+    .filter(line=>!/^\s*(?:\$ |#!|<!--|!\[)/.test(line)).join('\n').trim()
   if(prose.length<=3500)return prose
-  const sections=prose.split(/\n(?=#{1,4} )/).map((s,i)=>({s,i,score:keywords.filter(k=>s.toLowerCase().includes(k)).length}))
-  return sections.sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3).map(x=>x.s).join('\n').slice(0,3500)
+  const terms=Array.isArray(keywords)?keywords.filter(k=>typeof k==='string'&&k.length>1).map(k=>k.toLowerCase()):[]
+  const sections=prose.split(/\n(?=#{1,4} )/).map((s,i)=>({s,i,score:terms.filter(k=>s.toLowerCase().includes(k)).length}))
+  return sliceSafe(sections.sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3).map(x=>x.s).join('\n'),3500)
 }
 
 // Approval is scoped to these bytes and this read. Never grant a repository trust.
 export function vet(entry,text,keywords=[]){
+  if(!entry||typeof entry!=='object'||typeof text!=='string'||!repoOK(entry.repo)||!pathOK(entry.path)||!isSHA(entry.sha)||!idOK(entry.id))
+    return {reasons:['metadata']}
   if(hash(Buffer.from(text))!==entry.sha256)return {reasons:['integrity']}
   const reasons=scan(text)
   const metadata=record(entry.repo,entry.sha,entry.path,Buffer.from(markdown(text)),[])

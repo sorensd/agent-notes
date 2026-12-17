@@ -40,16 +40,23 @@ export async function prepareOffline(project,request=fetch){
   return {verifiedAt:Date.now(),entries:[...picks.values()].filter(e=>Object.hasOwn(cache,e.sha256)),cache}
 }
 
+const isPlainObject=v=>Boolean(v&&typeof v==='object'&&!Array.isArray(v))
+const transientHttp=/^HTTP (?:408|429|5\d\d)$/
+const netCodes=new Set(['ECONNREFUSED','ECONNRESET','ENOTFOUND','EAI_AGAIN','ETIMEDOUT','ENETUNREACH','EHOSTUNREACH','EPIPE','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET'])
+const networkError=err=>err instanceof TypeError||err?.name==='TimeoutError'||err?.name==='AbortError'||netCodes.has(err?.code)||netCodes.has(err?.cause?.code)||transientHttp.test(err?.message||'')
+
 function readCache(){
   try{
     const data=JSON.parse(readFileSync(new URL('../offline-references.json',import.meta.url)))
-    if(Array.isArray(data?.entries)&&data.entries.every(validListing)&&data.cache)return data
-    if(data&&typeof data==='object')return {cache:data} // Earlier install format
+    if(Array.isArray(data?.entries)&&data.entries.every(validListing)&&isPlainObject(data.cache))return data
+    if(isPlainObject(data))return {cache:data} // Earlier install format
   }catch{ /* A checkout or offline installation may have no cache. */ }
   return {entries:[],cache:{}}
 }
 
-export async function automatic(project,task,{offline=false,refresh=false,now=Date.now(),request=fetch,lookup=discover,external=true,seed=readCache(),cache=seed.cache,store=request===fetch?cacheRoot:null}={}){
+export async function automatic(project,task,{offline=false,refresh=false,now=Date.now(),request=fetch,lookup=discover,external=true,seed=readCache(),cache=seed?.cache,store=request===fetch?cacheRoot:null}={}){
+  task=typeof task==='string'?task:''
+  cache=isPlainObject(cache)?cache:{}
   const stack=detect(project)
   const result={stack,loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
@@ -72,14 +79,15 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
   const needCommunity=!candidates.length||missing.length>0
   const recheck=(e,fresh=false)=>{
     const local=savedText(store,e,fresh?now:undefined)
-    const bytes=local??(!fresh||freshAt(seed.verifiedAt,now)?cache[e.sha256]:undefined)
+    const rawCache=Object.hasOwn(cache,e.sha256)?cache[e.sha256]:undefined
+    const bytes=local??(!fresh||freshAt(seed?.verifiedAt,now)?rawCache:undefined)
     if(typeof bytes!=='string')return {reasons:['offline']}
     const decision=vet(e,bytes,topics)
     return decision.approval?{cached:true,...decision}:decision
   }
   const localEntries=seeded=>{
     const keywords=candidates.length?missing:[...topics,...stack]
-    return [...seeded.filter(e=>Object.hasOwn(cache,e.sha256)),...savedReferences(store,{keywords,task,stack})]
+    return [...(seeded||[]).filter(e=>Object.hasOwn(cache,e.sha256)),...savedReferences(store,{keywords,task,stack})]
   }
   const choose=matches=>{
     const relevant=matches.filter(m=>terms(m.id).some(t=>candidates.length?missing.includes(t):topics.includes(t)||stack.includes(t)))
@@ -91,7 +99,7 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
   const approved=(e,decision)=>({id:e.id,source:sourceOf(e),kind:catalog.includes(e)||pins.includes(e)?'pinned-reference':'community-reference',sha256:e.sha256,...decision})
   // Use only fresh, relevant pins. A new stack or a broken record must reach discovery.
   if(!offline&&!refresh){
-    const local=needCommunity?choose(rank(project,task,stack,localEntries(seed.entries||[]),picks).filter(r=>r.community)):[]
+    const local=needCommunity?choose(rank(project,task,stack,localEntries(seed?.entries),[],Infinity).filter(r=>r.community)):[]
     const selected=unique([...candidates,...local]).slice(0,2)
     const clues=new Set(selected.flatMap(e=>terms([e.id,...(e.keywords||[])].join(' '))))
     const requested=topics.filter(t=>stack.includes(t))
@@ -101,14 +109,15 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
       if(hits.every(x=>x.approval))return {...result,loaded:hits}
     }
   }
-  const bundled=needCommunity&&(!offline||!seed.entries)
+  const bundled=needCommunity&&(!offline||(!seed?.entries&&Object.keys(cache).length>0))
     ?JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url))):null
   let entries=bundled?.skills
-  const networkError=err=>err instanceof TypeError||err?.name==='TimeoutError'
   if(!candidates.length&&!offline&&external){
     try {
       const online=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',8_000_000,request))
-      if(online.updated>=bundled.updated&&online.skills?.length&&online.skills.every(validListing))entries=online.skills
+      if(typeof online?.updated==='string'&&/^\d{4}-\d{2}-\d{2}/.test(online.updated)&&Array.isArray(online.skills)&&online.skills.length&&online.skills.every(validListing)){
+        if(online.updated>=bundled.updated)entries=online.skills
+      }else result.warnings.push('Using bundled community index')
     }catch(error){
       if(networkError(error)){
         const local=await automatic(project,task,{offline:true,seed,cache,store})
@@ -121,13 +130,13 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
     }
   }
   if(needCommunity){
-    if(offline)entries=localEntries(seed.entries||entries)
-    let matches=rank(project,task,stack,entries,picks).filter(r=>r.community)
+    if(offline)entries=localEntries(seed?.entries||entries)
+    let matches=rank(project,task,stack,entries,[],Infinity).filter(r=>r.community)
     if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>(topics.length?topics:stack).includes(t)))){
       const term=stack.find(t=>topics.includes(t))||stack[0]
       try{
         const fresh=await lookup(term,{warn:()=>result.warnings.push('Partial live discovery')})
-        matches=rank(project,task,stack,[...entries,...fresh],picks).filter(r=>r.community)
+        matches=rank(project,task,stack,[...entries,...fresh],[],Infinity).filter(r=>r.community)
       }catch{result.warnings.push('Live lookup unavailable')}
     }
     const additions=choose(matches)
@@ -151,7 +160,7 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
     }catch(error){
       if(networkError(error))decision=recheck(e)
       if(decision?.cached)result.warnings.push('Source unreachable. Using rechecked '+e.id)
-      else decision={reasons:['unavailable-or-integrity-failure']}
+      else if(!decision||decision.reasons?.[0]==='offline')decision={reasons:['unavailable-or-integrity-failure']}
     }
     return decision
   }
@@ -171,7 +180,8 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
           const guide='platform/'+folder+'/README.md'
           if(folder&&!result.loaded.some(x=>x.source===guide)){
             const local=readFileSync(new URL('../'+guide,import.meta.url),'utf8')
-            if(!scan(local).length)result.loaded.push({source:guide,kind:'handbook-fallback',text:excerpt(local,topics)})
+            const text=excerpt(local,topics)
+            if(text&&!scan(local).length&&!scan(text).length)result.loaded.push({source:guide,kind:'handbook-fallback',text})
           }
         }
       }else result.loaded.push(approved(e,decision))
@@ -181,6 +191,10 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
-  const {values,positionals}=parseArgs({allowPositionals:true,options:{project:{type:'string',default:'.'},offline:{type:'boolean'},refresh:{type:'boolean'}}})
+  const {values,positionals}=parseArgs({allowPositionals:true,options:{project:{type:'string',default:'.'},offline:{type:'boolean'},refresh:{type:'boolean'},help:{type:'boolean'}}})
+  if(values.help){
+    console.log('node scripts/auto.mjs [--project <dir>] [--offline] [--refresh] [keywords]')
+    process.exit(0)
+  }
   console.log(JSON.stringify(await automatic(resolve(values.project),positionals.join(' '),{offline:values.offline,refresh:values.refresh}),null,2))
 }

@@ -7,13 +7,23 @@ export const hash = bytes=>createHash('sha256').update(bytes).digest('hex')
 export const isSHA = s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s)
 export async function read(url,limit=2_000_000,request=fetch){
   const response=await request(url,{redirect:'error',signal:AbortSignal.timeout(12000)})
-  if(!response.ok) {await response.body?.cancel();throw Error('HTTP '+response.status)}
+  if(!response.ok) {await response.body?.cancel?.().catch(()=>{});throw Error('HTTP '+response.status)}
+  const contentLength=Number(response.headers?.get?.('content-length'))
+  if(Number.isFinite(contentLength)&&contentLength>limit){
+    await response.body?.cancel?.().catch(()=>{})
+    throw Error('File too large')
+  }
+  if(!response.body) return Buffer.alloc(0)
   const chunks=[]
   let size=0
   for await(const bytes of response.body) {
-    size+=bytes.length
-    if(size>limit) throw Error('File too large')
-    chunks.push(bytes)
+    const buf=Buffer.isBuffer(bytes)?bytes:Buffer.from(bytes)
+    size+=buf.length
+    if(size>limit) {
+      await response.body?.cancel?.().catch(()=>{})
+      throw Error('File too large')
+    }
+    chunks.push(buf)
   }
   return Buffer.concat(chunks)
 }
@@ -40,14 +50,18 @@ export async function search(term,github=api,load=read){
 }
 export function record(repo,sha,path,data,sources) {
   if(!repoOK(repo)||!pathOK(path)||!isSHA(sha)) throw Error('Bad skill coordinates')
-  const text=new TextDecoder('utf-8',{fatal:true}).decode(data).replaceAll('\r\n','\n')
+  let decoded
+  try{decoded=new TextDecoder('utf-8',{fatal:true}).decode(data)}catch{return null}
+  const text=decoded.replaceAll('\r\n','\n')
   const parts=/^---\n([\s\S]+?)\n---[ \t]*\n([\s\S]*)$/.exec(text)
-  if(!parts||!parts[2].trim()||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text)||/[\u0000\u202a-\u202e\u2066-\u2069]/u.test(text)) return null
+  if(!parts||!parts[2].trim()||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text)||/[\u0000\u202a-\u202e\u2066-\u2069\u{E0000}-\u{E007F}]/u.test(text)) return null
   const scalar=key=>{
     const values=[...parts[1].matchAll(new RegExp('^'+key+':[ \\t]*([^\\n]*)(?:\\n[ \\t]+[^\\n]*)*','gm'))]
     if(values.length!==1)return ''
     let value=values[0][1].trim()
-    if(/^[|>][-+]?$/.test(value))value=values[0][0].split('\n').slice(1).join(' ').trim()
+    const rest=values[0][0].split('\n').slice(1).join(' ').trim()
+    if(/^[|>][-+]?$/.test(value)||!value)value=rest
+    else if(rest&&!/^['"]/.test(value))value=value+' '+rest
     return value.replace(/^(['"])(.*)\1$/,'$2').replace(/\s+/g,' ')
   }
   const id=scalar('name'),description=scalar('description')
@@ -57,7 +71,7 @@ export function record(repo,sha,path,data,sources) {
 }
 export async function mapLimit(rows,n,fn){
   const out=[],queue=rows.entries()
-  await Promise.all(Array.from({length:n},async()=>{for (const [i,row] of queue) out[i]=await fn(row,i)}))
+  await Promise.all(Array.from({length:Math.max(1,n)},async()=>{for (const [i,row] of queue) out[i]=await fn(row,i)}))
   return out
 }
 export async function inspect(repo,sources,{github=api,load=read,limit=40,prefer=[],previous=[]}={}){
@@ -66,10 +80,11 @@ export async function inspect(repo,sources,{github=api,load=read,limit=40,prefer
   if(!isSHA(sha)) throw Error('Invalid revision')
   const tree=await github('/repos/'+repo+'/git/trees/'+sha+'?recursive=1')
   if(tree.truncated) throw Error('Partial repository tree')
+  if(!Array.isArray(tree?.tree)) throw Error('Invalid repository tree')
   const paths=tree.tree.filter(f=>f.type==='blob'&&f.mode==='100644'&&f.size<=196608&&pathOK(f.path)&&!/(^|\/)(test|tests|fixtures|node_modules|vendor|__tests__)(\/|$)/i.test(f.path))
   const rank=f=>prefer.some(id=>f.path.toLowerCase().includes(id.toLowerCase()))?0:1
-  const entries=await mapLimit(paths.sort((a,b)=>rank(a)-rank(b)).slice(0,limit),3,async f=>{
-    const prior=previous.find(x=>x.sha===sha&&x.path===f.path)
+  const entries=await mapLimit(paths.sort((a,b)=>rank(a)-rank(b)||(a.path<b.path?-1:a.path>b.path?1:0)).slice(0,limit),3,async f=>{
+    const prior=previous.find(x=>x.sha===sha&&x.path===f.path&&validListing(x))
     if(prior)return {...prior,sources,checked:new Date().toISOString().slice(0,10)}
     const bytes=await load('https://raw.githubusercontent.com/'+repo+'/'+sha+'/'+f.path,196608)
     const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,unlinkSync,writeFileSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join,dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -31,16 +32,40 @@ function inspect(path,dir=false){
   if(info&&!(dir?info.isDirectory():info.isFile()))throw Error('Refusing symlink or unexpected file type: '+path)
   return info
 }
+function updateManagedBlock(old,remove){
+  const a=old.indexOf(start),b=old.indexOf(end)
+  if((a<0)!==(b<0)||a>b||a!==old.lastIndexOf(start)||b!==old.lastIndexOf(end))throw Error('Ambiguous Agent Notes markers')
+  if(a<0)return remove?old:old+block
+  const eol=old.includes('\r\n')?'\r\n':'\n'
+  const leadStart=a>0&&old[a-1]==='\n'?(old[a-2]==='\r'?a-2:a-1):a
+  let after=b+end.length
+  if(old[after]==='\r'&&old[after+1]==='\n')after+=2
+  else if(old[after]==='\n')after+=1
+  if(!remove)return old.slice(0,leadStart)+block+old.slice(after)
+  const prefix=old.slice(0,leadStart),suffix=old.slice(after)
+  return prefix&&suffix&&!prefix.endsWith('\n')&&!suffix.startsWith('\n')?prefix+eol+suffix:prefix+suffix
+}
+function writeAtomic(path,text,mode=0o600){
+  const tmp=path+'.'+randomUUID()+'.tmp'
+  try{
+    writeFileSync(tmp,text,{mode,flag:'wx'})
+    renameSync(tmp,path)
+  }catch(err){
+    try{unlinkSync(tmp)}catch{}
+    throw err
+  }
+}
 const read=path=>readFileSync(path,'utf8')
 const edits=new Map()
 for(const c of clients){
   const path=paths[c]
   inspect(dirname(path),true)
-  const old=inspect(path)?read(path):''
-  const a=old.indexOf(start),b=old.indexOf(end)
-  if((a<0)!==(b<0)||a>b||a!==old.lastIndexOf(start)||b!==old.lastIndexOf(end))throw Error('Ambiguous Agent Notes markers in '+path)
-  const next=a<0?(values.uninstall?old:old+block):old.slice(0,a-Number(old[a-1]==='\n'))+(values.uninstall?'':block)+old.slice(b+end.length+Number(old[b+end.length]==='\n'))
-  if(old!==next)edits.set(path,next)
+  const info=inspect(path)
+  const old=info?read(path):''
+  let next
+  try{next=updateManagedBlock(old,values.uninstall)}
+  catch{throw Error('Ambiguous Agent Notes markers in '+path)}
+  if(old!==next)edits.set(path,{text:next,mode:info?info.mode&0o777:0o600})
 }
 if(clients.has('opencode')){
   const plugin=join(open,'plugins','agent-notes-managed.js')
@@ -58,11 +83,12 @@ if(clients.has('opencode')){
     })
   }
 }\n`
-  if(old!==next)edits.set(plugin,next)
+  if(old!==next)edits.set(plugin,{text:next,mode:found?found.mode&0o777:0o600})
 }
 const owner=join(dest,'.managed')
-const existing=inspect(dest,true)
-if(existing&&(!inspect(owner)||read(owner)!=='sorensd/agent-notes\n'))throw Error('Preserving unmanaged directory '+dest)
+const manageDest=!values.uninstall||!values.client
+const existing=manageDest?inspect(dest,true):null
+if(manageDest&&existing&&(!inspect(owner)||read(owner)!=='sorensd/agent-notes\n'))throw Error('Preserving unmanaged directory '+dest)
 if(!values.uninstall){
   const staging=mkdtempSync(join(home,'.agent-notes-stage-'))
   try{
@@ -80,14 +106,14 @@ if(!values.uninstall){
     const backup=staging+'-old'
     if(existing)renameSync(dest,backup)
     try{renameSync(staging,dest)}catch(error){if(existing)renameSync(backup,dest);throw error}
-    if(existing)rmSync(backup,{recursive:true})
+    if(existing)rmSync(backup,{recursive:true,force:true})
   }finally{rmSync(staging,{recursive:true,force:true})}
 }
-for(const [path,text] of edits){
+for(const [path,{text,mode}] of edits){
   mkdirSync(dirname(path),{recursive:true})
-  if(text)writeFileSync(path,text,{mode:0o600})
+  if(text)writeAtomic(path,text,mode)
   else rmSync(path)
   console.log('Updated',path)
 }
-if(values.uninstall&&existing&&!values.client)rmSync(dest,{recursive:true})
+if(values.uninstall&&existing&&!values.client)rmSync(dest,{recursive:true,force:true})
 console.log(values.uninstall?'Removed selected activation rules.':'Installed '+dest+' for '+[...clients].join(', ')+'. Start a fresh session.')
