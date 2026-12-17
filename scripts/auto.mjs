@@ -4,7 +4,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {catalog,find,rank,reference} from './find.mjs'
-import {cacheRoot,remember,savedReferences} from './reference-cache.mjs'
+import {cacheRoot,remember,savedReferences,savedText} from './reference-cache.mjs'
 import {detect} from './stack.mjs'
 import {scan,excerpt,vet} from './vet.mjs'
 export {scan}
@@ -86,10 +86,8 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
       result.warnings.push('Using bundled community index')
     }
   }
-  let saved=offline?savedReferences(store):null
   const recheck=e=>{
-    saved??=savedReferences(store)
-    const bytes=saved.find(x=>x.entry.sha256===e.sha256)?.text??cache[e.sha256]
+    const bytes=savedText(store,e)??cache[e.sha256]
     if(typeof bytes!=='string')return {reasons:['offline']}
     const decision=vet(e,bytes,topics)
     return decision.approval?{cached:true,...decision}:decision
@@ -97,7 +95,7 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
   if(bundled){
     if(offline){
       // Dynamic listings may be newer than, or absent from, the shipped catalog.
-      entries=[...entries.filter(e=>Object.hasOwn(cache,e.sha256)),...saved.map(x=>x.entry)]
+      entries=[...entries.filter(e=>Object.hasOwn(cache,e.sha256)),...savedReferences(store)]
     }
     let matches=rank(project,task,stack,entries).filter(r=>r.community)
     if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){

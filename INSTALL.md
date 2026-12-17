@@ -59,8 +59,9 @@ An offline lookup ranks cached matches and verifies their digests, names and tex
 again before returning excerpts. It also uses matching bundled platform guidance.
 The installer seeds the current stack in the managed directory. Each online
 loader run saves approved references in `~/.cache/agent-notes/references-v1`
-for all projects on that user account. This separate cache keeps the 128 most
-recently saved public sources, one revision per repository path. It stores the
+for all projects on that user account. The cache keeps one approved revision per
+repository path with no limit on the number of sources. Switching stacks never
+evicts older sources. Disk usage grows with the collection. It stores the
 public listing and complete screened file, without prompts, project paths or
 project contents. A failed write produces a warning. The shared cache survives
 reinstalls and uninstall. Remove that cache directory to clear it.

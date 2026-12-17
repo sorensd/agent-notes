@@ -7,31 +7,39 @@ import {hash,validListing} from './discovery.mjs'
 
 export const cacheRoot=join(homedir(),'.cache','agent-notes','references-v1')
 const filename=e=>hash(e.repo.toLowerCase()+'/'+e.path)+'.json'
-const limit=128
 
-function files(root){
-  if(!lstatSync(root).isDirectory())throw Error('Invalid cache directory')
-  return readdirSync(root).filter(name=>/^[a-f0-9]{64}\.json$/.test(name)).flatMap(name=>{
+function readRecord(root,name){
+  try{
     const path=join(root,name)
-    const info=lstatSync(path,{throwIfNoEntry:false})
-    return info?.isFile()?[{name,path,size:info.size,time:info.mtimeMs}]:[]
-  }).sort((a,b)=>b.time-a.time)
+    const info=lstatSync(path)
+    if(!info.isFile()||info.size>1_200_000)return
+    const {entry,text,checksum}=JSON.parse(readFileSync(path,'utf8'))
+    if(!validListing(entry)||filename(entry)!==name||typeof text!=='string'||Buffer.byteLength(text)>196608)return
+    if(hash(JSON.stringify([entry,text]))!==checksum)return
+    return {entry,text}
+  }catch{return undefined}
 }
 
-// Cache contents are candidates only. The loader must vet the selected bytes again.
+// Rank every source without retaining the entire collection of bodies in memory.
 export function savedReferences(root){
   if(!root)return []
   try{
-    return files(root).slice(0,limit).flatMap(({name,path,size})=>{
-      if(size>1_200_000)return []
-      try{
-        const {entry,text,checksum}=JSON.parse(readFileSync(path,'utf8'))
-        if(!validListing(entry)||filename(entry)!==name||typeof text!=='string'||Buffer.byteLength(text)>196608)return []
-        if(hash(JSON.stringify([entry,text]))!==checksum)return []
-        return [{entry,text}]
-      }catch{return []}
-    })
+    if(!lstatSync(root).isDirectory())return []
+    const entries=[]
+    for(const name of readdirSync(root)){
+      if(!/^[a-f0-9]{64}\.json$/.test(name))continue
+      const record=readRecord(root,name)
+      if(record)entries.push(record.entry)
+    }
+    return entries
   }catch{return []}
+}
+
+// A concurrent update can replace a revision between ranking and loading.
+export function savedText(root,e){
+  try{if(!root||!lstatSync(root).isDirectory())return}catch{return}
+  const record=readRecord(root,filename(e))
+  if(record&&record.entry.sha256===e.sha256&&record.entry.sha===e.sha)return record.text
 }
 
 export function remember(root,e,text){
@@ -44,5 +52,4 @@ export function remember(root,e,text){
   writeFileSync(tmp,JSON.stringify({entry,text,checksum:hash(JSON.stringify([entry,text]))}),{mode:0o600,flag:'wx'})
   try{renameSync(tmp,join(root,filename(entry)))}
   catch(error){unlinkSync(tmp);throw error}
-  for(const old of files(root).slice(limit))unlinkSync(old.path)
 }

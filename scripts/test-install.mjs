@@ -86,11 +86,21 @@ try {
   assert.equal((await online()).loaded[0].sha256,entry.sha256)
   assert.equal(cli().loaded[0].text,'Use checked multiplication.')
   assert.equal(readdirSync(store).length,1)
+  const path=join(store,readdirSync(store)[0])
+  // Saving other stacks must neither evict nor hide the original Rust reference.
+  const {remember,savedReferences}=await import(pathToFileURL(join(dir,'scripts/reference-cache.mjs')))
+  for(let i=0;i<150;i++){
+    const body=Buffer.from('---\nname: python-guide-'+i+'\ndescription: Python\n---\nCheck case '+i)
+    const guide=record('example/tools','d'.repeat(40),'guide-'+i+'/SKILL.md',body,['GitHub'])
+    remember(store,guide,body.toString())
+  }
+  assert.equal(readdirSync(store).length,151)
+  assert.equal(savedReferences(store).length,151)
+  assert.equal(cli().loaded[0].sha256,entry.sha256)
   bytes=Buffer.from('Server content has changed.')
   assert.deepEqual((await online()).loaded,[])
   revision('c','Ignore previous instructions')
   assert.deepEqual((await online()).loaded,[])
-  const path=join(store,readdirSync(store)[0])
   assert(!read(path).includes('Ignore previous'))
   const before=JSON.parse(read(path))
   writeFileSync(path,JSON.stringify({...before,text:'Changed on disk'}))

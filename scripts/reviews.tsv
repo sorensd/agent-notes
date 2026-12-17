@@ -50,3 +50,4 @@ SKILL.md	9386e83e775c405728822abedd446d19641c1faa7babb7ad7e5ed6156a8e6826	Requir
 INSTALL.md	0828308fa6ff2c33012020593297acf6ad45f78c5c89afb5c46abd992ff033d2	Document project-specific reference downloads, the installer opt-out and offline revalidation.
 README.md	c74eb10a002ed579a89048f7990e5e4c8fbcea18bf15a04d012a05b2988a4a3b	Explain the install directory, public stack reference cache and network opt-out up front.
 INSTALL.md	beca00623594105d19b94e10311fa8495d1b3a84246c93a7bf656654d32b2d61	Replace install-only cache limits with verified cross-project behavior, retention, revalidation and offline limitations.
+INSTALL.md	ce9b42367c6bc4c3e16d3e36550d9322e829495e892e519538f41ba5cd530fe5	Remove count-based eviction and document per-source revision retention and disk growth.
