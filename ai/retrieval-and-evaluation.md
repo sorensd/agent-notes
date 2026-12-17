@@ -27,20 +27,7 @@ answer. Start with [data intelligence](data-intelligence.md) for metrics and
    credentials and effect limits outside the model. Recheck authorization on execution.
    See [OWASP prompt injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html).
 
-## A perfect document hit rate still gives the wrong deadline
-
-**Constructed fixture.** Policy P has two revisions. P1 allows 30 days for
-orders placed before June 1. P2 allows 14 days for orders placed from June 1.
-Ask on June 5 about one order placed May 31 and another placed June 2. A
-retriever that always returns P2 scores 2/2 on document ID and 1/2 on the
-applicable revision.
-
-Record the policy's governing date field and boundary in the fixture. Retrieve
-by order date in the policy's time zone. Require the answer and supporting
-revision to agree for each order. Add June 1 itself and an order with no
-placement date. Ask for the missing date. Reject any fallback that uses
-the question date.
-
+<a id="a-perfect-document-hit-rate-still-gives-the-wrong-deadline"></a>
 ## Worked evaluation · support answers
 
 Create versioned fixtures for a current policy, an expired exception, two organisations

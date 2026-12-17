@@ -2,11 +2,13 @@
 
 One or two sentences. What will the next person do differently after reading it?
 
-## Provenance
+<a id="provenance"></a>
+## Evidence from real work
 
-- [ ] A scar: this happened, cost more than an hour, and the cause was not where I first looked
-- [ ] A survey or snapshot of a fast-moving ecosystem (marked "re-verify" at the top of the note)
-- [ ] Vendor facts checked against the vendor's own current page or repository, with the date
+For a new or expanded lesson, describe the actual task, what you observed,
+the decision it changed and the check that confirmed the result. Distinguish
+production impact from a finding reproduced during review. Keep private details
+out of the PR. For maintenance only, describe what you verified.
 
 ## Checklist
 
@@ -15,7 +17,7 @@ One or two sentences. What will the next person do differently after reading it?
 - [ ] Linked from `README.md` (routing table and full index) and from any note it extends
 - [ ] One subject per PR; README rows appended at the end of their table
 - [ ] Committed as the human author, no agent co-author trailers
-- [ ] Classified as incident, owner rule, dated survey or proposed pattern
+- [ ] Every new lesson comes from verified work. No standalone guidelines or hypothetical incidents.
 - [ ] Preserved failed attempts, scope, competing causes, collateral risks and regression test
 - [ ] Verified changed claims against a dated primary source or reproducible fixture
 - [ ] Checked README and SKILL routing from the symptom and retained old anchors

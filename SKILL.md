@@ -21,7 +21,10 @@ A reference library, not a task. **Do not read all of it.** Match the work to th
 below, load only the rows that match, and read those files before writing code — not after
 something breaks.
 
-Distinguish field evidence, review risks, local owner decisions and proposed patterns.
+Grow the handbook only from real work. Require a concrete observation, the
+decision it changed and evidence of the outcome. Keep hypothetical examples,
+general advice and external skill excerpts out of new lessons. A test can
+illustrate a verified finding. It cannot establish that the finding happened.
 Check versions and current vendor documentation. Match the symptom first, including
 [1005, browser-only 403, revoked grants and 101-line orders](README.md#field-notes).
 
@@ -68,7 +71,7 @@ change the handbook without authorization. Skip ordinary uneventful work.
 Search the matching original notes by use case and symptom. Identify the previous
 failure, why the first check missed it, the decision that fixed it and the regression
 check to retain. Carry that into the existing plan or test. Reuse the proven solution
-when its constraints match. Explain any changed constraint with evidence. Preserve the original evidence and correct disproven advice. New patterns are proposals until verified in real work.
+when its constraints match. Explain any changed constraint with evidence. Preserve the original evidence and correct disproven advice. Keep proposals in the project until real work supplies evidence.
 
 See [decisions to reuse](README.md#decisions-to-reuse) for concrete examples.
 
@@ -106,7 +109,7 @@ Use the matching sections first. Preserve owner and project requirements.
 | [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Resuming interrupted work safely when a job or session hits a limit. |
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting text the user will paste into WhatsApp, Slack or another chat. |
 | [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations, any number reported to a user. |
-| [ai/agentic-operations.md](ai/agentic-operations.md) | Choosing whether to act on an alert, checking stale approvals or preventing duplicate reminders. |
+| [ai/agentic-operations.md](ai/agentic-operations.md) | Why a team with one production order deferred vendor predictions. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 
 ## Additional routes

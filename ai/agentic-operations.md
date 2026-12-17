@@ -31,26 +31,7 @@ region also needs capacity, cost and lead-time assumptions. Label it a simulatio
 For calculations and forecast evaluation see [data intelligence](data-intelligence.md).
 
 <a id="the-agency-spectrum--earn-each-step"></a><a id="how-to-start-the-industry-agnostic-playbook"></a>
-## Test the gap between showing and acting
-
-**Constructed regression case.** A briefing flags 12 unassigned units on revision 7
-with four days to ship. Before anyone clicks, a colleague assigns eight on revision 8.
-An assistant acting on the displayed quantity could allocate 20 units against 12.
-
-1. **Observe and explain.** Show the 12 units, deadline and source revision. A missing
-   vendor price is a separate finding. It must never imply a free supplier.
-2. **Recommend.** Show the candidate vendor, evidence and uncertainty. Compare past
-   recommendations with the existing decision rule on held-out outcomes before relying
-   on a ranking. A high acceptance rate alone cannot establish that a supplier delivered.
-3. **Assist.** Bind approval to the exact proposed change. Recheck permission and
-   condition the write on revision 7 inside the transaction. On conflict, write nothing,
-   show the four remaining units and request a fresh decision. A stale approval cannot
-   authorize a changed order, external message or spend.
-4. **Automate a bounded action.** Start with a reversible internal reminder if policy
-   permits. Scope its unique key to account, order, rule and alert episode. Deliver the
-   same event twice and assert one reminder. Resolve the alert on assignment. A later
-   unassignment should open a new episode. Keep an audit history and a disable switch.
-
+<a id="test-the-gap-between-showing-and-acting"></a>
 <a id="where-the-multiplier-actually-comes-from"></a>
 ## Measure the outcome
 

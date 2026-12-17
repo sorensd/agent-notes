@@ -25,8 +25,8 @@ Revisit if size limits change. Verify with an interrupted job and a revoked user
 
 1. Search by symptom and affected boundary. Extend the precise existing note when
    recording verified evidence. Preserve its original assumptions and safety controls.
-2. Distinguish a field observation, owner rule, proposed pattern and vendor snapshot.
-   Label examples. Record a primary reference and date for changing vendor behaviour.
+2. Apply the [real-work requirement](../CONTRIBUTING.md#when-to-add-a-note).
+   Keep proposals, local policy and standalone vendor summaries in project records.
 3. Add the route to [README](../README.md) and [SKILL](../SKILL.md). Keep old paths
    working. Check local links, headings and the smallest realistic task that finds it.
 4. When a recommendation changes, explain what evidence changed and which readers
