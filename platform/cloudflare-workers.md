@@ -484,6 +484,26 @@ Drizzle binds a value for every column of the table on a multi-row insert, inclu
 A 17-column table fits five rows per statement, not the seven you get by counting the columns
 you passed. Chunk by `floor(100 / total columns)` and put the chunks in one `db.batch`.
 
+### Full pages fail with HTTP 500 while small searches work
+
+OMS Customers showed “The server could not complete this request. Please retry.”
+The tag lookup expanded 200 customer IDs into 200 placeholders and bound the entity
+type separately. D1 permits 100 parameters per statement. Even a 100-row page
+exceeded the limit. The membership query already used chunks, so check every
+secondary lookup as well as the main page query.
+
+For scalar IDs, use `WHERE entity_type = ? AND entity_id IN (SELECT value FROM json_each(?))`
+and bind the type and `JSON.stringify(ids)`. Keep the JSON bound as data. With Drizzle,
+wrap the SELECT in parentheses inside the SQL fragment passed to `inArray`. This keeps
+sorting, pagination and atomic updates in one statement. Preserve the distinction
+between an empty selection and an omitted filter. Count all lists, repeated values
+and fixed parameters together. For very large payloads also check the D1 value size.
+
+Test the maximum page with tags on distant rows, an untagged row and an unrelated
+entity with the same ID. Check the generated bind count too, since local SQLite
+can accept more variables than hosted D1. The fixed OMS page loaded 200 of 713 rows
+in production without changing any customer records.
+
 ## A transaction cannot be made conditional on "one row changed"
 
 `db.batch` is a transaction, but it does not roll back because an `UPDATE ... WHERE available`
