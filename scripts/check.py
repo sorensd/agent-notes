@@ -89,6 +89,8 @@ def check(old, new):
         body = docs.get(index, ("",))[0]
         if re.search(r"<details\b", body, re.I):
             errors.append("folded routing: " + index)
+        if re.search(r"^\| .*?\| +(?:\*\*)?Always[.: ]", body, re.M | re.I):
+            errors.append("unconditional note route: " + index)
         rows = set(re.findall(r"^\| \[[^\]]+\]\(([^)]+)\) \| [^|\n]*\S +\|$", body, re.M))
         for path in docs:
             if path.startswith(".") or path in (*INDEXES, "INSTALL.md", "CONTRIBUTING.md"):
@@ -115,6 +117,7 @@ def test():
     expect({path: old[path].replace("Evidence", "Padding of equal size")}, "review removed")
     expect({path: "# Other\n"}, "lost anchor")
     expect({INDEXES[0]: "<details>\n" + row + "</details>"}, "folded")
+    expect({INDEXES[1]: row.replace("Observe", "**Always.** Observe")}, "unconditional note route")
     expect({INDEXES[1]: ""}, "missing route")
     expect({path: old[path] + "[bad](#gone)"}, "broken link")
     expect({path: old[path] + "[bad](other.md)"}, "broken link")
@@ -125,7 +128,7 @@ def test():
     assert not check(old, changed)
     assert check(old, {**changed, path: "# Incident\nTampered\n"})
     assert check(changed, {**changed, LOG: ""})
-    print("11 preservation cases passed")
+    print("12 preservation cases passed")
 
 
 if __name__ == "__main__":

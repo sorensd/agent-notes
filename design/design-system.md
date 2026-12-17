@@ -1,46 +1,34 @@
 # Design system rules
 
-Portable design-system guidance, with one project's tokens kept as a worked example.
-The principles travel; the specific colours and numbers are illustrative.
+When a redesign loses familiar behavior, test the interaction contract separately
+from the visual system. Use the product's own tokens and accessible components.
+The order-management case below illustrates this process. Its palette, layout,
+dependencies and timings belong to that product alone.
 
-
-**Binding for all UI work in this repository.**
-
-The OMS will eventually contain an admin console, a vendor portal, a customer portal and a
-tools hub. They must read as **one product**, not four tools that happen to share a
-database. This document is how that stays true.
-
-The mechanism is simple and non-negotiable:
-
-> **One token layer → one component library → every surface.**
-> Tokens live in `src/client/theme.css` in the source project. Components come from
-> shadcn/ui. **No screen defines its own colours, radii or spacing.**
-
----
+**Reproduction.** Open the old and new forms with the same data. Record when a
+save starts, what a keyboard user can activate and where errors appear. Repeat
+with a slow request and an invalid code. Compare those observations before
+comparing screenshots. A visual diff cannot detect a lost autosave.
 
 ## 1. Two things, kept separate
 
-**The interaction design is inherited. The visual design is ours.**
+A team wanted four surfaces (staff, suppliers, customers and tools) to share one
+visual system. Their first attempt ignored the original interactions and produced
+a generic dashboard. Their second copied the old dark card, black background,
+26px radius and fills. Both missed the purpose of the reference.
 
-This distinction is the whole point and it was got wrong twice before landing:
+The useful specification was a 450 ms autosave debounce, six-cell code entry
+with automatic submission, a 30-second resend timer, clickable rows, field-level
+errors and loading states naming the pending action. A regression test can type
+twice within 450 ms and verify a single save with the latest value after typing
+stops. For code entry, verify one submission on completion, including paste.
+Check server-side resend enforcement separately.
 
-- First the UI ignored the legacy entirely and produced a generic dashboard.
-- Then it copied the legacy's *visual* design outright — the dark card on black, the 26px
-  radius, the exact fills — which is not what "use it as reference" meant either.
+<a id="2-where-the-brand-colours-come-from"></a>
 
-What carries over is the **UX**: the flows, thresholds, affordances and failure handling in
-the source project’s `LEGACY_SYSTEM.md` §19 and §9. Those were earned over months of real
-use and are not to be second-guessed — the 450 ms autosave debounce, the six-cell code that
-submits itself, the 30-second resend, whole rows as click targets, errors on the field
-shell, loading states that name the action.
+### Worked example of a brand palette
 
-What does **not** carry over is the styling. The OMS has its own visual language, built to
-be better, using the brand's own colour and type as raw material rather than copying how
-the legacy arranged them.
-
-## 2. Where the brand colours come from
-
-These values were recovered from the live the product stack, not invented:
+The original stylesheet supplied the following values.
 
 | Token | Legacy source | Value |
 |---|---|---|
@@ -50,20 +38,18 @@ These values were recovered from the live the product stack, not invented:
 | Dark card | panel background | `#0D162B` |
 | Typeface | `font-family` | **Inter** |
 
-Everything else in the legacy CSS was default Tailwind slate (`#0f172a`, `#64748b`,
-`#94a3b8`…). That default palette is a large part of why generated interfaces all look
-alike, and we do not carry it forward. The OMS neutral ramp is custom, tinted toward the
-brand's hue family (~265) at very low chroma.
+The redesign replaced default slate neutrals with a low-chroma ramp near hue 265.
 
-### How the OMS uses them differently
+<a id="how-the-oms-uses-them-differently"></a>
+### Same palette, different composition
 
-| Legacy | OMS |
+| Original | Redesign |
 |---|---|
 | A centred card floating on black | An editorial split: a deep indigo field against a quiet form column |
-| Heavy borders and fills on every control | Rules and baselines; the content is the object, the line is a guide |
+| Heavy borders and fills on every control | Rules and baselines to separate controls |
 | Boxed input cells for the code | Six numerals on rules, with a caret and a lift on fill |
 | Two competing tab boxes | One segmented control with a sliding indicator |
-| Decorative nothing | A jersey-numeral motif at ~4.5% opacity — texture drawn from the product |
+| No background detail | Subtle brand texture in the background |
 
 Same palette, same typeface, same interaction. Different composition.
 
@@ -73,7 +59,7 @@ Same palette, same typeface, same interaction. Different composition.
 
 ### Roles, not shades
 
-Never reach for a colour because it looks nice. Reach for the **role**:
+Example semantic tokens for the four surfaces follow. Test each role in context.
 
 | Token | Use for |
 |---|---|
@@ -110,7 +96,7 @@ from green.
 
 ## 3. Typography
 
-**Inter**, with system fallbacks. One family across the whole system.
+The example used Inter with system fallbacks and a separate monospace role.
 
 | Role | Size | Weight |
 |---|---|---|
@@ -124,22 +110,14 @@ from green.
 columns. This matters constantly in an OMS — `Sewing 12/14` sits in a table next to a
 hundred other numbers.
 
-**No oversized headings.** This is operational software. If a heading is larger than
-`text-lg`, something has gone wrong.
-
----
+The team capped headings at `text-lg` to leave room for operational data.
 
 ## 4. Space, density and shape
 
-**Density is operational, not marketing.** Reference points: Linear, Stripe dashboard,
-GitHub settings. A person uses this for hours to move real orders through real factories.
-
-- Default control height **32px** (`h-8`).
-- Card padding `px-4 py-3`. Table cells `px-4 py-2.5`.
-- Spacing steps: `2 · 3 · 4 · 6 · 8`. Nothing else.
-
-**One radius.** `--radius: 0.375rem`, with `sm` and `lg` derived from it. Five different
-border radii in one interface is a reliable tell of generated design.
+The desktop layout used 32px controls, `px-4 py-3` for cards, `px-4 py-2.5`
+for cells, spacing steps 2, 3, 4, 6 and 8 and a 0.375rem base radius with
+derived variants. Test density with real text, zoom, keyboard and touch input
+before adopting these values.
 
 ### Elevation
 
@@ -151,26 +129,20 @@ dropdowns, dialogs, popovers — and keep it subtle.
 
 ## 5. Components
 
-**Use shadcn/ui. Do not build primitives.**
-
-`theme.css` deliberately uses shadcn's exact token names (`--background`, `--primary`,
-`--muted-foreground`, `--ring`, …). This is the whole trick: **any shadcn component
-dropped into this repository inherits the the product look with no restyling.** Adding a
-dialog, a combobox or a data table costs one CLI command, and it will match.
+Map a component library's tokens to the shared theme, then verify dialogs,
+menus and tables on each surface. An example React stack follows.
 
 | Need | Use |
 |---|---|
 | Tables, sorting, filtering | **TanStack Table** + shadcn table |
 | Icons | **Lucide**, one family, `size-4` default |
 | Forms & validation | shadcn form + **Zod** (the same schemas the API validates with) |
-| Dialogs, menus, tooltips | shadcn (Radix underneath — accessibility included) |
+| Dialogs, menus, tooltips | shadcn with Radix primitives, tested for focus and keyboard behavior |
 | Charts, if ever needed | one charting library, chosen once |
 
-Do **not** hand-build a modal system, toast system, dropdown, tooltip, form framework or
-grid. `docs/instructions.md` §14 forbids it, and it is the fastest route to four
-surfaces that look like four products.
-
----
+A shared component prevented each team from implementing its own modal,
+toast or input behavior. Check focus restoration after closing a dialog and
+the visibility of validation errors when switching themes.
 
 ## 6. Dark mode
 
@@ -184,7 +156,7 @@ dark value. **If you write a colour that only works in one theme, it is a bug.**
 
 ## 7. What this system does not look like
 
-From `docs/instructions.md` §5 and §37, and enforced in review:
+The example product excluded the following treatments in design review.
 
 - ❌ Gradient hero sections, or gradients used because they look "modern"
 - ❌ Glassmorphism, blur, floating blobs, decorative SVG waves
@@ -230,18 +202,16 @@ Test the assembled screens. These are project targets. Apply
 ## 10. Adding a screen: the checklist
 
 - [ ] Every colour comes from a token. No hex values in the component.
-- [ ] Components come from `src/client/components/ui/`, or were added via the shadcn CLI.
-- [ ] Icons are Lucide, `size-4` unless there is a reason.
+- [ ] Components reuse the shared library or document an unmet need.
+- [ ] Icons follow the existing family, weight and size.
 - [ ] Spacing uses the scale. Density matches the rest of the system.
 - [ ] Works in light **and** dark.
 - [ ] Keyboard navigable; focus visible.
 - [ ] Real data or an honest empty state.
-- [ ] Nothing from §7.
+- [ ] Styling follows the product’s own design constraints.
 
 ## Full width — no side margins
-Operational apps fill the available width. Do NOT wrap page content in a centered max-width container
-(`max-w-* mx-auto`) — it leaves empty left/right margins that read as a marketing site and is a common
-generated-design tell. The page's own padding is the only gutter; the sidebar is the left edge, the
-viewport the right. If one surface (a new portal) adds a `max-w-[Npx]` wrapper while the rest of the
-app is full-bleed, the two stop reading as one product. Component-internal max-widths (a chat bubble at
-`max-w-[85%]`, a search box) are fine — this is about the page container.
+A centered page wrapper on just one portal introduced large side margins while
+the rest of the application used the available width. Compare page gutters at
+the same viewport, especially with the sidebar collapsed. Wide tables benefit
+from the space. Limit the measure of prose, forms or chat bubbles independently.

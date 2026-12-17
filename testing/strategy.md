@@ -22,6 +22,25 @@ them. Reproduce that exact prior state. Apply the upgrade twice and verify inten
 new grants, deliberately restricted roles and absence of duplicates. Revoke the last grant, rerun initialization and assert it stays denied. Keep the clean
 install test alongside it. The two tests answer different questions.
 
+## A duplicate vanishes in the test helper
+
+**Constructed fixture.** Import lines A and B, each with quantity 1. Inject a
+retry that appends B again. A helper indexed by line ID silently overwrites the
+first B. Compare repeated identities before converting results to a lookup.
+
+```python
+from collections import Counter
+
+expected = [("A", 1), ("B", 1)]
+actual = expected + [("B", 1)]
+assert dict(actual) == dict(expected)  # the misleading green check
+assert Counter(actual) != Counter(expected)
+```
+
+In the production test require equal counters of persisted line IDs and quantities.
+Include two distinct lines for the same product so a fix that deduplicates by
+product ID also fails. Check ordering separately when it is part of the contract.
+
 ## Make a regression test credible
 
 Reproduce the symptom with the same actor, data shape, environment and sequence.

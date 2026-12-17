@@ -54,3 +54,15 @@ INSTALL.md	ce9b42367c6bc4c3e16d3e36550d9322e829495e892e519538f41ba5cd530fe5	Remo
 INSTALL.md	a8dd777af9fd7c3fe9437d206fb1f3b00da56bd9d10ddcda29f5ada3f89e855e	Describe six-hour local reuse with immediate refresh, revalidation and measured live lookup timings.
 README.md	27af1a5830d12ce68684e346adf758d9908c01251172067861a9433bfbdc8004	Keep the offline benchmark and add measured online cold and repeat behavior.
 SKILL.md	a8b531f06caa2f7e5168a789ff08cb6f2dc34acab4e46e9e3cf077b4985ac3e2	Move optional topic guidance from client-specific argument-hint into portable Markdown and link the contribution guide directly. All incident routes remain intact.
+CONTRIBUTING.md	4eaa0fab4760028a8f6fe45466cf0cb4100630b9f5e514c75c9a2d3eefbf0101	Replace obsolete universal loading claim with guidance for task-specific routing.
+README.md	1127f95a2088fd6a16e7fee0e0f6a2f7f66931a56647f2e97c5d1dbead5b7c13	Route by failure and decision in both indexes and the project setup example, preserving the incident links.
+SKILL.md	946936b69264f048874b232d5d10e9dd461f355d3d6dc8bd11e11babd352d92e	Scope reading and check selection to the task and the current project's actual gates.
+ai/agentic-operations.md	fbca39add43b8c4bd95fa0f1cd0a33d5ad51167d30dd819955ea072af452e1c7	Replace unsupported team productivity claims with the single-order evidence, stale approval and duplicate reminder checks.
+design/design-system.md	ed152ef3449dc17e4551e86a6505408c9aee39735fe009715779cfb6d0ee4e53	Keep interaction timings, palette and contrast as a worked redesign with portable behavioral checks.
+design/framework-selection.md	5a3f6e66c5f0484334a5abd25cebbd5cd6d941f35373e7a5f7a42ed735d84338	Scope the existing API and React decision to the source application and require runtime fit evidence.
+engineering/coding-agent-instructions.md	c95ab66574befa118933e776f669ea02d74e49c157173c27ca0ec7bbdc01eac7	Consolidate overlapping dependency and UI prescriptions, preserve aliases and nested pagination review risk, test 101 IDs on retry.
+platform/customer-safe-deployments.md	00c1d57023e83708488935d767a943991089fef5c60b133485ee8a9e4bf873a3	Replace private release identifiers with open-tab reproduction steps and retain graph, pagination and migration limitations.
+process/delivery-rules.md	1b340e354358f45f59c8c30ea975e0e8a7a68d65315ff9f15ba5857febc6e00c	Scope the release checklist to the consumer and preserve missing-screen, measurement and authorization incidents.
+process/efficient-execution.md	29436047093079129ee49ad51a0ec82a5aa321b18db708b1ae9091b6ed74b1c7	Keep the original deadline and hook limitations as scoped policy examples alongside evidence reuse conditions.
+process/parallel-agent-slices.md	77e2956e5f671999f6ba22043904c1e18c55fdb4583312a4d4e0b3b344e8884b	Limit the deadline and batching policy to the team that adopted them, retaining the handoff example.
+process/usage-aware-continuation.md	93b70dbf614032719ba28f4427511ada324e5ad61dccc9b787418ae24c059984	Use observed limits and a safe resume checkpoint, keeping historical quota thresholds as local examples only.
