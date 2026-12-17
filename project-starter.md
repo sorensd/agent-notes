@@ -85,8 +85,11 @@ why each fits, deferred decisions, acceptance steps and first slice. Include exa
 official [skill sources](platform/README.md) for chosen technologies and whether they
 are available, reviewed or still proposed. Never include secrets.
 
-Resolve the intended path first. With a new project, create only the agreed directory
-needed to save the draft. In an existing repo, merge into the current plan and preserve
+Inspect the intended path, parent, hidden files, symlinks and enclosing Git root
+before writing. For planning alone deliver the draft separately. If an existing remote
+has no local checkout, keep the draft separate until setup is authorized, then
+[clone into an empty target](https://git-scm.com/docs/git-clone) before saving it there.
+For a new standalone project create only the agreed directory. In an existing repo, merge into the current plan and preserve
 unresolved work. For planning-only requests, deliver the plan and stop before setup.
 Show the plan before scaffolding. Honour any required review or explicit go-ahead.
 
@@ -116,7 +119,7 @@ Show the plan before scaffolding. Honour any required review or explicit go-ahea
 | UI | Type, spacing, colour roles, focus, fields, actions, status | Keyboard through a sample form at narrow and wide widths |
 | Domain | IDs, ownership, units, time zone, valid state transitions | One valid and one forbidden transition |
 | Data | Schema owner, migrations, seed and reset scope | Empty disposable database can be recreated |
-| Boundary | Input validation, error shape, authorization and adapters | Invalid and denied requests produce no effects |
+| Boundary | Input validation, error shape, authorization and adapters | Deny protected data, business writes and provider actions. Test allowed security counters and redacted audits separately |
 | Operations | Request correlation, redaction, local checks and recovery | Clean start, intentional failure and repeatable check |
 
 For a CLI substitute arguments, help, output streams and exit codes for the UI.

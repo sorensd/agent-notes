@@ -5,7 +5,7 @@ action. Include preview environments, build jobs, support tools and asynchronous
 
 | Boundary | Review question | Evidence to collect |
 |---|---|---|
-| Browser → service | Who chooses tenant, object and allowed fields? | Server rejects forbidden changes without side effects |
+| Browser → service | Who chooses tenant, object and allowed fields? | Deny protected reads, writes, jobs and provider actions. Verify any permitted security counters and redacted denial audits separately |
 | Upload → processor | What limits type, size, expansion and execution? | Isolated rejected fixture, private storage and expiring access |
 | Service → provider | Where can data leave and what credentials travel? | Restricted destination, scoped identity and timeout handling |
 | Dependency → build | What runs during installation and who controls updates? | Reviewed lockfile diff, provenance and isolated build privileges |

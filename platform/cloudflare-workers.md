@@ -15,49 +15,55 @@ answering a different question.
 
 ---
 
-## 1. Turnstile pre-clearance silently couples every subdomain
+<a id="1-turnstile-pre-clearance-silently-couples-every-subdomain"></a>
+## 1. Turnstile pre-clearance and cross-subdomain 403s
 
 **Symptom.** Two apps on different subdomains of one zone. Open both login pages at once
 and one starts returning **403 on everything**, symmetrically and persistently. An
 unrelated third app on the same zone is affected too. `curl` shows everything healthy.
 
-**Cause.** The Turnstile widget had *"Skip future security rule challenges for verified
-visitors"* (**pre-clearance**) enabled. That makes Turnstile issue a **`cf_clearance`
-cookie**, and `cf_clearance` is scoped to the **zone** (`.example.com`), not the hostname.
-Solving a challenge on one host writes a new clearance and invalidates the previous one, so
-the other tab's next request presents a stale clearance and **Cloudflare's edge returns 403
-before the Worker runs**.
+**What we saw.** Both pages enabled “Skip future security rule challenges for verified
+visitors” and the browser sent a zone-scoped `cf_clearance` cookie. Our successful
+`curl` probes carried no clearance. Disabling pre-clearance resolved the symptom.
+A stale cookie was suspected. The observations cannot prove that every solve invalidates
+another host's clearance. [Cloudflare documents replacement on a higher-level challenge](https://developers.cloudflare.com/cloudflare-challenges/concepts/clearance/).
 
-**Fix.** Turn pre-clearance **off** unless you specifically want Turnstile to satisfy your
-WAF rules. If you verify tokens yourself via `siteverify`, you gain nothing from it.
+**Fix.** Enable pre-clearance only where it serves an explicit WAF policy. Keep
+server-side Siteverify checks either way. Test two hosts concurrently with clean and
+existing cookie jars, with and without the setting in an isolated test zone.
 
-**Why it was hard.** `curl` carries no `cf_clearance` and never triggers a managed
-challenge, so every server-side probe returned 200. The evidence that settled it was the
-**browser's request headers**, not the response body.
-
-> **Rule of thumb:** a 403 that `curl` cannot reproduce is an edge decision, not your code.
-> Ask for request headers and look for `cf_clearance`. A Cloudflare block is HTML with a
-> Ray ID and a `cf-mitigated` header; your app's 403 is your own JSON.
+**Triage.** A browser-only 403 can also come from application authorization, Origin,
+CSRF or session handling. `curl` can be challenged too. Correlate a sanitized request
+ID, host, timestamp and Ray ID with security events, Worker invocations and the
+application's decision. [`cf-mitigated: challenge`](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/)
+identifies a Challenge Page. Its absence does not exclude other edge blocks.
+HTML, JSON and a Ray ID alone cannot identify the rejecting layer. Never copy
+cookies, tokens or unredacted headers into a report.
 
 ## 2. Turnstile tokens are single-use and short-lived
 
 **Symptom.** Sign-in works sometimes. Leave the page open a few minutes, or press resend,
 and it 403s.
 
-**Cause.** Tokens are redeemable once and expire in roughly five minutes. Fetching one on
-mount and reusing it fails on the second attempt; a page left open sends an expired one.
+**Cause.** [Siteverify tokens](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+are single-use and valid for 300 seconds. Reusing a token from mount or after
+backgrounding a tab can fail.
 
-**Fix.** Treat a token as spent after every send, whether it succeeded or not, and reset the
-widget. Set `refresh-expired: 'auto'`, and on `expired-callback` call `turnstile.reset()` —
-clearing the token alone can leave the widget never issuing another. Add a timer that
-replaces the token well inside its lifetime, and re-check on `visibilitychange`, because
-backgrounded tabs do not reliably run timers.
+**Fix.** Validate server-side and fail closed. Prevent parallel submission, discard
+the token after each attempt and request a fresh one for a new submission. For
+transport retries of the same validation use the documented idempotency key.
+Choose automatic refresh or explicit reset on expiry per the
+[widget configuration](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/).
+Clearing local state alone left our widget idle. A proactive timer helped, but
+recheck on visibility change and submit because background timers can be delayed.
 
 ## 3. One Turnstile widget per property, and check the hostname back
 
-Site keys are domain-scoped, and `siteverify` returns the `hostname` the challenge was
-solved on. **Check it.** Two apps sharing one widget can otherwise accept each other's
-tokens. One widget per hostname, with only that hostname in its allow-list.
+[Adding a hostname also permits its subdomains](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/).
+Separate widgets simplify isolation, but cannot enforce an exact-host policy by
+themselves. Select the secret from trusted configuration, require Siteverify success,
+compare the returned hostname to the expected allowlisted host and verify the action
+when configured. Test a sibling and a nested subdomain. Reject unexpected hosts.
 
 ## 4. Serving two SPAs from one Worker
 
@@ -68,16 +74,18 @@ serves the wrong app on one host — while deep links serve the right one.
 
 - `not_found_handling: "single-page-application"` is **host-blind**. It cannot pick a
   different document per hostname.
-- Even with it off, **the asset layer maps `/` to `/index.html` on its own, before the
-  Worker is invoked.** So any `index.html` in the output is served to every host.
+- In the default asset-first configuration, HTML handling mapped `/` to
+  `/index.html` before the Worker ran. Check [routing order](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
+  and HTML handling. Worker-first routing can also select the host explicitly.
 
 **Fix.** Set `not_found_handling: "none"`, name the documents something other than
 `index.html` (`app.html`, `vendor.html`), and let the Worker choose by hostname in its
 not-found handler. **Assert in a test that no `index.html` exists in the build output** —
 that is the load-bearing invariant, and it is the one the request-level tests cannot see.
 
-**Cost check:** this does *not* put the database back on the page-load path. Real asset
-files are still served without invoking the Worker; the fallback is one `ASSETS.fetch`.
+**Cost check.** Our asset-first fallback used one `ASSETS.fetch` and no database.
+Test direct document paths as well. Keep asset-first files public and authorize
+every protected resource separately.
 
 ## 5. Module-level state is shared by every host in an isolate
 
@@ -88,8 +96,10 @@ host in the key. One Worker serves several hostnames, and module state is per-is
 per-host. (The `caches.default` tier was fine because its key is a URL, which includes the
 origin — so the bug hid in the faster tier.)
 
-**Fix.** Namespace every in-memory key by origin, including prefix invalidation. More
-generally: **any module-level state in a multi-hostname Worker needs the host in its key.**
+**Fix.** Scope the cache key and invalidation by trusted origin, tenant, version and
+every input affecting visibility or content. Reauthorize each protected read.
+Keep user data and request objects out of global state. Alternate hosts and tenants
+in tests, including after invalidation. Bound memory and expect isolate eviction.
 
 ## 6. `c.notFound()` inside a not-found handler recurses forever
 
@@ -101,16 +111,18 @@ on every unmatched path. Return a response directly (`c.env.ASSETS.fetch(...)`,
 
 **Symptom.** A unique-constraint violation surfaces as a generic 500 instead of a 409.
 
-**Cause.** D1 wraps driver errors. The `UNIQUE constraint failed: …` text is not on
-`error.message`; it is further down the `cause` chain.
+**Cause.** This wrapper put `UNIQUE constraint failed` on a nested error.
+[Cloudflare's D1 error guide](https://developers.cloudflare.com/d1/observability/debug-d1/)
+distinguishes pre-Wrangler 3.1.1 causes from current messages.
 
-**Fix.** Walk the chain when classifying:
+**Fix.** Inspect both, bound traversal and map only known business conflicts to 409.
+Do not expose raw messages or parameter values in responses or logs.
 
 ```ts
 function describeError(err: unknown): string {
   const parts: string[] = [];
   let current: unknown = err;
-  while (current instanceof Error) {
+  while (current instanceof Error && parts.length < 8) {
     parts.push(current.message);
     current = (current as { cause?: unknown }).cause;
   }
@@ -124,13 +136,24 @@ function describeError(err: unknown): string {
 which is exactly when it matters, because rapid successive edits are what make people want
 an undo.
 
-**Fix.** Order and compare by `rowid` (insertion order), not by a text timestamp. Keep the
-timestamp for display.
+**Fix.** Use a server-managed revision for optimistic edits. For synchronization,
+write an append-only change log in the same transaction, with a stable increasing
+sequence, delete events, scoped cursors and a reset path after compaction. Keep the
+timestamp for display. [SQLite row IDs](https://www.sqlite.org/autoinc.html) on the
+mutable table miss updates and deletions. In a fixture, updating row 1, deleting row 2
+and inserting a new record reused ID 2. A cursor above 2 saw nothing. AUTOINCREMENT
+alone still misses edits and removals. Test same-second mutations and lost acknowledgements.
 
-## 9. Drizzle: `sql\`id in ${array}\`` does not expand
+<a id="9-drizzle-sqlid-in-array-does-not-expand"></a>
+## 9. Drizzle array interpolation depends on the generated SQL
 
-It does not become an `IN (?, ?, ?)` list. Use `inArray(table.column, values)`. Silent wrong
-results, not an error.
+The original query silently returned wrong results. Failure to expand the list
+was an unproven diagnosis. With Drizzle ORM 0.45.2 and SQLite, interpolating a plain
+two-value array in `` sql`id in ${array}` `` emitted `IN (?, ?)`. Prefer
+[`inArray(table.column, values)`](https://orm.drizzle.team/docs/operators#inarray)
+for typed lists. Inspect `.toSQL()` and execute fixtures for absent, empty,
+singleton and multi-value filters. An empty list should match nothing where the
+filter is required. Never concatenate user values into SQL.
 
 > Items 10–13 below are the individual scars. The portable rule set that prevents all of them
 > together, with tests, is in [fast-data-hydration.md](fast-data-hydration.md).
@@ -144,27 +167,33 @@ D1 into overload once a few tabs were open.
 
 ```sql
 SELECT COUNT(*)                                              AS total,
-       SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END)    AS active,
-       SUM(CASE WHEN created_at >= datetime('now','-7 days')
-                THEN 1 ELSE 0 END)                           AS last_7d
+       COUNT(CASE WHEN status = 'active' THEN 1 END)          AS active,
+       COUNT(CASE WHEN created_at >= datetime('now','-7 days')
+                  THEN 1 END)                                AS last_7d
   FROM things
 ```
 
-Same for per-row counts on a list: one grouped query over the page's ids, never one query
-per row.
+The example assumes comparable UTC timestamp strings and an already authorized
+dataset. Include tenant and visibility predicates in real queries. COUNT returns
+zero for empty input. Compare plans against selective indexed alternatives. For
+per-row counts, group over the page's scoped IDs.
 
 ## 11. Two-tier caching, and why both tiers are needed
 
 From the outreach engine, and the thing that actually stopped the overload:
 
-1. **In-memory map, per isolate.** Free, but every isolate recomputes.
-2. **`caches.default`, shared across the colo.** This is the tier that collapses a burst of
-   polls from several tabs into one computation per TTL.
+1. **In-memory map, per isolate.** Bounded, ephemeral and independently populated.
+2. **[Workers Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/).**
+   Reused public results in the same data center. Concurrent misses may recompute.
 
-Write with `waitUntil` so the response is never delayed by storing it. Invalidate on writes
-rather than relying on TTL alone — otherwise a create leaves the dashboard showing the old
-count, which reads as a failed save. If keys are parameterised (`overview:7`, `overview:30`),
-invalidate the whole prefix, not just the bare name.
+Neither tier guarantees one computation per TTL. Coalesce only safe, equivalent
+work if measured duplication matters. [`ctx.waitUntil`](https://developers.cloudflare.com/workers/runtime-apis/context/)
+can defer a best-effort cache fill. It is bounded and cannot guarantee completion.
+A create left our dashboard showing an old count. Invalidate all variants
+(`overview:7`, `overview:30`, etc.). Use prefix matching for a local map, exact keys
+for Cache API deletion, and versioned keys or appropriate purge for broader scope.
+Local delete cannot evict other locations. Test concurrent fills, a second location
+and read-after-write. Bypass stale caches for authoritative decisions.
 
 ## 12. Take the database off the page-load path
 
@@ -174,12 +203,13 @@ slowed.
 **Cause.** Serving the shell ran several database lookups — settings, schema self-heal —
 before returning any HTML.
 
-**Fix.** Serve the shell straight from static assets. Move self-heal off the critical path
-with `ctx.waitUntil`. Let the data panels surface their own errors.
+**Fix.** Serve the public shell straight from static assets. Move required migrations
+to deployment. Our `ctx.waitUntil` workaround is suitable only for optional maintenance
+that may fail or be interrupted. Let data panels surface their own errors.
 
 ```js
 if (method === 'GET' && isAppPath) {
-  ctx.waitUntil((async () => { /* self-heal, off the critical path */ })());
+  ctx.waitUntil((async () => { /* optional maintenance only */ })());
   return env.ASSETS.fetch(new Request(url.origin + '/app.html'));
 }
 ```
@@ -208,16 +238,16 @@ by itself put its execution near the visitor.
 - Forward APIs, writes, signed callbacks, auth/SSO/protocol paths, private files, unknown
   routes and independently released widgets/pins through the existing service binding.
   Pass the original Request, preserving host, query, cookies, Origin, platform metadata
-  and body. Return the original backend Response, particularly for WebSocket101/streams.
+  and body. Return the original backend Response, particularly for WebSocket 101/streams.
 - Preserve CSP, framing and referrer policies. Revalidate HTML; never public-cache personal
   responses. Missing JavaScript must remain a genuine404, not a successful SPA document.
 - Keep database placement, financial authority and provider processing unchanged. Moving
   the database or enabling replicas is a separate consistency/load decision, not an HTML
   optimization. Small frontend bundles and bounded intent preloading are still necessary.
 - Publish one frozen asset set through one owner. Verify every audience's HTML entry,
-  current/retained bytes, protected API refusal, API build and real missing404 before asset retirement.
-  Check each endpoint’s documented contract: identity discovery can legitimately return200
-  with `authenticated:false`; use a genuinely protected records endpoint for a401 probe.
+  current/retained bytes, protected API refusal, API build and real missing 404 before asset retirement.
+  Check each endpoint’s documented contract: identity discovery can legitimately return 200
+  with `authenticated:false`; use a genuinely protected records endpoint for a 401 probe.
   Compare an already-open authenticated session and a previously unused lazy control
   across rollout. Use only an explicitly authorized unpaid fixture for checkout continuity;
   never charge money to test it. Measure document and API/database timing separately.
@@ -249,52 +279,68 @@ deployment guards and verify the recovered metadata/readback before release hand
 ## 13. Give schema self-heal a cooldown
 
 A struggling D1 hammered with the same failing DDL on every request turns *slow* into
-*stalled*. Put a cooldown (60s) on the attempt and let a failure fall through to the handler,
-which returns a clean error.
+*stalled*. A 60-second cooldown limited retries in our workaround. An isolate-local
+cooldown does not coordinate writers. Apply required schema changes once through a
+reviewed migration, and fail dependent operations safely on an incompatible schema.
 
-## 14. `tsc --noEmit` on a solution file checks nothing
+<a id="14-tsc---noemit-on-a-solution-file-checks-nothing"></a>
+## 14. A references-only TypeScript project can pass without checking its children
 
 **Symptom.** Typecheck passes; the build fails.
 
-**Cause.** With project references, `tsc --noEmit` silently does no work.
+**Cause.** With TypeScript 5.9.3, `tsc --noEmit -p tsconfig.json` passed on a root
+with `files: []` and a broken referenced child. With root sources it caught a root
+error. [Project references](https://www.typescriptlang.org/docs/handbook/project-references.html)
+do not automatically make plain project checking traverse the build graph.
 
-**Fix.** Use `tsc -b --force`. Verify your typecheck actually fails by injecting a
-deliberate type error once — a green check that cannot go red is worse than none.
+**Fix.** Run `tsc -b` for a buildable graph, allowing for emitted artifacts, or check
+each project with its dependencies prepared. Use `--force` only when a rebuild is
+needed. Put deliberate errors in root and child fixtures and verify each fails.
 
 ## 15. The test pool is not the edge
 
-`@cloudflare/vitest-pool-workers` runs real `workerd` and real D1, which is excellent — but
-it does **not** reproduce the asset layer's `/` → `/index.html` mapping, Cloudflare's cache,
-managed challenges, or WAF rules.
+Our `@cloudflare/vitest-pool-workers` fixture missed asset routing, edge cache,
+managed challenges and WAF rules. [Cloudflare's Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
+uses local workerd and Miniflare with simulated bindings, including local D1.
+Check for remote bindings and explicitly disable or mock them in offline tests.
 
 A per-host document test passed in the pool while production served the wrong document.
 Where behaviour depends on a layer the pool does not model, **pin the invariant instead of
 the behaviour** (assert the file does not exist), and verify the real thing with a request
 against the deployed URL.
 
-Also: pin `compatibility_date` to one the pool's `workerd` supports — the pool often ships an
-older binary than the Vite plugin. And `defineWorkersConfig` was removed in v0.22; use the
-`cloudflareTest` plugin with `readD1Migrations` / `applyD1Migrations`.
+Match the deployed compatibility date and flags. If the test runtime is older,
+upgrade it or document the gap. Our older setup used `defineWorkersConfig`.
+Current documentation uses `cloudflareTest` from `@cloudflare/vitest-plugin`.
+Check the installed version's migration helpers (`readD1Migrations`,
+`applyD1Migrations`) before changing packages.
 
 ## 16. Zod defaults only exist after `parse`
 
 **Symptom.** A provider received `{}` and sent mail with `from: undefined`.
 
 **Cause.** A code path handed the *raw* stored config to the consumer instead of the parsed
-result. `.default()` materialises on parse, not on the schema.
+result. [Zod defaults](https://zod.dev/api#defaults) are applied during parsing
+when input is undefined. A default does not repair arbitrary invalid input.
 
-**Fix.** Always pass `schema.parse(config)` downstream, including on fallback paths.
+**Fix.** Pass successful parse output downstream, including on fallback paths.
+Test missing parent objects, invalid values and async transforms.
 
 ## 17. Better Auth specifics worth knowing
 
-- **OTP send returns 200 regardless** of whether the mail actually went, by design
-  (anti-enumeration). Record your own send result or a broken mailer looks healthy.
-- **Cookies are host-only by default** (no `Domain` attribute), so subdomains genuinely do
-  not share sessions. Good. Do not enable `crossSubDomainCookies` unless you want that.
-- **The admin plugin's own gate is separate from your RBAC.** It reads `user.role` on the
-  Better Auth user record. A user who is a super admin in your permission tables still has
-  `role: 'user'` there, so `impersonateUser` refuses. Bridge it deliberately, from one
-  source of truth, rather than maintaining two.
+- **OTP send returned 200 despite missing mail.** Generic responses can reduce
+  enumeration. [The OTP plugin](https://better-auth.com/docs/plugins/email-otp)
+  delegates sending to your callback. Test the installed route, rejection and
+  timeout paths. Distinguish request acceptance, provider acceptance and actual
+  delivery. Monitor sanitized failures without storing codes or revealing accounts.
+- Check [cookie settings](https://better-auth.com/docs/concepts/cookies) on the wire.
+  No Domain attribute means host-only. Sharing a cookie across siblings expands
+  trust. Tabs on the same host can share a session.
+- **The [admin plugin](https://better-auth.com/docs/plugins/admin) has its own gate.**
+  An application super admin with Better Auth role `user` could not impersonate.
+  Check configured permissions, target restrictions and current tenant scope at
+  redemption. Use [explicit delegation](../engineering/cross-host-impersonation.md)
+  and test revocation. Never grant broad admin rights to fix a handoff.
 - Generate the auth schema with the CLI and share the plugin list between the runtime config
   and the generator config, so generated tables cannot drift from the running app.
 - Removing a login method: **delete the plugin, don't hide the UI.** Hidden endpoints still
@@ -302,10 +348,13 @@ result. `.default()` materialises on parse, not on the schema.
 
 ## 18. Uploads stream through the Worker
 
-Every byte of an upload passes through the Worker on its way to R2, so an oversized file
-fails slowly and expensively. Cap by type — a generous limit for images and documents, a
-much lower one for video — and validate the type server-side against an allow-list. Keep
-separate allow-lists for separate purposes so widening one does not widen the other.
+Our proxy path received every byte before completion. Oversized files failed slowly.
+The project used tighter limits for video than for images and documents. Enforce
+purpose-specific type and byte limits while streaming and validate the actual
+file in private quarantine before release. A scoped, short-lived
+[presigned PUT](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
+can bypass the proxy. Treat its URL as a bearer credential. Validate and publish
+the verified bytes under a new protected key so a later PUT cannot replace them.
 
 Generate the object key server-side and never take it from the filename: that keeps unicode
 and traversal characters out of storage entirely. Store the original name in the database.
@@ -315,29 +364,31 @@ Streaming the body does not remove a per-object acknowledgement wait.
 
 ## 19. `wrangler` rewrites your config file
 
-`wrangler r2 bucket create` (and friends) can rewrite `wrangler.jsonc` — renaming bindings
-and **stripping every comment**. Commit before running resource-creating commands, and diff
-afterwards.
+In our CLI version, `wrangler r2 bucket create` rewrote `wrangler.jsonc`,
+renamed bindings and stripped comments. Preserve a clean baseline, review the
+installed command's options, and diff after authorized provisioning.
 
 ## 20. Public config vs secrets
 
 Site keys, environment names and public identifiers belong in `wrangler.jsonc` under `vars`.
-Anything that authenticates goes in `wrangler secret put` and is referenced by name only.
-Providers should **declare** the secrets they need and receive the values at call time —
-never read credentials from the database.
+Keep credentials out of `vars`, source, logs and client bundles. Use
+[Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+or an approved encrypted credential store with separate key management. Providers
+declare secret names and resolve them only at authorized execution time.
 
 ## 21. Custom domains are provisioned by deploy
 
-Adding `{ "pattern": "app.example.com", "custom_domain": true }` to `routes` creates the DNS
-record and certificate on the next `wrangler deploy`. Expect a minute or two before the
-hostname answers; a connection failure immediately after deploying is usually provisioning,
-not breakage.
+For an eligible zone, deploying `{ "pattern": "app.example.com", "custom_domain": true }`
+in `routes` can provision DNS and a certificate. Review existing records and
+[Custom Domain prerequisites](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+Verify account, active route, DNS, TLS and handler separately. Our one-to-two-minute
+wait is an observation, not an availability guarantee.
 
 ---
 
 ## A checklist for multi-hostname Workers
 
-One Worker serving several hostnames is where most of the above bit hardest:
+For the specific asset-first, isolated-host design above, verify the following.
 
 - [ ] Every module-level cache key includes the origin
 - [ ] Each hostname has its own Turnstile widget, with pre-clearance off
@@ -350,27 +401,26 @@ One Worker serving several hostnames is where most of the above bit hardest:
 - [ ] Client bundles are split per app if one audience should not receive the other's code
 
 
-## Better Auth's origin check is gated on the cookie, so a cookieless test lies
+<a id="better-auths-origin-check-is-gated-on-the-cookie-so-a-cookieless-test-lies"></a>
+## Better Auth 403 with an existing cookie
 
 **Symptom.** A cross-origin `POST /api/auth/*` (e.g. an SSO/impersonation handoff from
 `app.example.com` to `portal.example.com`) returns **403** — but only for users who are
 **already logged in** to the target host. Fresh browsers, and your integration tests, pass.
 
-**Cause.** Better Auth's `validateOrigin` checks the `Origin` against `trustedOrigins`
-(default: the request's own host) **only when the request carries a Cookie**:
-`if (!(forceValidate || useCookies)) return;` with `useCookies = headers.has("cookie")`. No
-cookie → no check → it passes. So the failure appears intermittent (depends on an existing
-session cookie) and a cookieless test is a false green.
+**Cause.** In Better Auth 1.7.2, one branch of `validateOrigin` returns early
+when neither `forceValidate` nor the presence of a Cookie header applies. The
+sibling origin was missing from the trusted set. Other first-login and Fetch
+Metadata checks can reject a cookieless request too. See [Better Auth security](https://better-auth.com/docs/reference/security).
 
-**Fix.** Set `trustedOrigins` to include the sibling first-party host(s) — a function
-`(request) => string[]` is evaluated per request, so you can trust the exact sibling
-(`app.` ↔ `portal.`) without a wildcard onto every subdomain. Keep the real authority (a
-single-use token) separate from CSRF.
+**Fix.** Add only the intended first-party origin to `trustedOrigins` if that
+trust is appropriate. Resolve dynamic pairs from trusted configuration. Keep
+the single-use grant, CSRF validation and current authorization separate.
 
-**Rule of thumb.** When reproducing an auth 403, send a **cookie** in the repro — an auth
-library's CSRF/origin guard is often cookie-gated, and the logged-in path is the one that
-breaks. Distinguish it from an *edge* 403 (Cloudflare block: HTML + Ray ID + `cf-mitigated`)
-vs your *app* 403 (your own JSON, reaches the Worker and `wrangler tail`).
+**Regression.** Compare signed-in and fresh browsers. Match method, host, path,
+Origin, Fetch Metadata, content type and redirect chain. Test untrusted siblings
+and expired grants. Correlate the failing request with security events and
+application logs before assigning responsibility. Preserve only redacted evidence.
 
 ## `wrangler deploy` uses the vite-plugin's generated config, not your `wrangler.jsonc`
 
@@ -378,10 +428,10 @@ vs your *app* 403 (your own JSON, reaches the Worker and `wrangler tail`).
 deploy`, and the change does not take — no error, the deploy just uses the old config. A new
 custom domain never gets provisioned and the host keeps not resolving.
 
-**Cause.** With `@cloudflare/vite-plugin`, `vite build` emits a *redirected* deploy config at
-`dist/<name>/wrangler.json`, and `wrangler deploy` uses **that**, not your source
-`wrangler.jsonc` (it even prints "Using redirected Wrangler configuration"). Edit the source,
-skip the rebuild, and you deploy the stale generated copy.
+**Cause.** Our Vite plugin emitted `dist/<name>/wrangler.json`. When
+[`.wrangler/deploy/config.json` redirects Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/),
+inspect its `configPath` and the “Using redirected Wrangler configuration” notice.
+In this setup editing the source without rebuilding deployed the stale copy.
 
 **Fix.** Always `vite build` **after** any `wrangler.jsonc` change and **before** `wrangler
 deploy`. The project's `deploy` script chains them (`vite build && wrangler deploy`) for
@@ -393,47 +443,45 @@ wrangler creates the DNS record + route. No dashboard step needed (the zone must
 same account). Adding the hostname to a Turnstile widget does **not** create DNS — that is a
 separate thing people conflate.
 
-## A brand-new custom domain has an edge warm-up window — don't blame the app
+<a id="a-brand-new-custom-domain-has-an-edge-warm-up-window--dont-blame-the-app"></a>
+## Transient browser 403 after a custom domain launch
 
 **Symptom.** You add a new custom domain to a Worker, it resolves and serves, but one flow —
 often a **cross-site POST navigation** to the new host — returns 403 in every browser for a
 while, then **starts working on its own** with no change.
 
-**Cause.** A freshly-provisioned Cloudflare custom domain takes minutes to fully settle: SSL
-issuance, routing, and security/config propagation across the edge. In that window the new
-host can get inconsistent edge decisions (managed challenge / bot rules / stale `cf_clearance`
-from pre-clearance) that an *established* sibling host does not. It clears once propagation
-completes.
+**Evidence.** A direct `curl --resolve` probe reached the handler and got a
+normal redirect or JSON. The browser later recovered without a code change.
+DNS, certificate or security-rule propagation, clearance and application session
+differences were candidates. The probe did not establish the cause. A successful
+TLS connection with an HTTP 403 already distinguishes that request from a TLS error.
 
-**How to know it's this, not your code.** `curl` (even mimicking the browser's exact headers)
-returns the normal 2xx/3xx and reaches the Worker — only real browsers 403, only on the new
-host. That is the tell: a 403 curl can't reproduce is an edge decision. Prove the app with a
-direct probe (`--resolve newhost:443:<zone-ip>`); if the Worker's own handler runs (its own
-redirect/JSON, no `cf-mitigated` header), the app is fine — wait, then retry.
-
-**So:** after adding a custom domain, give it a few minutes before debugging a flaky
-cross-host/edge 403 on it. And keep Turnstile **pre-clearance off** so its zone-scoped
-`cf_clearance` never adds to the noise.
+**Next time.** Compare the failing browser request with the established sibling.
+Check route activation, certificate status, edge decision and application trace.
+Use controlled retries after a known propagation change. Avoid waiting blindly or
+weakening WAF and CSRF protections.
 
 ## Wrangler / deploy scars (2026-09)
 
-- **`wrangler d1 migrations apply <db> --remote` needs `CLOUDFLARE_ACCOUNT_ID` in the environment even
-  when `account_id` is in `wrangler.jsonc`.** `wrangler deploy` reads `account_id` from config fine;
-  the `d1 migrations` subcommand does not and errors asking you to pick an account. Prefix it:
-  `CLOUDFLARE_ACCOUNT_ID=<id> npx wrangler d1 migrations apply <db> --remote`. Non-interactive shells
-  auto-confirm the "db may be unavailable during migration" prompt.
+- **Account selection differed between commands.** In our multi-account environment,
+  `wrangler deploy` used `account_id` but remote D1 migration selection failed.
+  Explicit `CLOUDFLARE_ACCOUNT_ID` resolved it. Verify the selected account, database,
+  environment and pending files before any approved apply. Noninteractive execution
+  skipped a downtime prompt here. Never rely on that prompt as an approval gate.
 - **Bump the build/version stamp BEFORE `vite build`, not after.** The SPA polls `/api/version`;
   building then bumping ships a stale stamp and the reload prompt never fires. Order: stamp → build →
   deploy → `curl /api/version` to confirm the new stamp is actually live.
-- **Migrations apply by filename, tolerating gaps**, so parallel branches can use non-contiguous
-  numbers (a branch at 0034 adds 0036 while another adds 0035); once combined, wrangler applies
-  whichever are pending — they just must not depend on each other.
-- **Provider credentials need not be Wrangler secrets.** A workable alternative an owner may prefer: an
-  encrypted `provider_secrets` D1 table (AES-256-GCM via `crypto.subtle`, random IV per value, ONE
-  master key kept as the single Wrangler secret), written from a settings UI as MASKED, WRITE-ONLY
-  fields (the API never echoes a value back), resolved store-first with an env fallback so nothing
-  breaks while migrating off secrets. Don't assert "secrets must live in Wrangler" as a hard rule —
-  it's a product choice; ask.
+- **Filename gaps worked in this setup.** Independent branches used 0035 and
+  0036 on top of 0034. Inspect the [migration ledger](https://developers.cloudflare.com/d1/reference/migrations/)
+  and ordered pending files. Check unique names, dependencies and applied history.
+- **Encrypted provider store.** This project used write-only masked settings,
+  encrypted `provider_secrets` in D1 and a separate Worker secret for its key.
+  The original used Web Crypto AES-256-GCM with a fresh random IV per encrypted
+  value. Never reuse an IV with a key. Account for the key's invocation limits.
+  See [AES-GCM parameters](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams).
+  Use reviewed authenticated encryption and key rotation, enforce access and
+  audit changes. The temporary environment fallback during migration must never
+  resurrect a revoked credential or hide a decryption failure.
 
 ## A release test must start from the previous release's data (2026-09)
 
@@ -445,9 +493,16 @@ build. The seeder skipped any role that already had grants, to respect edited ro
 database every role is empty, so tests seeded everything. On a database one release old, every
 role already had grants, so the new module's keys were never granted to anyone.
 
-**Fix.** Seed a default grant when the role has never been seeded, **or** when the permission key
-is new to the catalogue, **or** when no role holds the key at all. A key that already existed and
-that some role holds is never re-granted, so edits survive.
+**Fix.** Separate catalogue registration from role grants. Use a versioned migration
+that writes only explicitly approved defaults for a new install or defined upgrade
+cohort and records completion atomically. Never infer entitlement from a new key,
+empty role or zero holders. The old zero-holder condition restored a deliberately
+revoked final grant in a minimal replay. If prior intent is unknown, keep access
+denied and resolve it explicitly.
+
+**Regression.** Cover restricted roles, removal from the last role, two initializers,
+and replay after successful upgrade. Verify both allows and denials and their audit
+records. A build stamp can trigger a check but cannot confer access.
 
 **The rule.** Anything that seeds or migrates data from code needs a test that starts from the
 *previous release's* state, not from empty: rewind the database to "before this feature existed",
@@ -474,15 +529,23 @@ CREATE UNIQUE INDEX role_permissions_global_uq
   ON role_permissions (scope, role, permission_key) WHERE tenant_id IS NULL;
 ```
 
-**The rule.** Any uniqueness that involves a nullable column needs a partial index per NULL
-pattern, and any once-per-deploy job will run concurrently in more than one isolate: make it
-idempotent at the database, not with an in-memory flag.
+Keep the original constraint for tenant rows. Confirm other key columns are
+non-null and review any preexisting duplicates before migration. Use
+[partial indexes](https://www.sqlite.org/partialindex.html) when the domain requires
+[NULLs to conflict](https://www.sqlite.org/lang_createindex.html), or redesign the key.
+Assume concurrent initializers and enforce idempotence in storage.
 
-## D1's 100 bound parameters count every column, not the ones you set
+<a id="d1s-100-bound-parameters-count-every-column-not-the-ones-you-set"></a>
+## D1's 100 bound parameters apply to the generated statement
 
-Drizzle binds a value for every column of the table on a multi-row insert, including defaults.
-A 17-column table fits five rows per statement, not the seven you get by counting the columns
-you passed. Chunk by `floor(100 / total columns)` and put the chunks in one `db.batch`.
+The observed insert fit five rows at 17 binds each, although counting supplied
+fields suggested seven. Drizzle does not always bind every column. With SQLite
+and Drizzle ORM 0.45.2, two rows with four columns each emitted four binds total
+because some cells used SQL literals. Measure `.toSQL().params.length`. For uniform
+positive per-row counts use `floor((limit - fixed) / perRow)`. Include conflict
+clauses and check the final parameters on every chunk. Reject a row that cannot fit.
+Check [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) for statement,
+value and request budgets. Chunking across separate commits changes atomicity.
 
 ### Full pages fail with HTTP 500 while small searches work
 
@@ -504,19 +567,32 @@ entity with the same ID. Check the generated bind count too, since local SQLite
 can accept more variables than hosted D1. The fixed OMS page loaded 200 of 713 rows
 in production without changing any customer records.
 
-## A transaction cannot be made conditional on "one row changed"
+<a id="a-transaction-cannot-be-made-conditional-on-one-row-changed"></a>
+## D1 batch succeeds when a conditional update matches zero rows
 
-`db.batch` is a transaction, but it does not roll back because an `UPDATE ... WHERE available`
-matched nothing. For "take the slot, then write the booking": run the conditional update alone,
-check `meta.changes === 1`, then run the rest as one batch and release the slot if that batch
-throws. Serialise callers through a Durable Object so the check and the take cannot interleave;
-keep the conditional update and a unique index as the last line of defence.
+[D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/) commits
+successful statements together. A zero-match UPDATE succeeds. Checking
+`meta.changes` after commit is too late to prevent the next booking insert.
+Taking the slot separately and releasing it on error leaves a crash window.
+A lost response can even trigger release of a successful reservation.
+[Durable Object coordination](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/)
+cannot combine separate external commits.
 
-## Responses from a Durable Object stub or the assets binding are immutable
+For one slot, a unique reservation referencing an existing eligible slot can be
+the authoritative take. For counters, make failure abort the same atomic operation
+as the reservation. See the [trigger fixture](../databases/transactions.md#d1-reservation-fixture).
+Bind a durable scoped operation ID to the immutable request. After ambiguous
+completion reconcile that ID before retrying. For multiple systems persist a
+workflow with expiry, recovery and idempotent compensation.
 
-Middleware that adds headers after `next()` throws "Can't modify immutable headers" on them. Copy
-first: `new Response(res.body, { status, headers: new Headers(res.headers) })`, and for a
-WebSocket upgrade `new Response(null, { status: 101, webSocket: res.webSocket })`.
+<a id="responses-from-a-durable-object-stub-or-the-assets-binding-are-immutable"></a>
+## Immutable response headers from a Durable Object or assets binding
+
+Our middleware threw “Can't modify immutable headers” after `next()`. For ordinary
+responses copy before modifying with `new Response(res.body, res)`. For a WebSocket
+upgrade pass the original [Response](https://developers.cloudflare.com/workers/runtime-apis/response/)
+through whenever possible. A reconstructed 101 must retain the socket and handshake
+headers. Test negotiated subprotocol, cookies, streaming and disconnect behavior.
 
 ## Hibernation API: do not echo a received close code 1005 back to the socket
 
@@ -525,19 +601,16 @@ every time a client closes without an explicit code: `InvalidAccessError: Invali
 close code: 1005`. The error comes from inside the handler itself, thrown by calling
 `ws.close(code, reason)`.
 
-**Cause.** When a client closes without specifying a code, the wire negotiates code `1005`
-("no status received") — a value the WebSocket spec reserves for exactly that case and
-**forbids you from sending**. A natural-looking "acknowledge the client's close" pattern is to
-call `ws.close(code, reason)` inside the `webSocketClose` handler with that received code.
-Cloudflare's own documentation shows this pattern. But if the received code is `1005`, the
-call throws.
+**Cause.** A Close frame can omit the status. The runtime may report 1005 locally.
+[RFC 6455 §7.4.1](https://www.rfc-editor.org/rfc/rfc6455#section-7.4.1) reserves that
+value. It must never appear on the wire. Echoing the received code caused the crash.
 
-**Fix.** Do not call `ws.close()` inside `webSocketClose()` at all. At `compatibility_date`
-`≥ 2026-04-07` (`web_socket_auto_reply_to_close`), the runtime auto-replies to close frames
-automatically — Cloudflare's own doc comment says "calling close() is safe but no longer
-required", which understates it: for code `1005` it is actively unsafe. Make the handler a
-no-op or return early.
+**Fix.** Check effective [compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/).
+With `web_socket_auto_reply_to_close` (default from 2026-04-07 unless overridden),
+let the runtime acknowledge the close and perform application cleanup once.
+Where manual acknowledgement is required, use a permitted close such as
+`ws.close(1000)` for normal closure or omit the code as appropriate. Never
+blindly echo reserved [close codes](https://developers.cloudflare.com/workers/runtime-apis/websockets/).
 
-**Why it was hard.** Unit tests that explicitly pass `.close()` with a code never hit this.
-Browser tabs and most client libraries close with no code, so the trap is invisible locally
-and only surfaces in integration tests or production with real clients.
+**Why it was hard.** Explicit-code tests missed a real browser close without
+status. Exercise both, plus abrupt disconnect and duplicate cleanup.

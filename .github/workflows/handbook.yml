@@ -1,0 +1,24 @@
+name: Handbook
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  preservation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare the proposed tree with the previous main or PR base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git merge-base --is-ancestor "$BASE" HEAD
+          python3 scripts/check.py --test --base "$BASE"
+          python3 scripts/examples.py
+          git diff --check "$BASE" HEAD

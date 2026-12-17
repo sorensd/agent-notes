@@ -8,6 +8,7 @@
 |---|---|---|
 | Select a service | [cloudflare](https://github.com/cloudflare/skills/blob/main/skills/cloudflare/SKILL.md) | [Service boundaries](../../backend/services.md) |
 | Review production code | [workers-best-practices](https://github.com/cloudflare/skills/blob/main/skills/workers-best-practices/SKILL.md) | [Worker traps](../cloudflare-workers.md) |
+| Evaluate a new CLI project | [cf-cli](https://github.com/cloudflare/skills/blob/main/skills/cf-cli/SKILL.md) | Verify project support before changing tools |
 | Maintain a Wrangler project | [wrangler](https://github.com/cloudflare/skills/blob/main/skills/wrangler/SKILL.md) | [Release continuity](../customer-safe-deployments.md) |
 
 For per-object coordination inspect `durable-objects`. Keep the project's CLI unless

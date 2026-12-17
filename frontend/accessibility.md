@@ -6,8 +6,9 @@ Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for exact criteria and exceptions.
 
 ## Start with the existing form behaviour
 
-Preserve [the autofill guards](../design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem)
+Test [draft tracking and autofill](../design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem)
 and [save semantics](../design/ux-patterns.md#saving-form-edits-hold-row-actions-apply).
+Test immediate input during loading, paste, autofill and editing then reverting.
 With a keyboard, edit a line, move to the header and then discard. Verify neither
 changed on reload. Repeat with a rejected save and check that both edits remain.
 

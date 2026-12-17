@@ -35,7 +35,11 @@ and external records. Decide retention and separation from production access.
 Identify an authorized recovery point. Restore into an isolated target with outbound
 payments, email, callbacks and job dispatch disabled.
 
-- Verify the backup chain and required keys. For PostgreSQL review [point-in-time recovery](https://www.postgresql.org/docs/current/continuous-archiving.html).
+- Verify the backup chain and required keys. For PostgreSQL [point-in-time recovery](https://www.postgresql.org/docs/current/continuous-archiving.html),
+  rehearse restoring a base backup and replaying a continuous WAL sequence from
+  its required starting point through the target on the correct timeline. Test
+  missing segments and restore configuration separately. A logical dump alone
+  cannot supply that physical recovery chain.
 - Check schema, counts by tenant, representative relationships, object references,
   balances and the newest known transaction. Confirm ordinary access and denial.
 - Compare restored data with external events after the recovery point. A payment

@@ -31,6 +31,12 @@ on both target platforms. Choose native integrations when background work, hardw
 accessibility or platform-specific controls demand them. Prototype the hardest device
 capability first on real hardware.
 
+For [Expo updates](https://docs.expo.dev/eas-update/runtime-versions/), identify
+the native runtime in each installed build. New native code requires a new binary.
+If native compatibility changes, distinguish the runtime versions and verify that
+an old installation cannot receive an incompatible update. Test a rollback with
+pending operations written by the newer client.
+
 Test process death before and after acknowledgement, duplicate delivery, denied camera
 access, expired credentials, insufficient storage, slow reconnect and a schema upgrade
 with pending work. Include large text and the on-screen keyboard.

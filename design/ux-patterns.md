@@ -25,20 +25,21 @@ redesign the flow out of boredom, which is precisely inverted.
 
 The details that make the difference between "fine" and "invisible":
 
-- **Six separate boxes**, not one text field. It tells people the shape of what they are
-  entering before they type.
-- **Submit on the sixth digit.** Nobody should have to find a button after typing a code.
-- **Autofill.** `autocomplete="one-time-code"` on iOS; the WebOTP API on Android, which
-  requires a trailing `@host #code` line in the SMS body and is origin-bound.
-- **A resend timer**, 30 seconds, visible and counting. Without it people press resend
-  three times and burn three codes.
-- **A honeypot field**, off-screen, `tabIndex={-1}`, `autocomplete="new-password"`. Cheap
-  and effective — but **enforce it on the server**, not only in the client. A client-side
-  check drops nothing that posts straight to the API, which is exactly what a bot does.
-  Send the field's value with the request (a header works when the body shape is fixed by
-  an auth library) and reject a non-empty one server-side, with a plain 400 that names
-  nothing. It sits behind the bot-challenge as a second, zero-cost line.
-- **Paste the whole code** into the first box and have it distribute across all six.
+- **Six visible positions** worked in this deployment. A single labelled text field
+  with `inputmode="numeric"` for digits and `autocomplete="one-time-code"` can also
+  present six slots. Preserve leading zeros. Test full-code paste, correction,
+  keyboard, screen readers and password managers. Allow explicit submission.
+  Announce any automatic submission before entry and prevent double submission.
+- **Autofill.** Where supported, [WebOTP](https://developer.mozilla.org/en-US/docs/Web/API/WebOTP_API)
+  uses an origin-bound SMS ending in `@host #code` for a top-level site. Check
+  secure context, user consent and iframe requirements. Keep manual entry available.
+- **Resend.** The visible 30-second timer was a UX choice. Enforce send and
+  verification limits server-side. See [closed sign-in](../engineering/closed-sign-in-otp.md).
+- **Honeypot.** The original off-screen field used `tabIndex={-1}` and
+  `autocomplete="new-password"`, with a server-side check because bots can post
+  directly. Password managers can populate it and bots can omit it. Avoid misleading
+  autofill hints, keep it out of the accessibility tree and treat it only as an
+  abuse signal. Never log a potentially autofilled value.
 
 If you remove a channel, **remove the endpoint, not the tab.** A hidden method still
 answers, still costs money per attempt, and is a second way in on a channel nobody watches.
@@ -49,45 +50,37 @@ The one that catches everybody, in two forms: a magic sign-in link that is alrea
 when the person clicks it, and an unsubscribe link that unsubscribes people who never
 clicked.
 
-**Cause.** Gmail, Outlook Safe Links, corporate mail scanners and crawlers all fetch links
-to preview or scan them. If the URL performs the action on `GET`, whichever machine gets
-there first performs it.
+**Cause.** Email clients, gateways and crawlers may visit links before a person
+does. The incident implicated previews and security scans. Do not assume every
+Gmail or Outlook Safe Links configuration fetches every URL.
 
-**The fix has two layers, and which you need depends on the action.**
+**Keep GET inert.** Show a landing page. Use a protected exchange with a short-lived,
+purpose-bound, single-use credential and appropriate user confirmation. Require
+explicit intent for destructive actions. For mailbox-provider one-click unsubscribe,
+implement the separate [RFC 8058 POST protocol](https://www.rfc-editor.org/rfc/rfc8058.html).
 
-**Put the token in the URL fragment.** `https://example.com/invite#token=…` — browsers
-never transmit a fragment, so a scanner fetching that URL sends `GET /invite` and nothing
-redeemable. This alone defeats every prefetcher that works by fetching a URL, which is
-nearly all of them. Read it in the browser, then `history.replaceState` it away so it
-cannot reach a screenshot, a shared URL or browser history.
+**Limit token exposure.** A fragment such as `/invite#token=…` stays out of the
+initial HTTP request. The original page read it then used `history.replaceState`.
+Page scripts, extensions, the email system and anyone copying the link may still
+see it. Keep third-party scripts off the exchange page. Never log tokens or
+automatically redeem on load. Prefer a supported protocol with transaction binding.
 
-**Then decide between a click and a challenge**, because the fragment does not stop an
-agent that opens the link in a real browser and executes the page:
-
-- **A destructive or irreversible action — unsubscribe, delete, decline — should require a
-  click.** A confirmation page is the correct design there anyway, and the cost of a wrong
-  automated action is high.
-- **A sign-in link should not.** Somebody who has already clicked a link in their email
-  should not be asked to click another. Run an invisible bot challenge instead: in managed
-  mode most people see nothing, and it costs a human a moment of spinner while costing a
-  bot the token.
-
-**Whatever you do, the landing page must have no server-side side effects.** That property
-is the whole defence. The moment a plain `GET` acts, you are back where you started.
-
-State the residual risk rather than implying there is none: an agent driving a full
-browser can still act, because at that point it is indistinguishable from the person. It
-needs the token from the email to do it, so the failure is a stale link rather than a way
-in.
+**A bot challenge is not consent.** The original sign-in tried an invisible
+challenge to avoid a second click. A full browser can execute scripts and a stolen
+unused token can grant access. Test preview GETs, scripted visits, expiry, replay,
+login CSRF and two simultaneous POSTs. See [OWASP token guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
 
 ## Bot challenges
 
 - **Render lazily.** A challenge widget held on an idle tab is a challenge that can expire,
-  or collide with another tab. Render it once the person has actually entered something.
+  or encounter shared browser state. Render it once the person has actually entered something.
 - **Treat every token as spent** after use, success or failure, and reset the widget.
 - **Refresh well inside the token's lifetime**, and re-check on `visibilitychange` —
   backgrounded tabs do not reliably run timers.
-- **One widget per hostname.** See the Cloudflare notes for what sharing one does.
+- **Verify the intended site.** Separate widgets per hostname can simplify isolation
+  and diagnostics. [Turnstile server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+  is mandatory. Check expected hostname and action, handle timeout or duplicate
+  results and test after tab suspension. Do not infer a cross-tab collision from a 403.
 
 ## Nothing is written until Save
 
@@ -103,29 +96,32 @@ produced by the save, which then lands on the created record.
 The obvious objection — *what if they lose their work?* — is answered separately, and
 better:
 
-- **IndexedDB** holds the draft locally. Survives a refresh, a closed lid, no network.
-- **A server copy**, written on a debounce, lets someone start on a laptop and finish on a
-  tablet. Last write wins on a client-supplied revision.
-- Show which state it is in ("saved on this device" / "synced to your account"), so nobody
-  has to wonder.
-
-Drafts are scratch space: keep them in their own table, scoped to the person, and do not
-audit them. They have no effect on anything until saved.
+- **IndexedDB** can cache an authorized draft offline. [Storage can be evicted](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria).
+  Handle failures and scope local data by user and tenant. Clear it on account changes.
+- **A server draft** can sync after a debounce across laptop and tablet. Keep drafts
+  separate from published records, enforce access and retention, and audit according
+  to sensitivity without logging draft contents. Client-supplied last-write-wins
+  revisions lose edits. Use a server version and atomic conditional write, e.g.
+  [If-Match with a strong ETag](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match).
+  On conflict keep the losing edit and offer reload, merge or an authorized overwrite.
+- Distinguish pending, locally saved, server-synced and failed states. Acknowledge only
+  the matching revision. A stale response must never clear more recent edits.
 
 ## Unsaved-changes tracking, and the autofill problem
 
-A global "you have unsaved changes" bar is worth building. The hard part is deciding what
-counts as a change, because **browser autofill and programmatic population fire `input` and
-`change` events exactly like a human does**. A naive listener marks the form dirty the
-moment a password manager touches it.
+The “unsaved changes” bar appeared as soon as a password manager touched a form.
+A delay after hydration, a focus check and excluding the bar's own controls helped
+that case. Delays can swallow a fast edit and focus can move before a change fires.
+[Assigning a value in script does not itself fire native input](https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event).
+Browser autofill and framework events vary.
 
-Three guards, all necessary:
-
-1. Nothing counts while data is still loading, or within a short settling window after it
-   arrives — that is when programmatic population happens.
-2. Nothing counts unless the event target is the **focused** element. Autofill writes to
-   fields nobody focused.
-3. The bar's own controls are excluded, or pressing Save re-dirties the form.
+1. Record a hydrated baseline and a distinct editable draft. Tag application writes
+   explicitly. Keep early edits when late data arrives or disable editing until ready.
+2. Compare meaningful normalized fields against the baseline. Define per-field
+   autofill behavior. Exclude save controls from the comparison. Reconcile actual
+   values before submitting, including browser-provided values.
+3. Test early typing, paste, assistive input, autofill, edit then revert, delayed
+   responses, save failure and conflicting tabs. Save must never re-dirty the form.
 
 ## Confirmations
 
@@ -144,12 +140,13 @@ A good confirmation:
 
 ## Overlays and stacking contexts
 
-A `position: fixed` child of an element that creates a stacking context is positioned
-against **that ancestor**, not the viewport. A `sticky` sidebar creates one. So does
-`transform`, `filter`, `will-change`, and `opacity < 1`.
-
-The symptom is a modal that appears behind page content, and the instinct is to raise
-`z-index`. **That never fixes it.** Render overlays through a portal to `document.body`.
+A modal appeared behind page content. A sticky sidebar or opacity below one can
+create a stacking context without changing a fixed child's containing block.
+[Transforms and some other properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Display/Containing_block)
+can also change that block. Inspect both. Increasing a child's `z-index` cannot
+escape its ancestor's stacking context. Fix the relevant ancestor, use a portal
+to an appropriate overlay root, or use a modal dialog in the browser top layer.
+Test keyboard focus, clipping, scrolling and return focus.
 
 ## Routes, not tab state
 
@@ -159,13 +156,13 @@ work, and the URL always says where you are.
 The same applies to tabs within a screen: put the active tab in the query string. It costs
 one line and means a link can point at the Staff tab rather than at the page containing it.
 
-Watch route ordering — `/products/new` must be declared before `/products/:id`, or "new" is
-matched as an id.
+Test `/products/new` against `/products/:id`. Declare the static route first in
+first-match routers. [React Router v6 ranks specific matches](https://reactrouter.com/6.30.1/start/overview#ranked-route-matching).
 
 ## Tables for operations
 
 - **Coloured pills** for status, assignment and dates. Down a long table, a late order and
-  a delivered one must be distinguishable without reading.
+  a delivered one should be easy to scan. Keep an explicit label independent of colour.
 - **Bulk actions** on selection. Assigning thirty rows one at a time is not a workflow.
 - **Filters that answer real questions** — "needs a vendor", "in production" — not just a
   field-by-field filter builder.
@@ -194,11 +191,11 @@ one they check twice.
 
 ## Telling people the app changed
 
-- A **build tag** in the chrome, polled periodically, that offers a reload when it changes.
-  Poll only while the tab is visible.
+- A **build tag** in the chrome with a safe reload offer on change. Prefer an existing
+  release event or a check on navigation. Preserve unsaved work and active calls.
 - **Release notes behind it**, written for the audience that reads them. Each change its own
   bullet, not a paragraph — a wall of text is a wall nobody reads.
-- Pause polling on hidden tabs. There is no point asking for a version nobody is looking at.
+- The original visible-tab timer only fits projects allowing polling. Suspend it on hidden tabs.
 
 ## Density
 
@@ -252,8 +249,8 @@ reload. That makes "stale tab" a tempting explanation for any *"the new features
 Resist it.
 
 **Read the build stamp the UI already shows** (see *Telling people the app changed*). If it matches what
-you deployed, the deploy is fine and the cause is elsewhere — most often **permissions / capability
-gating**, empty data, or the wrong account or tenant. On one such report the screenshot already showed
+you deployed, also verify lazy assets, API revision and configuration. Check **permissions / capability
+gating**, empty data, and the account or tenant. On one such report the screenshot already showed
 the current stamp, and the real cause was a tenant with **zero capabilities**, so every capability-gated
 section was correctly hidden; "stale tab" had been asserted twice before anyone checked.
 

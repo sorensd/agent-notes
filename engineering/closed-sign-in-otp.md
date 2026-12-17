@@ -1,51 +1,50 @@
 # Closed sign-in with one-time codes: no passwords, no self-created accounts
 
-The sign-in model that two production systems settled on after trying the open version
-first. It is short because the rules are few; the value is in the traps underneath them.
-
----
+**Scope.** Two deployments used closed membership after trying open sign-up. One
+used code-only access across console, portal and desktop. The other separated staff
+password plus authenticator from customer email codes. The title describes the
+code-only profile. Do not combine these credential policies. Choose by audience,
+assurance requirement, enrolment and recovery risk.
 
 ## The rules
 
-1. **One-time codes for every human sign-in.** Console, customer portal, desktop client: the
-   same six-box code screen, delivered by email (or another out-of-band channel the identity
-   owns). No password field exists anywhere, no reset flow, no credential table for humans.
-   Step-up for a sensitive action is a fresh code, not a password prompt.
+1. **Choose the factor explicitly.** The code-only profile used a six-box email code
+   and a fresh code for sensitive actions. Repeating the same factor adds freshness,
+   not independence. For privileged staff prefer phishing-resistant authentication
+   such as appropriately configured WebAuthn. Require equally protected recovery.
+   [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) excludes email
+   as an out-of-band authenticator. Do not claim that assurance for email sign-in.
 2. **Sign-in never creates an account.** A row for a person exists only because an
    administrator created it: a staff-role grant, a membership add, or the bootstrap admin
    seeded from configuration. An email that has no row gets the *same* response and the
-   same screen as one that does, and nothing is stored, generated or sent for it.
+   same screen as one that does, without creating an account or sending it a code. Bounded security counters may still apply.
 3. **Membership is granted, not invited.** An authorised admin adds a person by email; the
-   row and the active membership exist immediately and the person can sign in. No invite
-   token, no pending state, no acceptance step, no expiry job.
+   row and the active membership exist immediately and the person can sign in. This deployment skipped invitation tokens, pending states and expiry jobs. Verify
+   ownership before access. Require acceptance or extra identity proof where policy demands it.
 4. **Machine credentials are not human passwords.** Random per-device account passwords a
-   service rotates, bearer tokens for agents, enrollment codes: these stay. The rule is that
-   no human is ever asked to type or remember a secret.
+   service rotates, bearer tokens for agents, enrollment codes: these stay. Scope, expire and revoke them separately.
 
 ## Staff and customers are two identity systems, not two roles
 
 The single most expensive design mistake in this area: one auth library instance, one
 `user` table, one session cookie, one `/api/auth/*` prefix, with staff and customers told
-apart by a role column and route allowlists. It is what a library's quick start produces and
-it is wrong for any product where staff operate on customers.
+apart by a role column and route allowlists. A role check alone did not enforce the audience boundary.
 
-**Rule:** staff identity and customer identity share nothing. Separate tables (`staff_*`
-and `customer_*`, never a bare `user`), separate sessions with different cookie names and
-different secrets, separate endpoint prefixes (`/api/ops/auth/*` vs `/api/auth/*`),
-separate sign-in pages, and disjoint plugin lists (the staff instance has no code-based
-sign-in; the customer instance has no password plugin). Two instances of the same library
-with different configuration is the cheap way to get this.
+**Deployment pattern.** Separate tables (`staff_*` and `customer_*`), separate
+sessions with different cookie names and secrets, separate endpoint prefixes
+(`/api/ops/auth/*` vs `/api/auth/*`), sign-in pages and plugin sets. In this profile
+the staff instance excludes email code sign-in, the customer instance excludes
+password sign-in. Two configured instances of one library worked here. A shared
+identity provider can also work with explicit issuer, audience and policy checks.
 
 Why it matters:
 
-- **Isolation by construction, not by allowlist.** A customer session cannot satisfy a
-  staff route because the staff middleware only reads the staff table. No allowlist can
-  drift, no role column can be flipped, no shared endpoint can be reached by the wrong
-  audience.
-- **Different threat models, different controls.** Staff get password + authenticator,
-  tight lockouts, an undisclosed base path, and a WAF rule scoped to it. Customers get
-  one-time codes, anti-enumeration, and a bot challenge under abuse. Sharing one instance
-  forces one set of compromises onto both.
+- **Isolation.** Each protected operation must verify the intended identity domain,
+  live session, membership, tenant, target object and action. Test wrong-audience
+  tokens and cookies, concurrent portal and staff sessions, and revoked membership.
+- **Different controls.** This staff surface used password plus authenticator,
+  throttling and a scoped WAF rule. Customers used codes, anti-enumeration and
+  a challenge under abuse. A hidden path and `noindex` provide no authorization.
 - **Different lifecycles.** Staff are a handful of rows created by administrators; customers
   are many rows created by tenant admins. Separate tables keep every customer query away
   from staff data and make audits and exports trivial.
@@ -58,55 +57,53 @@ test. Decide it before the first table is created.
 
 ## Why closed beats open
 
-The open version ("any email that verifies a code gets a row") is the default an auth
-library nudges you toward, and it has a plausible justification: identical responses for
-known and unknown emails. It costs you:
+Open registration creates a row for a new verified identity. Some implementations
+create provisional rows even before verification. For a closed service, check for:
 
-- **Rows that grow for no reason.** Every typo, every probe, every bot attempt is a user row
-  you keep forever, in a table your permission checks join against on every request.
+- **Rows that grow for no reason.** Provisional identities can accumulate from typos and probes if registration precedes verification.
 - **Mail you send for strangers.** An unauthenticated caller makes your sender emit codes to
   arbitrary addresses, on your domain reputation.
 - **A second audience in your UI.** Signed-in people with no role need a "you have no
   access" surface that would not otherwise exist.
 
-The closed version keeps the indistinguishability guarantee at the response layer instead of
-the storage layer. Same status, same body, same screen, roughly the same time; nothing
-written.
+Return the same status, body and screen for known and unknown addresses. Compare
+timing distributions, rate-limit responses and verify failures as well as happy paths.
 
 ## What it takes to do it right
 
-- **Mask the library, do not trust it.** A "no sign-up" option in the auth library usually
-  returns an error for unknown emails. That error is the enumeration leak. Wrap the send
-  endpoint: look up the email yourself, and for an unknown one return the success shape
-  without calling the library. Do the same on verify: a code submitted for an unknown email
-  fails exactly like a wrong code.
-- **Bootstrap must pre-create.** If sign-in cannot create rows, the first administrator's row
-  has to exist before their first sign-in. Seed it idempotently from configuration on the
-  first request (one conditional insert, audited with a system actor), not on first
-  successful verify, or nobody can ever get in.
-- **Allowlist the auth library's routes.** Mounting the library's handler on `/api/auth/*`
-  exposes every endpoint it ships: password reset, credential update, session revocation,
-  code checking outside your audited hook. Enumerate the three or four paths your UI
-  actually calls and return 404 for the rest. This is also how "no passwords" is enforced
-  rather than merely intended.
+- **Test the library contract.** [Better Auth email OTP](https://www.better-auth.com/docs/plugins/email-otp)
+  allows automatic registration by default. Enable `disableSignUp` for this profile.
+  Verify the installed version across send, verify, sign-in and linked providers.
+  Normalize errors and timing. A quick early return for unknown email can leak membership.
+- **Bootstrap deliberately.** Pre-create the initial admin through an authorized,
+  audited provisioning step. The first-request conditional insert used here needs a
+  durable completion marker to prevent restoring removed access. Test double startup.
+- **Limit the exposed auth routes.** Inventory enabled plugins and methods. Preserve
+  required callbacks, recovery and revocation. Test blocked registration, credential
+  update, alternate code checks and reset paths by calling them directly.
 - **Key the send cap on the requester, not only the target.** A per-email cap of "N codes
   per window" lets any anonymous caller lock any account, including the only administrator,
-  whose address is usually public. Key the tight cap on (email, client address), and while an
-  unexpired code exists do not send another and do not return 429; return the same 200.
+  whose address may be public. A cap on (email, client address) alone also misses distributed
+  attacks. Combine requester, recipient and service budgets with a recovery path.
+  This implementation returned the same 200 while a valid code existed without
+  sending another. Test lost delivery and legitimate resend. Bind codes to purpose
+  and identity, limit verification attempts across resends, expire promptly and
+  consume atomically. Confirm two simultaneous redemptions produce one success.
 - **Bound anonymous writes.** Recording "unknown email attempted" in an audit log is useful
   until an attacker writes a million rows into a table you can never prune. Rate-limit the
   record per client, or fold it into the per-client limiter.
-- **Audit the grants, not the sign-ins.** Role grant, membership add, bootstrap seed: full
-  before/after rows. Successful sign-ins are events, not state changes.
+- **Audit access changes and authentication events.** Record actor, scope and safe
+  permission deltas for grants, memberships and bootstrap. Record sign-in and
+  recovery outcomes with bounded retention. Exclude codes, secrets and session IDs.
 
 ## The code screen (unchanged from the UX note)
 
-Six separate boxes, submit on the sixth digit, paste distributes, `autocomplete="one-time-code"`,
-a visible 30-second resend timer, an off-screen honeypot enforced server-side. See
+The original interaction used six boxes, submission on the sixth digit, distributed paste, `autocomplete="one-time-code"`,
+a visible 30-second resend timer, an off-screen honeypot checked server-side. Adapt for accessibility and autofill per
 [design/ux-patterns.md](../design/ux-patterns.md) "One-time codes".
 
 ## Where it sits with roles
 
-Rows only from admin actions pairs naturally with [roles-vs-capabilities.md](roles-vs-capabilities.md):
-the same action that creates the row assigns the standing, so there is never a person
-without a place, and permission checks never meet an account nobody granted anything to.
+Provisioning can assign standing in the same operation as account creation. See
+[roles-vs-capabilities.md](roles-vs-capabilities.md). A valid login may later be
+without active membership. Deny that access and provide a recovery path.

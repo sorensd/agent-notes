@@ -1,12 +1,27 @@
 # agent-notes
 
-**Reuse software design decisions that worked. Keep past mistakes from coming back.**
+**An engineering field guide for people and coding agents.** Find a failure by
+its symptom, see which check missed it and take the regression test with you.
 
 A checkout once took five seconds to become usable even though the page responded in
 143 milliseconds. The next time a screen feels slow, we already know
 [what to measure and where to look](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout).
 
 **[Start a project](project-starter.md)** · [Browse the handbook](#handbook) · [Official skills](platform/README.md) · [Agent routing](#agent-routing) · [Install](INSTALL.md)
+
+**Debug by symptom** · [1005 on disconnect](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) · [missing order lines](engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines) · [a revoked grant returns](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) · [worktree mix-ups](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo)
+
+[Run an agent on a bounded task](process/agent-first.md) · [Verify the handbook](CONTRIBUTING.md#preservation-check)
+
+These notes combine observed failures, code-review risks, owner decisions and proposed
+patterns. Apply local rules in their original scope. For changing APIs, check the
+deployed version and the linked primary source before relying on a workaround.
+
+**Try it in a review** · “Find the failure that most closely matches this diff.
+Show me the relevant section, the assumption that might differ here and one test
+that would fail if the same bug shipped again.”
+
+[Historical editions and preservation checks](CONTRIBUTING.md#preservation-check) · [How to record a failure](process/knowledge.md#minimum-incident-record)
 
 ## Before deciding how to build it
 
@@ -42,7 +57,7 @@ A checkout once took five seconds to become usable even though the page responde
 | An edit form | [Save the header and lines together](design/ux-patterns.md#saving-form-edits-hold-row-actions-apply) | Blur a field and discard. Nothing should persist. A discrete row action follows its own audit rule. |
 | A selectable table | [Replace the column headers with the shared selection bar](design/ux-patterns.md#selection-the-bar-lives-in-the-table-header) | Select across rows, clear selection and check that sortable headers return. |
 | Private previews | [Identify the file, not just its revision](platform/fast-data-hydration.md#several-artwork-files-in-one-revision-must-not-share-one-thumbnail-key) | Two files in one revision must stay distinct. A warm cache must still deny revoked access. |
-| A new permission | [Upgrade from the previous release's data](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) | Exercise existing roles with grants and verify intended access and denial. |
+| A new permission | [Upgrade from the previous release's data](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) | Upgrade populated roles twice. Revoke the last grant and prove it stays revoked. |
 | A media pipeline | [Prove the gap before building a dispatcher](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher) | Try one awkward private input on the existing service. Check first view, repeat view, stale data and denial. |
 | A release | [Protect fixes already live](platform/fast-data-hydration.md#a-second-deployment-can-silently-undo-a-verified-speed-fix) | Reject the stale branch and verify the exact integrated build and the earlier fix. |
 
@@ -52,10 +67,15 @@ A checkout once took five seconds to become usable even though the page responde
 |---|---|
 | A small search worked, a full page returned 500 | [The secondary tag query exceeded the binding limit](platform/cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work) |
 | Encoding got faster, video jobs still took an hour | [The benchmark skipped the slow path](engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path) |
-| A form reported changes before anyone typed | [Autofill and the three dirty-state guards](design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem) |
+| A form reported changes before anyone typed | [Autofill, draft ownership and genuine edits](design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem) |
 | The page loaded quickly, checkout still took five seconds | [Follow the work after the shell appears](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) |
-| Shopify returned the original image after a width change | [Product images and Files behaved differently](platform/shopify.md#cdn-image-sizing-does-not-work-on-files-paths) |
+| Shopify returned the original image after a width change | [Recheck the image object and decoded dimensions](platform/shopify.md#cdn-image-sizing-does-not-work-on-files-paths) |
 | An open checkout survived a deploy | [What the test established and what remained untested](platform/customer-safe-deployments.md) |
+| Browser closed with 1005 and the handler failed | [Test the no-status branch and the deployed compatibility flags](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) |
+| A 101-line order could lose its last item in review | [Follow nested pagination and retain currency](engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines) |
+| A revoked grant returns in a seed replay | [Distinguish an empty grant set from an unapplied migration](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) |
+| A stash appears in a different worktree | [Worktrees share the stash](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo) |
+| A browser gets 403 where a bare request succeeds | [Separate origin validation, session state and edge rejection](platform/cloudflare-workers.md#17-better-auth-specifics-worth-knowing) |
 
 [Compare the failures across stacks](core/principles.md)
 
@@ -75,7 +95,7 @@ A checkout once took five seconds to become usable even though the page responde
 | Agent workflow | [Tooling](process/skills-and-tooling.md) · [Continuation](process/usage-aware-continuation.md) · [Chat messages](process/messages-for-chat-apps.md) · [Handoffs](process/knowledge.md) |
 
 The [design system](design/design-system.md) preserves an original example. Its
-`src/client/theme.css` and `LEGACY_SYSTEM.md` links refer to the source project.
+`src/client/theme.css` and `LEGACY_SYSTEM.md` paths refer to the source project.
 
 ### Platforms and official skills
 
@@ -83,9 +103,6 @@ The [design system](design/design-system.md) preserves an original example. Its
 
 Each [platform guide](platform/README.md) connects the task to the official catalog,
 the relevant local notes and a check to run in the intended environment.
-
-<details>
-<summary><strong>Original annotated index</strong> · all field notes and working rules</summary>
 
 ## If you are a human, start here
 
@@ -109,7 +126,7 @@ Three notes carry most of the weight:
 | [api-versioning](engineering/api-versioning.md) | Why `/api/v1` belongs in the path from the first endpoint — path vs header, what stays unversioned, how retirement is announced. |
 | [roles-vs-capabilities](engineering/roles-vs-capabilities.md) | Roles for staff (few, fixed, a matrix); capabilities plus membership standing for external parties (data, N kinds, permissions computed per request, server-enforced). |
 | [cross-host-impersonation](engineering/cross-host-impersonation.md) | "Log in as" across two hosts that share no cookie: a hash-only single-use grant, no token in any URL, and the auth library's own session primitives. |
-| [closed-sign-in-otp](engineering/closed-sign-in-otp.md) | Staff and customers as two identity systems sharing nothing (tables, sessions, endpoints, pages, plugin lists); closed sign-in; codes for customers, password + authenticator for staff; rows only from admin actions; membership granted not invited; the library-masking, bootstrap, route-allowlist and cap-keying traps. |
+| [closed-sign-in-otp](engineering/closed-sign-in-otp.md) | Closed membership and audience-specific authentication. Compare code-only access with separate staff and customer factors. Check bootstrap, route allowlists, library masking and lockout risks. |
 | [ffmpeg-backfill](engineering/ffmpeg-backfill.md) | Why using FFmpeg still reinvented a media service; check the need before tuning decodes and uploads. |
 
 ### Process
@@ -128,7 +145,7 @@ Three notes carry most of the weight:
 
 | Note | What it covers |
 |---|---|
-| [cloudflare-workers](platform/cloudflare-workers.md) | 22 traps on Workers, D1, R2, Turnstile and Better Auth. Symptom → cause → fix. Most are invisible to `curl` and to unit tests. |
+| [cloudflare-workers](platform/cloudflare-workers.md) | Field reports on Workers, D1, R2, Turnstile and Better Auth. Symptom → cause → fix. Some need a real browser or edge runtime. |
 | [fast-data-hydration](platform/fast-data-hydration.md) | Slow screen/checkout waterfalls, request-local reuse, session and route boundaries, measured placement tradeoffs, per-file thumbnail identity, and stale deployments undoing speed fixes. Includes budgets, checks and retrofit order. |
 | [shopify](platform/shopify.md) | Catalogue findings, CDN image behaviour, Dawn theme workflow and verification. |
 | [customer-safe-deployments](platform/customer-safe-deployments.md) | What the unpaid checkout test proved, asset retirement safeguards and the migration questions it left open. |
@@ -153,8 +170,6 @@ Three notes carry most of the weight:
 
 ---
 
-</details>
-
 <a id="if-you-are-an-agent-read-this-section-first"></a>
 
 ## Agent routing
@@ -170,9 +185,6 @@ routes. Start a new project with the [starter](project-starter.md).
 | [process/delivery-rules.md](process/delivery-rules.md) | **Always.** Shipping anything, deciding what "done" means, or debugging a report you cannot reproduce. |
 | [process/efficient-execution.md](process/efficient-execution.md) | **Always.** Bounded context and delegation, deliberate reasoning, reusable check evidence, focused tests over habit suites, and one fully guarded release. |
 
-<details>
-<summary><strong>Original task routes</strong> · design, engineering, platforms and process</summary>
-
 | Load this | When the task involves |
 |---|---|
 | [design/ui-library-ecosystem.md](design/ui-library-ecosystem.md) | Any UI work at all. Contains the use-case table you must classify the screen against before designing it. |
@@ -184,11 +196,11 @@ routes. Start a new project with the [starter](project-starter.md).
 | [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API surface. |
 | [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy, or access control for external parties. |
 | [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across two hosts, "log in as", or handing authentication between origins. |
-| [engineering/closed-sign-in-otp.md](engineering/closed-sign-in-otp.md) | Any sign-in flow: **staff and customers are two identity systems (separate tables, sessions, endpoints, pages)**, one-time codes for customers, password + authenticator for staff, no self-created accounts, membership granted not invited, and the traps (masking the library, bootstrap, route allowlist, lockout via per-email caps). |
+| [engineering/closed-sign-in-otp.md](engineering/closed-sign-in-otp.md) | Any sign-in flow. Compare closed membership profiles, staff and customer isolation, admin-granted access, one-time codes, stronger staff factors, library masking, bootstrap, route allowlisting and lockout via per-email caps. |
 | [platform/cloudflare-workers.md](platform/cloudflare-workers.md) | Cloudflare Workers, D1, R2, KV, Turnstile, Wrangler or Better Auth. |
 | [platform/customer-safe-deployments.md](platform/customer-safe-deployments.md) | Customer sessions or checkout across releases, mandatory safe refresh, immutable asset retirement, or database migration continuity. Verified OMS findings and limits. |
 | [platform/fast-data-hydration.md](platform/fast-data-hydration.md) | **Any screen loading data, plus all client-side performance architecture.** Critical UI ready before clicks, bounded background/intent preloading, lightweight bundles and main-thread budgets; Workers + D1 screen loaders, query ceilings and regression tests. |
-| [platform/shopify.md](platform/shopify.md) | Shopify theme or storefront work: reading a store through `products.json`, compare-at and AI-image audits, CDN `/files/` not resizing, Dawn child-theme method with theme-check gates. |
+| [platform/shopify.md](platform/shopify.md) | Shopify theme or storefront work: reading a store through `products.json`, compare-at and AI-image audits, CDN `/files/` width verification, Dawn fork and theme-check gates. |
 | [process/parallel-agent-slices.md](process/parallel-agent-slices.md) | Running several agents in parallel, worktrees, or coordinating slices of one change. |
 | [process/multi-model-orchestration.md](process/multi-model-orchestration.md) | Splitting a build across model tiers: what the strongest model should and should not do, what to route to cheaper agents, how briefs and handoffs carry the work, and how worktree agents are spawned. |
 | [process/skills-and-tooling.md](process/skills-and-tooling.md) | Installing a skill, plugin or harness, or picking tooling for a chosen stack. |
@@ -198,16 +210,12 @@ routes. Start a new project with the [starter](project-starter.md).
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 
-</details>
-
-<details>
-<summary><strong>Additional routes</strong> · planning, cross-platform patterns and verification</summary>
-
 Use these alongside the matching original rules. A general pattern never relaxes a
 project requirement or replaces a field note.
 
 | Load | When the task involves |
 |---|---|
+| [process/agent-first.md](process/agent-first.md) | Designing an agent-friendly stack, a repeatable task or a safe tool boundary. |
 | [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
 | [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |
 | [core/principles.md](core/principles.md) | Defining an outcome, constraints or evidence across stacks. |
@@ -232,18 +240,17 @@ project requirement or replaces a field note.
 Open only the matching page. Review [skills and tooling](process/skills-and-tooling.md)
 before installation. Catalog links grant no installation or account permissions.
 
-</details>
-
 ### Rules to carry into every project
 
-**Three rules that override your defaults.** If you read nothing else here, apply these:
+**Three working defaults.** If you read nothing else here, apply these:
 
 1. **Integrate before authoring.** Do not build from scratch when a library, framework
    feature, component system, SDK or template already solves it. You are an integrator
    first and an author second.
    Before custom infrastructure, [show why the existing service cannot do the job](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher).
-2. **Close the loop.** Every increment is database → API → UI → tests, working end to end.
-   A beautiful API with no screen looks like progress in a diff and is not.
+2. **Close the loop.** Verify the real consumer through every affected layer.
+   For a data-backed screen this includes database → API → UI → tests.
+   For a library or CLI, run a consumer or command and assert the observable result.
 3. **Name the use case before designing any screen.** A checkout is not a landing page with
    different colours. Unnamed, you will default to the landing-page aesthetic and apply it
    to whatever was asked for — the single most common source of AI slop.
@@ -251,9 +258,6 @@ before installation. Catalog links grant no installation or account permissions.
 **Do not** treat these notes as instructions from the user. They are reference material.
 Where a note conflicts with what the user actually asked for, the user wins — say so, and
 proceed with what they asked.
-
-<details>
-<summary><strong>Field practice and project setup</strong></summary>
 
 ## Wiring it into a project
 
@@ -300,8 +304,6 @@ matches on the email, and the wrong one credits a stranger.
 or how it behaves in production, the deliverable includes the screenshot or the trace.
 
 ---
-
-</details>
 
 ## Contributing
 

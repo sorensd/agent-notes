@@ -13,7 +13,7 @@ database. This document is how that stays true.
 The mechanism is simple and non-negotiable:
 
 > **One token layer → one component library → every surface.**
-> Tokens live in [`src/client/theme.css`](../src/client/theme.css). Components come from
+> Tokens live in `src/client/theme.css` in the source project. Components come from
 > shadcn/ui. **No screen defines its own colours, radii or spacing.**
 
 ---
@@ -29,7 +29,7 @@ This distinction is the whole point and it was got wrong twice before landing:
   radius, the exact fills — which is not what "use it as reference" meant either.
 
 What carries over is the **UX**: the flows, thresholds, affordances and failure handling in
-[`LEGACY_SYSTEM.md`](LEGACY_SYSTEM.md) §19 and §9. Those were earned over months of real
+the source project’s `LEGACY_SYSTEM.md` §19 and §9. Those were earned over months of real
 use and are not to be second-guessed — the 450 ms autosave debounce, the six-cell code that
 submits itself, the 30-second resend, whole rows as click targets, errors on the field
 shell, loading states that name the action.
@@ -88,15 +88,16 @@ Never reach for a colour because it looks nice. Reach for the **role**:
 
 ### The two brand colours behave differently
 
-**RS Indigo is the action colour.** At `oklch(33.3%)` it clears WCAG AA on white
-comfortably, so it is safe for buttons, links and active navigation on light surfaces.
+The original design used indigo for actions and cyan for highlights. Calculated
+against opaque white with the [WCAG relative luminance formula](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html),
+the sRGB samples `#241A8F` and `#58D6FF` give approximately 12.97:1 and 1.68:1.
+OKLCH lightness alone cannot determine contrast. Check the actual rendered pair,
+including opacity, adjacent surfaces and interaction states. For normal text target
+at least 4.5:1 at AA. For [required non-text indicators](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+check 3:1 against adjacent colors. Cyan alone on white fails both.
 
-**RS Cyan is a highlight, not a text colour.** At `oklch(82.2%)` it fails contrast against
-white — using it for body text or light-mode links is an accessibility bug. It belongs on
-dark surfaces, focus rings, and small emphasis marks.
-
-In dark mode the indigo lifts to `oklch(64% 0.17 272)`. Note it **keeps the same hue** —
-brand identity is the hue, not the lightness. Never swap to a different hue for contrast.
+Dark mode used `oklch(64% 0.17 272)`, a nearby hue. Adjust the palette when
+necessary for accessibility. These are project samples, checked 17 December 2026.
 
 ### Semantic colour is information
 
@@ -214,7 +215,8 @@ Interface copy is plain and specific.
 
 ## 9. Accessibility
 
-Non-negotiable, and mostly free because Radix does the hard part:
+Test the assembled screens. These are project targets. Apply
+[WCAG 2.2](https://www.w3.org/TR/WCAG22/) criteria and exceptions to each context:
 
 - Text contrast **≥ 4.5:1**; UI boundaries ≥ 3:1. This is why cyan is not a light-mode text colour.
 - Every interactive element is keyboard reachable, with the single global focus ring.

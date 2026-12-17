@@ -37,9 +37,13 @@ integrated runtime. Exercise the guard with current, stale and integrated fixtur
 
 1. Separate untrusted change checks from credentialed publishing. Review workflow
    changes and third-party actions. Limit tokens to the job that needs them.
+   In [GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+   pin reviewed actions to full commit SHAs and keep untrusted event text out of shell source.
 2. Build from recorded source, dependencies and configuration. For containers separate
    build tools from runtime files, exclude private inputs and inspect the final image.
-   See [Docker build guidance](https://docs.docker.com/build/building/best-practices/).
+   Use [multi-stage builds](https://docs.docker.com/build/building/best-practices/)
+   and [secret mounts](https://docs.docker.com/build/building/secrets/) for required
+   build credentials. Check generated layers, caches and logs for accidental copies.
 3. Record the source revision, configuration identity, artifact digest, migration
    state, check results, approver where required and previous known-good artifact.
 4. Promote verified bytes through the project's release path. Check the running

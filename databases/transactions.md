@@ -31,10 +31,54 @@ that unit. Bind the identifier to the request contents and return the prior resu
 a matching replay. A fresh request ID on every retry defeats this design.
 
 **Engine check** · Confirm transaction semantics and affected-row handling with the
-actual adapter. For D1, read [the transaction limitations](../platform/cloudflare-workers.md)
+actual adapter. For D1, read [the transaction limitations](../platform/cloudflare-workers.md#d1-batch-succeeds-when-a-conditional-update-matches-zero-rows)
 before assuming the application can branch inside a batch. For PostgreSQL consult
 [transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html). For MySQL verify the storage engine, indexes and
 [InnoDB locking reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html). Keep network calls outside a retried transaction.
+
+### D1 reservation fixture
+
+A zero-row UPDATE still succeeded and the following booking committed. In this
+SQLite example the reservation insert drives the decrement. The
+[trigger](https://www.sqlite.org/lang_createtrigger.html) aborts the statement
+on missing or insufficient inventory. Use ordinary inserts without conflict
+suppression or replacement. Each statement below belongs in a test migration.
+
+```sql
+CREATE TABLE stock (
+  tenant TEXT NOT NULL, sku TEXT NOT NULL,
+  available INTEGER NOT NULL CHECK(typeof(available) = 'integer' AND available >= 0),
+  PRIMARY KEY (tenant, sku)
+);
+CREATE TABLE reservation (
+  tenant TEXT NOT NULL, request_id TEXT NOT NULL, sku TEXT NOT NULL,
+  qty INTEGER NOT NULL CHECK(typeof(qty) = 'integer' AND qty > 0),
+  PRIMARY KEY (tenant, request_id)
+);
+CREATE TRIGGER reserve_stock AFTER INSERT ON reservation
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM stock WHERE tenant = NEW.tenant AND sku = NEW.sku
+      AND available >= NEW.qty
+  ) THEN RAISE(ABORT, 'stock unavailable') END;
+  UPDATE stock SET available = available - NEW.qty
+    WHERE tenant = NEW.tenant AND sku = NEW.sku;
+END;
+```
+
+For an isolated test, seed one unit for tenant A. Insert a reservation of one
+with a fresh ID. Expect one reservation and zero remaining. Try another ID, a
+missing SKU, tenant B and zero quantity. Each must fail without changing either
+table. The successful request ID must reject a second insert.
+
+This fixture was exercised locally on SQLite. Repeat against an isolated D1
+binding and the deployed adapter before relying on it. Authorize the actor and
+derive scope server-side, enforce quantity bounds, bind all values and protect
+both tables from bypass writes. On duplicate or ambiguous completion read the
+authoritative operation record under the same scope. Compare the full request
+and return the prior result only on an exact match. This example models successful
+takes only. Persist other outcomes if the API promises replay for them. Test
+concurrent writers, crash recovery, response loss and same-key payload conflicts.
 
 ## Choosing a concurrency strategy
 

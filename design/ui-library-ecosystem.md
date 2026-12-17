@@ -17,7 +17,7 @@ producing AI slop.
 ## 1. The central idea: you are not picking *one* library
 
 The most common mistake is flattening the ecosystem into a single ranking and picking the
-winner. These libraries do not compete — most of them stack. A production UI is a pipeline:
+winner. Several choices overlap. Check the actual dependency graph. A production UI is a pipeline:
 
 ```
         behaviour  →  design system  →  tokens  →  styling  →  motion  →  effects
@@ -33,8 +33,7 @@ Which maps to five layers:
 | **4 — Discovery / registries** | Somewhere to find a block and adapt it. | 21st.dev, shadcn registries, block libraries |
 | **5 — Complete application systems** | Everything included, one opinion, one theme model. | MUI, Mantine, Chakra, HeroUI, Ant Design |
 
-**Layer 5 is an alternative to layers 1–3, not an addition to them.** Everything else
-composes. The decision that matters is: do you own your design system (1+2+3) or do you
+**Layer 5 is an alternative to layers 1–3, not an addition to them.** Test composition before adopting components. The decision that matters is: do you own your design system (1+2+3) or do you
 adopt someone else's (5)?
 
 ```
@@ -49,7 +48,7 @@ adopt someone else's (5)?
        └──────┼──────┘
        HEADLESS PRIMITIVES
               ▼
-         shadcn/ui  ──────►  Park UI · ReUI · Origin UI
+         shadcn/ui  OR  Park UI · curated registry components
               ▼
         APPLICATION UI  ──►  YOUR DESIGN SYSTEM
 ```
@@ -64,16 +63,16 @@ freedom, animation compatibility, RSC compatibility, and maintenance activity. N
 
 | Library | React | Other frameworks | Reach for it when | Watch for |
 |---|---|---|---|---|
-| **Radix UI** | ✅ | — | The proven default; the largest body of prior art and the base most Layer-2 systems assume | Component set is stable rather than growing |
+| **Radix UI** | ✅ | — | The original console foundation | Verify current component coverage |
 | **Base UI** | ✅ | — | New high-end design system; from people behind Radix, MUI and Floating UI; unstyled, pairs with Tailwind + Motion | Younger; check coverage for the specific primitives you need |
-| **Ark UI** | ✅ | Vue, Solid | You want Radix philosophy without React lock-in; state-machine driven | Smaller React-specific ecosystem than Radix |
-| **React Aria** | ✅ | — | Accessibility is the product requirement: editors, Figma-likes, keyboard-first enterprise tools | Behaviour toolkit, not a component library — more assembly |
+| **[Ark UI](https://ark-ui.com/)** | ✅ | Vue, Solid, Svelte | You want Radix philosophy without React lock-in; state-machine driven | Smaller React-specific ecosystem than Radix |
+| **[React Aria](https://react-aria.adobe.com/)** | ✅ | — | Accessibility is the product requirement: editors, Figma-likes, keyboard-first enterprise tools | Components and hooks. Check styling and integration work |
 | **Headless UI** | ✅ | Vue | Tailwind-centric app that needs a few accessible primitives and nothing more | Deliberately small: less coverage and composability |
 | **Ariakit** | ✅ | — | Complex accessible widgets outside the common set | Less mainstream; more of your own patterns to maintain |
 
-**Default:** Radix if you want the largest ecosystem, Base UI if you are starting fresh and
-want the modern successor, Ark UI if any non-React surface is plausible, React Aria if
-accessibility is a contractual requirement rather than a goal.
+Choose a foundation against the actual controls and supported frameworks.
+Require accessibility testing with every option. Libraries cannot guarantee the
+keyboard behavior, labeling or contrast of the assembled application.
 
 ## 3. Layer 2 — copy/paste systems (you own the source)
 
@@ -83,9 +82,9 @@ That is what makes a starting point turn into a design system instead of a ceili
 
 | System | Built on | Best for | Weakness |
 |---|---|---|---|
-| **shadcn/ui** | Radix + Tailwind | The default starting point; source ownership, CSS-variable theming | Ubiquitous defaults — ship it unchanged and it reads as generated |
-| **Park UI** | Ark UI | A real design-system layer: opinionated tokens and visual language over primitives | More opinion to unlearn if you disagree with it |
-| **ReUI** | Radix *or* Base UI variants | Large SaaS: very broad registry (1,000+ components/effects claimed), animation included | Breadth over coherence — curate, don't import wholesale |
+| **[shadcn/ui](https://ui.shadcn.com/docs/changelog/2025-12-shadcn-create)** | Radix or Base UI + Tailwind | The default starting point; source ownership, CSS-variable theming | Ubiquitous defaults — ship it unchanged and it reads as generated |
+| **[Park UI](https://github.com/chakra-ui/park-ui)** | Ark UI + Panda CSS | A real design-system layer: opinionated tokens and visual language over primitives | More opinion to unlearn if you disagree with it |
+| **ReUI** | Verify each registry item | Large SaaS, motion examples | Breadth over coherence — curate, don't import wholesale |
 | **Origin UI** | Radix/Tailwind | Settings, forms, tables, filters, admin — restrained "Linear × Vercel × Stripe" feel | Not where you go for spectacle |
 | **Kibo UI** | Radix/Tailwind | Application-level components for data-heavy products, AI platforms, dev tools | Newer, smaller community |
 
@@ -206,11 +205,11 @@ page against a dashboard tells you nothing.
 
 | Product | Stack |
 |---|---|
-| **AI SaaS** | Base UI or Ark UI + shadcn + Magic UI + selected Aceternity + Motion Primitives |
-| **Developer tool** | Base UI + Park UI + ReUI + Motion Primitives — information density over effects |
-| **Premium SaaS** | Base UI + Park UI + Origin UI + Magic UI |
+| **AI SaaS** | Base UI via shadcn, selectively borrow interaction ideas from Magic UI and Aceternity |
+| **Developer tool** | Ark UI via Park UI, optional motion — information density over effects |
+| **Premium SaaS** | Ark UI via Park UI, review Origin UI layouts as references |
 | **Futuristic landing page** | shadcn + Aceternity + Magic UI + Motion Primitives |
-| **Enterprise / operational** | Base UI or Radix + your own design system, with MUI or Mantine where they genuinely save time |
+| **Enterprise / operational** | Base UI or Radix + your own system, or evaluate MUI or Mantine as an alternative |
 | **Operational console (ours)** | Radix via shadcn/ui + Tailwind tokens + CSS transitions first — see framework-selection.md §3 |
 
 A defensible new-product default:
@@ -219,7 +218,7 @@ A defensible new-product default:
 Recommended stack
 ─────────────────
 Foundation:        Base UI (or Radix, for ecosystem weight)
-Design system:     Park UI or shadcn/ui — source you own
+Design system:     shadcn/ui using the chosen foundation
 Styling:           Tailwind + CSS variables (one token layer)
 Motion:            Motion + Motion Primitives
 Visual effects:    Magic UI / Aceternity — landing surfaces only

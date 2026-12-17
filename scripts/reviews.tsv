@@ -1,0 +1,36 @@
+CONTRIBUTING.md	d51a29b6b203f8a310740b61e31fe84c4d1c4725abb3b49698a825e6b409dcbe	Separate original incidents from reproducible corrections and require both indexes.
+INSTALL.md	0ac89328ea00f72bc0f781e2741ef770a04d417de1344bfd4917aba817736557	Replace machine-specific shared paths with client discovery and reviewed updates.
+README.md	b43825e7217dfd6ccfe649245938ccb785a439161f7f5a99bf998425ef54f95a	Expose both route tables, add symptom links and reconcile index claims with corrected field notes.
+SKILL.md	63dbb761833d67c44d319e60dbf03e0765af49010fce8cdcd46c59c745a5e1cf	Align license metadata and scope of defaults with the prose, code and real consumer.
+ai/retrieval-and-evaluation.md	b5ba2d5fcb4a9643aac68510ab4304de3f6039a54e78e54d664d3d558f43c12e	Count all spend and handle zero successes explicitly.
+backend/services.md	7ce049cfb28790a847f7dd5ec15f604f87aed815727b8e1cb1321b8535b1e0b2	Fence cancellation and generation in one conditional publication, including external retries.
+databases/transactions.md	48ae741d711355982cc37b26e1a194744fe5c7968ff5ff9d3bc8a178e1086d97	Replace split compensation with the executable atomic reservation counterexample.
+design/design-system.md	dc830188d70ac870ac0348e5b6af15e41a7435de4d3cbdef491de7b8f972d6c1	Keep external project path examples and calculate actual color contrast from sRGB.
+design/framework-selection.md	a6114f5728a2fd4a04577495d9268dbcbe345d3e919fc31238fd3d5b085c4233	Retain the SPA choice and replace popularity assumptions with per-route tradeoffs.
+design/ui-library-ecosystem.md	634c096e11e88e210ff61207b9c6737bee589451f715410cb38205129c1ad109	Scope ecosystem comparisons to a dated survey, verify foundations and remove unsubstantiated counts.
+design/ux-patterns.md	dbc3c644756da98300b06093eed7a9905510c7f881959230be2781248d859ca5	Keep the false dirty signal and replace fragile timers with edit ownership, conflicts and accessible input tests.
+engineering/api-versioning.md	e2f20379eb233db496f9dbc83378f7960bfe6c17f82142459380701f5119747a	Scope the original path convention and separate Deprecation and Sunset wire formats.
+engineering/closed-sign-in-otp.md	fc99ee04f97a08870be1da8b5f5b06f6cd178a9dc2669a9c5265c7ae9742e190	Distinguish two membership profiles, assurance limits, resend and recipient lockout.
+engineering/coding-agent-instructions.md	3ae57db87463a3b24593fe4f739d645d3305f91379dc94a3e70aa37ad24005a9	Separate authorization and sign-in, retain the 101-line case and require atomic visibility.
+engineering/cross-host-impersonation.md	a118f403caf45539261ce3f785b31c195586889bbbdf2e1b8fd99f7bdab06af6	Keep the two-window failure and POST solution, add live authorization, browser binding and revocation.
+engineering/ffmpeg-backfill.md	a6efe2b6c7c8d6f65e7da2c9b778d7420e2e361ce4036ca4eda3653e265e3064	Scope media transformations to supported inputs while retaining the measured benchmark.
+engineering/roles-vs-capabilities.md	8b0243182ebb2b7bc0e2b1067c23cb13ff1eafc725734ddbb2e27c9709317a3c	Prevent a single assignment from granting broad authority and test membership removal.
+frontend/accessibility.md	95fe132802a5025f6ae03439ace93548600f3be75511366099ae2dbd91cdbd77	Replace inherited time and focus heuristics with genuine input and early-edit tests.
+infrastructure/recovery.md	b7e6659361146d096504d2f64d230aa291096437abd2848378626b4094d4f982	Clarify physical backup timeline and continuous WAL requirements for recovery.
+infrastructure/releases.md	965f48f0e8a848c7eea5f20c5954278fe8bd4b7b09b7a7e3de3d0a90e5c7f937	Specify immutable action pins, untrusted events and Docker build credential handling.
+platform/aws/README.md	c3569255eb9dbcdf60a561a1ee515afbbf9cee194f5b667d563f84e6de4cc0ab	Match the AWS catalog terminology for observability.
+platform/cloudflare-workers.md	a6dbeaa8fe5cacddcafea8f6273fbfae66a0489e5dac4ab163bc8d231e51f0a9	Retain incident aliases and upgrade evidence. Correct origin diagnosis, cache boundaries, generated binds, row cursors, grants, reservation, Worker runtime and close-code assumptions.
+platform/customer-safe-deployments.md	aabef36883243f1af7f4d5a7f2eee37e83afde7b768862a3aac5a5fcda5d6daf	Preserve original cleanup batch and unpaid rollout measurements, separate activation from housekeeping.
+platform/fast-data-hydration.md	a9a33cf6d860cccc0d0a33923533cd258b51e8cdc29b1a845fee216e8dc83f99	Keep measured cold paths and distinguish locality, authority, invalidation and brittle query plan heuristics.
+platform/firebase/README.md	4c22e636fc74d740f4d05060c4338be48d38ed5327cdab41ff2d40857555f5ed	Identify service and edition using the published Firebase skills.
+platform/shopify.md	32bbb552f63e735d0f803af88394fd7814544cd72c97e64b54267e065ff369a0	Keep observed image failures and contradictory counts, limit catalog conclusions and verify real image delivery.
+platform/stripe/README.md	efa2c84c510aee55f784d863ad45cd4efd41b610046b18532c805d81bea74f5a	Point to the specific Stripe integration skill.
+platform/vercel/README.md	2faa5f7d3e615f4b2e41f324db9bb8a852c493c85fe19aeef0ef036a6a1fd536	Distinguish the React directory from its declared Vercel skill name.
+process/multi-model-orchestration.md	ab1ec63bc9acd595a4c789b78da5f8175717fe0df7823fd9be29d810531a0de0	Preserve the pnpm collision and handoff incidents without predicting behavior across releases or models.
+process/parallel-agent-slices.md	40611839024eed194c3e8a4bc5e4606cf54fcdf04430d3b132d89f2c7d5dea27	Preserve worktree counts, coordinator stall and post-merge failure. Correct glob replacement, ownership, CLI and migration gates.
+process/skills-and-tooling.md	b781dd4f355695f29508848cda5ff827a279484cc03c13a7d96e04baba40c2c7	Retain scanner scores as local history, qualify unsourced rates and require isolated review.
+project-starter.md	da905453e7b73bdc9a3ebc68ba31589895228b30ed0ab8172e6177a2b62892c4	Inspect before writing to a clone target and distinguish denial telemetry from business mutation.
+security/identity.md	348591ca6d7cb30c82edaf0efcdb7c9471d8cbb0d269b76e22e770c47ca3da81	Apply the selected audience profile and avoid treating email as universal assurance.
+security/review.md	777e28ca50f24e1bec449ea1f3fac12e8ed62102b6a292c799965358496ca8ca	Test rejected protected effects separately from permitted denial telemetry.
+templates/implementation.md	a4f067cb28419d7786341af6662c739ad905eef53d2bff875e57da82e341dc08	Render placeholders as visible text while retaining the former anchor.
+testing/strategy.md	609889c6c64edd710673ac9b12fce8f1918572ee1e2df7898deba57e4639e23a	Exercise the last revoked grant and separate load shedding from speedup claims.

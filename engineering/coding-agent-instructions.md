@@ -557,7 +557,7 @@ Always investigate what the platform already provides before adding custom infra
 
 # 18. AUTHENTICATION MUST NOT BE INVENTED
 
-Do not write authentication from scratch unless explicitly required.
+Use a maintained authentication implementation. Escalate unsupported requirements for specialist review.
 
 Prefer established solutions such as:
 
@@ -570,7 +570,7 @@ Prefer established solutions such as:
 - Auth0
 - Cognito
 - Shopify authentication
-- OAuth provider SDKs
+- [OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html) SDKs for sign-in. OAuth authorization alone does not authenticate a user.
 
 Never invent:
 
@@ -633,15 +633,19 @@ could appear complete after the first 100. The adapter also discarded currency
 codes. The review identified a code path, not a confirmed production loss.
 
 **Cause.** The query paginated orders, but each order had its own line cursor.
+See [Shopify GraphQL pagination](https://shopify.dev/docs/api/usage/pagination-graphql).
 An untyped mapper treated missing edges as an empty array. A schema applied to
 the converted object could no longer distinguish missing, truncated or foreign
-currency data. Strict mode still permits explicit `any` and unchecked JSON.
+currency data. [noImplicitAny](https://www.typescriptlang.org/tsconfig/noImplicitAny.html) still permits explicit `any` and unchecked JSON.
 
 **Fix.** Parse untrusted input as `unknown` and validate fields before conversion.
 For signed webhooks, verify the original payload before narrowing or stripping
 fields. Check currency and integer minor units. Follow every nested cursor,
 reject repeated cursors and mixed revisions, and fail closed on incomplete data.
-Commit the order and all line batches atomically before recording payment.
+For an import, publish the order and complete line set atomically. If the set
+cannot fit one transaction, stage isolated batches and publish only the verified
+revision. Retain provider receipts durably even if allocation must wait. Reconcile
+by scoped source ID, transaction, currency and amount before booking once.
 See [D1 statement limits](../platform/cloudflare-workers.md#d1s-100-bound-parameters-count-every-column-not-the-ones-you-set).
 
 Apply the same rule to browser messages and saved payment evidence. Explicit

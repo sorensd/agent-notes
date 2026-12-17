@@ -30,10 +30,14 @@ requester. Recheck access when generating and downloading. Expire the result.
    output under the attempt ID. Publish only if the claim still owns that generation.
 4. Distinguish retryable timeouts from invalid input. Bound attempts and elapsed time,
    add jitter, respect upstream limits and keep failed jobs inspectable for safe replay.
-5. Check cancellation before publishing. Delete orphaned output separately. Alert on
+5. Commit publication with one conditional transition matching tenant, job, running
+   state, generation, unexpired lease and no cancellation. Require one affected row.
+   A separate cancellation read races the final write. For external work, atomically
+   enqueue the effect in an outbox with a stable ID. Define the cancellation cutoff,
+   deduplicate at the provider or reconcile before retry. Delete orphaned output separately. Alert on
    oldest waiting job and jobs without a terminal result.
 
-**Failure drill** · Kill a worker after upload but before completion. Restart two
+**Failure drill** · Pause A after its last read, cancel or reassign, then resume A. Assert zero stale publications. Kill a worker after upload but before completion. Restart two
 workers. Confirm only one result becomes visible, stale workers cannot overwrite it
 and a revoked user cannot fetch it. Repeat with a failed queue publish.
 

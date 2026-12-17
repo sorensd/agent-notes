@@ -40,5 +40,7 @@ unapproved actions as blocking failures. Inspect the first failed stage before t
 
 Compare models with the same fixtures, prompts, tool permissions and retrieval snapshot.
 Record prompt and model versions, repeated-run variance, p95 latency, retries, tool cost
-and total cost divided by successful tasks. Test a cheaper model on low-risk routes.
+and total cost divided by successful tasks. Include failed attempts
+and retries in cost. With zero successes show spend, attempts and zero successes,
+and mark unit cost undefined. Test a cheaper model on low-risk routes.
 Retain a known-good configuration and rerun the affected cases after changes.

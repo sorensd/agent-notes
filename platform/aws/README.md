@@ -4,7 +4,7 @@
 
 ## Accounts, infrastructure and services
 
-Start with the core identity, monitoring or database sections. Consult specialized
+Start with the core identity, observability or database sections. Consult specialized
 skills for the actual service. Verify account, role, region and resource owner.
 
 For a queue consumer compare visibility timeout, processing deadline and replay path.

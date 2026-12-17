@@ -8,8 +8,8 @@ looked fine in isolation; the product felt slow.
 **Cause.** Not one bug but a pattern, and every part of it is invisible in a diff:
 
 - A screen opened **six to twelve API calls**, one per panel, each doing its own D1 query.
-  On Workers every D1 query is a round trip to the database's region, so a screen paid for a
-  dozen round trips in series before it could paint.
+  Our serial path paid a round trip per call. Placement, replicas, batching and
+  independent parallel reads change that cost. Measure the waterfall.
 - Aggregates were **one `COUNT(*)` per number** instead of one grouped scan
   (cloudflare-workers.md #10).
 - The shell did **database work on the page-load path**: settings, schema self-heal, session
@@ -21,37 +21,46 @@ looked fine in isolation; the product felt slow.
 Individually each was a small choice. Together they are why hydration felt like reading the
 whole database on every click.
 
-**Fix.** Treat performance as a requirement with tests, not a tuning pass at the end. These
-rules are portable to any Workers + D1 project.
+**Fix.** Treat performance as a requirement with tests. The budgets and architecture
+below are starting points from those systems. Recheck them with your own workload.
 
 ## Data placement
 
-- Create the D1 primary with a `--location` hint in the region where users are (`apac`, `weur`,
-  …) and **enable read replication** (dashboard → D1 → Settings; no wrangler command). Check
-  with `wrangler d1 info`: `running_in_region` and `read_replication.mode`.
-- Use the **D1 Sessions API** on every request (`env.DB.withSession(bookmark ?? "first-unconstrained")`),
-  pass the bookmark back to the client in a header, so reads hit the nearest replica and a
-  client never sees its own write disappear.
-- Hot configuration (settings, pricing, feature flags) comes from KV or an in-memory
-  per-isolate cache keyed by tenant **and origin** (#5), never from D1 on the request path.
+- Choose [D1 placement](https://developers.cloudflare.com/d1/configuration/data-location/)
+  for the actual workload and jurisdiction. A location hint such as `apac` or
+  `weur` is a preference. Verify the observed region.
+- Evaluate [read replication](https://developers.cloudflare.com/d1/best-practices/read-replication/)
+  with realistic lag and latency. With Sessions, `first-unconstrained` permits
+  a potentially stale first read. Use `first-primary` when the first read must
+  start on the primary. Continue a logical sequence with its latest returned
+  bookmark. Avoid replacing it with an older concurrent response. A bookmark
+  gives a consistency floor, without ensuring the nearest replica or latest
+  global state. Test a write followed by a read from another region.
+- [KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) is eventually
+  consistent. Cache only data with a defined staleness tolerance. Scope by tenant,
+  origin, visibility and version. Recheck permissions, price, stock and balance
+  against authoritative state in the operation that needs them.
 
 A database-free HTML handler may still follow the backend placement. Verify document
 execution geography separately; see [edge-local shell placement](cloudflare-workers.md#a-database-free-shell-can-still-travel-to-the-database-region).
 
 ## Queries
 
-- **Ceiling: three D1 round trips per request**, and those go through `db.batch()`. A handler
-  that needs more is redesigned. Make the ceiling a test, not a code comment (below).
+- **Project budget of three D1 round trips per request.** Batch compatible
+  statements and measure SQL work separately. Three is a target, not a platform limit.
 - **Keyset pagination with an explicit column list** on every list. No `SELECT *`, no unbounded
   reads, no `OFFSET` past the first page.
-- **One grouped scan per aggregate set**: `SUM(CASE WHEN …)` over the rows the screen already
-  needs. Per-row counts come from one grouped query over the page's ids.
+- **Compare grouped scans with selective indexes.** Count matches with
+  `COUNT(CASE WHEN … THEN 1 END)`. Group per-row counts over the scoped page IDs.
 - **No N+1**: explicit joins; do not use an ORM's lazy relational loader inside a handler.
-- **Every query has an index**, and every migration ships a test that runs
-  `EXPLAIN QUERY PLAN` for the queries it introduces and fails on `SCAN TABLE` against any
-  large or tenant-scoped table.
-- State that needs serialization (a booking slot, a wallet balance, a conversation) lives in a
-  Durable Object and is written to D1 once; it is not read-modify-written through D1.
+- Review [SQLite query plans](https://www.sqlite.org/eqp.html) against representative
+  cardinalities. Our string guard accepted `SCAN v USING INDEX v_k` and rejected
+  `SCAN v USING COVERING INDEX v_k`. Both can scan the full index. Plan text
+  changes across versions. Review unexpected scans, sorts and missing indexes,
+  then enforce measured row and latency budgets.
+- Choose one transactional authority for each invariant. A Durable Object can
+  coordinate a conversation. D1 can also enforce conditional writes and constraints.
+  Avoid unprotected read-modify-write across calls. See [transaction examples](../databases/transactions.md).
 
 ## API shape
 
@@ -59,11 +68,13 @@ execution geography separately; see [edge-local shell placement](cloudflare-work
   (`GET /api/v1/screens/<name>`) that returns everything the first paint needs, assembled
   server-side with the batched queries above. Panels never fan out into their own calls on
   load; details load on demand from a separate endpoint.
-- Loader responses carry an **ETag**; unchanged data returns 304. The payload contains only the
-  fields the screen renders.
-- **Push, not polling.** Live panels (inbox, calendar, balances) subscribe over WebSocket to a
-  Durable Object that broadcasts on change. If a poll must exist, it is one call every 30 s or
-  more against a cached response, never one call per panel.
+- For conditional GETs, authorize before comparing [If-None-Match](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2).
+  Return 304 only on a matching representation. Include scope, locale and relevant
+  versions in validators, and set appropriate private cache controls.
+- **Push for live panels.** Authenticate and authorize subscriptions, recheck access
+  on changes and recover missed events from a cursor or snapshot on reconnect.
+  A single cached poll every 30 seconds or slower was a fallback in one system.
+  Omit polling wherever the project requires push-only delivery.
 
 ## Frontend
 
@@ -71,7 +82,8 @@ execution geography separately; see [edge-local shell placement](cloudflare-work
   one screen request; links prefetch on hover and intent.
 - A client cache with **stale-while-revalidate** (TanStack Query or equivalent) so returning to
   a screen paints from cache instantly and refreshes in the background.
-- **Optimistic updates** for the frequent writes; skeletons that match the real structure.
+- Use optimistic updates for reversible edits with rollback and conflict handling.
+  Keep financial outcomes pending until confirmed. Match skeletons to the real layout.
 - Code split per route; set a first-load JavaScript budget (≈150 KB gzipped for a console)
   and fail the build when it is exceeded.
 
@@ -112,7 +124,8 @@ same server checkout repeatedly also hid behind one apparently simple browser re
 - **Measure action readiness as well as page load.** Record cold/warm route bytes, request
   waterfalls, click-to-feedback, click-to-usable and long tasks on a representative phone.
   Use explicit project budgets and test regressions. Useful starting targets: visible
-  feedback within 100 ms, p75 INP at most 200 ms and p75 LCP at most 2.5 s; provider latency
+  feedback within 100 ms and [Core Web Vitals](https://web.dev/articles/vitals)
+  p75 INP at most 200 ms and p75 LCP at most 2.5 s. Provider latency
   gets its own measured budget, never an invented guarantee. Keep browser and server timing
   evidence separate; an offline delay simulation is not a production latency measurement.
 - **Acceptance includes failure.** Test slow/blocked SDKs, retry without unhandled promises,
@@ -264,16 +277,23 @@ See [parallel-agent slices](../process/parallel-agent-slices.md).
 
 ## The two tests that make it stick
 
+Use [D1 result metadata](https://developers.cloudflare.com/d1/worker-api/return-object/)
+with a seeded high-cardinality fixture. Fail on missing metrics, verify result
+contents and record plans for diagnosis. Compare p95 latency separately over
+representative runs. The example uses project-specific test helpers.
+
 ```ts
-// 1. Query-plan test per migration: no table scans on tenant-scoped tables.
+// 1. Read-only fixtures in an isolated database, including the largest tenant.
 for (const q of queriesIntroducedByThisMigration) {
-  const plan = await db.prepare(`EXPLAIN QUERY PLAN ${q.sql}`).bind(...q.params).all();
-  const scans = plan.results.filter((r) => String(r.detail).startsWith('SCAN ') && !r.detail.includes('USING INDEX'));
-  expect(scans, q.name).toHaveLength(0);
+  const stmt = db.prepare(q.sql);
+  const bound = q.params.length ? stmt.bind(...q.params) : stmt;
+  const { results, meta } = await bound.all();
+  expect(results, q.name).toEqual(q.expected);
+  expect(meta.rows_read, q.name).toBeLessThanOrEqual(q.maxRowsRead);
 }
 
-// 2. Query-count ceiling per screen loader: wrap the D1 binding and count calls.
-const counted = countingD1(env.DB);              // proxies prepare/batch and increments a counter
+// 2. Count actual execution calls including sessions. prepare alone does no I/O.
+const counted = countingD1(env.DB);
 const res = await app.request('/api/v1/screens/today', { headers }, { ...env, DB: counted });
 expect(res.status).toBe(200);
 expect(counted.roundTrips).toBeLessThanOrEqual(3);  // batch() counts as one

@@ -1,5 +1,7 @@
 # Running several agent slices in parallel (worktrees)
 
+Git, CLI and test-runner references reviewed 17 December 2026. Treat the timings as field observations.
+
 One day, six merged slices, four of them built simultaneously by agents in isolated git
 worktrees. It worked — and every friction point below cost real time. Read this before
 fanning out.
@@ -17,7 +19,8 @@ authorized parallelism and bound context, handoffs and verification.
 - **Give each agent a strict "do not" list**: no independent merge/deploy, no edits to the
   build stamp / shared changelog / issues log (the release owner finalises), no touching other
   worktrees. Commit only the owned slice for handoff; push only within the authorized scope.
-- **Exclude worktrees from the test glob** (`vitest` `exclude: ['**/.claude/**']`) and
+- **Exclude worktrees from the test glob** (for [Vitest](https://vitest.dev/config/exclude),
+  extend `configDefaults.exclude` with the worktree glob such as `**/.claude/**`) and
   gitignore the worktree directory *before* the first run. Otherwise the main checkout's
   test run collects every worktree's suites and runs them against the wrong worker (62
   files, 168 "failures", all noise), and a snapshot commit indexes the worktrees as
@@ -25,11 +28,11 @@ authorized parallelism and bound context, handoffs and verification.
 
 ## While they run
 - **A coordinator can stall silently.** One agent that had spawned three sub-agents never
-  resumed after they finished — no error, no notification, 40 minutes idle. Watch the
-  tree's most-recent-edit time; if it is far older than the last sub-report, take over:
-  gate the tree yourself and ship, or launch a fresh agent with the same brief.
-- **Rebase small onto big.** Land the slice with the largest, most invasive diff first
-  (the restyle), then rebase the small ones onto it — never the reverse. Resolve by
+  resumed after they finished — no error, no notification, 40 minutes idle. Use a
+  bounded wait and confirm job status and ownership before takeover. Old file
+  timestamps alone cannot tell you whether a publisher is still running.
+- **Rebase small onto big when dependencies allow.** Landing the large restyle
+  first worked here. Follow actual dependency order and coordinate any rebase. Resolve by
   keeping both intents: the restyle's markup *and* main's functional change.
 - **A moved folder is a semantic conflict git won't flag.** After `dashboard/ui/*` moved to
   `components/ui/*`, every branch cut earlier compiled against a path that no longer
@@ -69,19 +72,22 @@ ship independently; work that changes a shared application belongs to its active
 ## Gating and shipping
 - **Build before test when tests read `dist/`** (per-host SPA document tests). In a fresh
   worktree, `test` before `build` fails with empty documents.
-- **Merge by PR number, not branch**, immediately after creating the PR — the branch lookup
-  lags. Don't pass `--delete-branch` from a checkout where `main` lives in another
-  worktree: it tries to check out `main` locally and reports a failure after a successful
-  merge.
+- **Identify the PR by number.** The branch lookup lagged in our run. Wait for
+  required reviews and checks. Where authorized, bind [the merge](https://cli.github.com/manual/gh_pr_merge)
+  to the reviewed head with `--match-head-commit`. Local branch deletion tried
+  to switch to main in another worktree and failed after a successful remote merge.
+  Verify remote state before any retry. Keep cleanup separate.
 - **Use one designated release worktree** (with `node_modules`) for the integrated candidate,
   based on current main. Never switch the main checkout while another agent is editing it;
   the release owner alone integrates, builds and publishes, then reconciles the final main.
-- **Apply the remote migration before the deploy**, then query the remote DB for the thing
+- **Apply only approved backward-compatible expansion migrations before rollout** when required by the release plan. Defer destructive contraction until older readers and rollback no longer require the old schema. Then query for the thing
   the migration promised (the roles left, the columns added, the permissions seeded).
-- **Verify the live version stamp** after every deploy. It is the only check that catches a
+- **Verify the live version stamp** after every deploy. It caught a
   chain that quietly redeployed the previous build.
 - Shell gotchas that bit: `grep -c` exits 1 on zero matches (under `pipefail` that kills a
-  chain — use `! grep -q`); piping a gating command into `tail` masks its exit code.
+  chain). Distinguish status 1 from an actual error. Blind inversion can hide errors.
+  Without pipefail, piping a gating command into tail can mask failure. Check the
+  producer status explicitly.
 
 ## Orchestrating many agents on one feature — what actually worked (2026-09)
 
@@ -91,8 +97,8 @@ parallel subagents. The pattern that held:
 - **Foundation first, then fan out.** One agent builds the schema + the security/scoping spine + the
   first vertical slice, and its report states the EXACT table/column names and the scoping call. Only
   then fan out — every later slice builds against a fixed, named contract, never a guess.
-- **Put ALL of a feature's new tables in ONE migration in that foundation slice**, even tables whose
-  API/UI land later. Parallel slices then add API/UI only and never race on migration numbers. When a
+- **One foundation migration** covered the agreed tables in this feature.
+  Keep incompatible changes separate and stage only approved schema. Parallel slices then add API/UI only and never race on migration numbers. When a
   later table genuinely needs its own migration, hand each agent its number explicitly.
 - **Branch fan-out slices from the integrated tip, not a stale base.** Slices cut from an old base
   re-conflict on every shared file forever; branch them off "what's deployed now".
@@ -112,7 +118,7 @@ parallel subagents. The pattern that held:
   if the feature already ships — several did, beating duplicated code.
 
 ### SCAR: `git stash` is shared across all worktrees of a repo
-Each agent gets its own worktree (separate index/HEAD) but they SHARE one `.git`, and `refs/stash` is
+[Linked worktrees](https://git-scm.com/docs/git-worktree) have separate indexes and HEADs but share common repository data. `refs/stash` is
 global. Concurrent `git stash`/`pop` across agents scrambles the stack: an agent's tree fills with a
 sibling's changes and its own edits vanish. **Rule: never `git stash` in a multi-worktree/multi-agent
 setup** — commit to the branch, or use patch files / a scratch branch. Put the ban in every agent

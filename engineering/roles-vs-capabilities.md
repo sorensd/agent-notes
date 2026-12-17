@@ -21,7 +21,8 @@ of the live capabilities their organisation holds ∪ the standing extras. Nothi
 ever looked up from the roles table, so N capabilities × N kinds never touch the matrix.
 Capability gates are enforced server-side (`requireCapability(family)` → 403), not just
 hidden in the UI. A staff-only permission key can never be granted through a capability —
-validate on write.
+validate on write and enforce the permitted set again at use. Require live tenant
+membership and object scope before combining any grants. Denials override grants.
 
 **What stays code:** a brand-new portal *module* (new screens) is a drop-in plugin; the
 catalogue points at it by id. Everything else — new kinds, what they grant, who has them —
@@ -33,5 +34,7 @@ near-empty app — correct by design, but indistinguishable from a broken/old bu
 testing. Two lessons: (1) when a "the new features didn't show up" report arrives, check the test
 account's capabilities/data before suspecting the deploy; (2) don't gate MUST-SEE work purely on a
 capability flag — if a partner was actually assigned an order but lacks the capability that unlocks the
-"My Work" section, they can't see work they were given. Gate on "has assigned work OR holds the
-capability", or make assignment imply the capability.
+"My Work" section, they can't see work they were given. If policy allows, show “My Work” for authorized assignments
+or the relevant capability. Verify each record separately. Otherwise block incompatible
+assignments and explain how to remediate them. Never grant organization-wide authority
+implicitly from one assignment. Test a revoked member and an assignment in another tenant.

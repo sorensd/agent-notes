@@ -32,9 +32,9 @@ still occupied a host and its service timer was still enabled for the next boot.
 
 | User outcome | Smaller solution | Evidence and boundary |
 |---|---|---|
-| Fast private photo grid and zoom | Authorize first, transform the requested size with Cloudflare Images, cache the result by source version and preset. | Shipped. A synthetic 4K photo produced three WebP sizes in the Worker simulator. A second thumbnail request hit cache. A separate fixed PNG verified the live binding. No bulk photo backfill required. |
+| Fast private photo grid and zoom | Authorize first, transform the requested size with [Cloudflare Images](https://developers.cloudflare.com/images/transform-images/bindings/), scope caches by tenant, asset, source version and transform preset. Reauthorize every hit. | Shipped. A synthetic 4K photo produced three WebP sizes in the Worker simulator. A second thumbnail request hit cache. A separate fixed PNG verified the live binding. No bulk photo backfill required. |
 | Posters or short video previews | Check Media Transformations against the actual input distribution. | The size check alone excluded nearly half of the videos. A working small clip would not have established coverage. |
-| Adaptive video | Compare managed streaming with the existing player and its bandwidth and dropped-frame controls. | Cloudflare Stream was a separate subscription, not something to enable on the user's behalf. Evaluated, **not deployed**. |
+| Adaptive video | Compare managed streaming with the existing player and its bandwidth and dropped-frame controls. | [Cloudflare Stream](https://developers.cloudflare.com/stream/pricing/) was a separate subscription in that deployment, not something to enable on the user's behalf. Evaluated, **not deployed**. |
 | Occasional original-quality viewing | Offer the existing original explicitly where download rights, byte ranges and browser codec support allow it. | A design option, not a shipped feature. An original is not an adaptive rendition. Never silently fetch it when a preview fails. |
 
 We also turned a preference for nearby processing into a legal residency requirement.
@@ -79,7 +79,7 @@ filter graph, but selected it only for a particular SDR UHD input **at most 60 s
 long**. Our 12-second UHD benchmark always qualified. A 61-second version of the same
 clip did not. Even an ordinary 1080p source missed that path.
 
-**Fix.** For compatible inputs, open the original once, split decoded frames, scale and
+**Fix.** For compatible inputs, open the original once, [split decoded frames and scale](https://ffmpeg.org/ffmpeg-filters.html) then
 encode the renditions in one graph. Preserve a full-resolution branch. Share an
 uncompressed intermediate for smaller outputs; never transcode a compressed rendition
 into the next. Budget threads across the graph, not once per output. Keep an explicit

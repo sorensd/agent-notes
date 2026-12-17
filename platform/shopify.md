@@ -7,16 +7,20 @@ working method. Re-verify version-specific claims against the store you are on.
 
 ## Read the store before designing anything
 
-A Shopify storefront leaks everything you need for a grounded concept without admin access:
+In this project the public storefront provided enough material for an initial concept.
+Treat these observations as leads with a date and market, never a complete audit.
 
-- `https://<store>/products.json?limit=250` — every product with handles, variants, prices,
-  `compare_at_price`, images, tags, `body_html`. Page with `&page=2`.
-- `https://<store>/collections.json` and `/collections/<handle>/products.json` — the
-  collection structure and membership.
-- `Shopify.theme = {...}` inside the homepage HTML — theme name, schema version, role.
-  (Mother of Strays: Dawn 15.2.0.) Match that exact Dawn tag as the base.
-- Installed apps show in the HTML too: a `JudgemeStar` font-face meant reviews were already
-  on Judge.me; no subscription app markup meant none was installed.
+- `/products.json?limit=250` and `&page=2` exposed handles, variants, prices,
+  `compare_at_price`, images, tags and `body_html` in this sample. `/collections.json`
+  and `/collections/<handle>/products.json` suggested membership. Availability, fields
+  and coverage can vary. For a known product use the [locale-aware Ajax endpoint](https://shopify.dev/docs/api/ajax/reference/product).
+  For authorized listings use the [Storefront products query](https://shopify.dev/docs/api/storefront/latest/queries/products)
+  and paginate in the intended buyer context. Reconcile completeness against an
+  authorized merchant export or Admin source. Respect access and usage limits.
+- `Shopify.theme` in the homepage suggested Dawn 15.2.0. Confirm the deployed code,
+  merchant settings and app blocks before selecting a baseline.
+- A `JudgemeStar` font pointed to Judge.me. Assets can linger after uninstall.
+  Missing subscription markup cannot rule out an installed app. Verify in admin.
 
 Do this before writing a line of design. It is what let the concept use real names, pack
 sizes, prices and photos, and what surfaced the two findings that mattered most to the
@@ -27,39 +31,58 @@ client (below).
 - **Compare-at prices were systematically 2–3× the selling price** on nearly every variant.
   Showing them would have been misleading. Rule: never render `compare_at_price` until the
   client confirms it is a genuine former price; gate it behind a theme setting default-off.
-- **Most lead images were AI-generated** (filenames `ChatGPT_Image_*`, `Gemini_Generated_*`),
-  but the real studio shots were still in the galleries behind them for 20 of 31 products.
-  Count by filename, report the list, let the client reorder in admin. 16 products had only
-  AI images and need a shoot. Filename is a heuristic, say so.
+- **Lead photos needed review.** Filenames such as `ChatGPT_Image_*` and
+  `Gemini_Generated_*` suggested generated imagery. The original notes reported
+  studio shots in 20 of 31 galleries and 16 products with only generated images.
+  Those counts cannot both describe disjoint groups of the same 31 products.
+  Recount by stable product and media ID, verify provenance with the merchant,
+  then reorder confirmed shots or scope a shoot. Filenames alone prove neither origin nor rights.
 
-## CDN image sizing does not work on `/files/` paths
+<a id="cdn-image-sizing-does-not-work-on-files-paths"></a>
 
-`?width=800` resizes images under `cdn/shop/products/…` but **not** images uploaded to
-Content → Files (`cdn/shop/files/…`): the CDN returns the original bytes whatever you ask.
-Neither `format=` nor the store-domain path helped. For a self-contained concept file we had
-to resize locally (Pillow in a throwaway venv; the machine had no ImageMagick/ffmpeg).
-Budget for that if you embed images.
+## When a Shopify Files image ignores a width change
+
+In the October test, `?width=800` worked on `cdn/shop/products/…` while the tested
+`cdn/shop/files/…` images returned original bytes. Changing `format=` or the
+store-domain path did not help. For a self-contained concept the team resized
+locally with Pillow in a throwaway venv because ImageMagick and ffmpeg were unavailable.
+The asset and cause have not been independently reproduced.
+
+Shopify documents a resize on a [Files image object](https://shopify.dev/docs/api/liquid/objects/images)
+using [image_url](https://shopify.dev/docs/api/liquid/filters/image_url).
+For a known raster wider than 800 px, compare the original against the response for
+`{{ images['banner.jpg'] | image_url: width: 800 }}`. Check status, final URL,
+format, decoded dimensions and transferred bytes under equivalent request headers.
+A different URL or a smaller encoded file alone cannot establish a resize. If the
+browser still shows a larger image inspect `currentSrc`, pixel density and `sizes`.
 
 ## Concept before theme
 
 The approved-concept page was one HTML file (Tailwind browser build + two Google Fonts), then
 a fully inlined 5.5 MB build for sharing. Lessons:
-- The Tailwind 4 browser build cannot `@apply` your own component classes, only utilities.
-- Its preflight zeroes `<dialog>` margins; restore `margin:auto` or dialogs sit top-left.
-- A horizontally scrolling row inside a grid item blew the page to 854 px on phones; grid
-  and flex children need `min-width: 0`. Check `scrollWidth === clientWidth` at 375 px.
-- Two literal U+FFFD characters inside Tailwind's JS blocked the artifact publisher; escape
-  them as `�` when inlining.
+- The Tailwind 4 prototype failed when applying a component class. Use
+  [`@apply` with available utilities](https://tailwindcss.com/docs/functions-and-directives)
+  and compile production styles. The [Play CDN](https://tailwindcss.com/docs/installation/play-cdn)
+  is for development.
+- [Preflight](https://tailwindcss.com/docs/preflight) resets margins. In this prototype
+  restoring `margin: auto` on `<dialog>` fixed top-left placement. Check computed styles.
+- A horizontally scrolling row inside a grid item blew the page to 854 px on phones; the
+  affected grid or flex child could shrink with `min-width: 0`. Check `scrollWidth === clientWidth` at 375 px.
+- Two literal U+FFFD characters inside Tailwind's JS blocked the artifact publisher; check
+  the source encoding first. In JS strings the ASCII escape `\uFFFD` preserves an
+  intentional replacement character. It cannot recover lost source bytes.
 - The client rejected a full-page colour background instantly. Colour goes on tiles,
   panels, badges and buttons; the page stays white or near-white. Ship a colourway picker
   with several options rather than arguing one.
 
 ## Theme build method (Dawn child, orchestrated)
 
-- Base = the exact Dawn tag the store runs, committed untouched as the first commit, so
-  every change is diffable and Dawn's cart, search, facets and checkout plumbing survive.
-- `shopify theme check` on untouched Dawn 15.2.0 reports 16 offenses (3 errors, 13
-  warnings) that are Dawn's own. Gate slices on "no new offenses", not on zero.
+- “Child” here meant a fork. For this fresh build, the exact Dawn tag was committed
+  untouched first. For an existing customized theme preserve the actual source and
+  settings. Diff against upstream and retest cart, search, facets and checkout handoff.
+- `shopify theme check` on untouched Dawn 15.2.0 reported 16 offenses (3 errors, 13
+  warnings) in the original run. Pin CLI and rules, compare individual diagnostics,
+  and triage inherited blockers even when the count stays flat.
 - One token layer (`assets/mos-tokens.css`) with colourways as `[data-colourway]` blocks and
   Dawn's `--color-*` scheme variables mapped onto it in `layout/theme.liquid`, so untouched
   Dawn sections also wear the palette.
@@ -71,14 +94,20 @@ a fully inlined 5.5 MB build for sharing. Lessons:
 - No store access during the build is normal (clients add collaborators slowly). Agents
   verify with theme-check and Liquid review; the orchestrator verifies on a dev store later.
   Say this in every brief so nobody claims a visual check they could not do.
-- Deploy = push to the theme repo after every integrated slice; the store pulls it through
-  Online Store → Themes → Connect from GitHub, or `shopify theme push --unpublished` once a
-  collaborator token exists.
+- The original workflow pushed after each integrated slice. Verify which store,
+  theme and branch are connected before pushing. The [Shopify GitHub integration](https://shopify.dev/docs/storefronts/themes/tools/github)
+  syncs branch updates to a theme and editor changes back to Git. A connected live
+  branch can publish a change. Use a development store or an approved unpublished
+  preview via [`shopify theme push --unpublished`](https://shopify.dev/docs/api/shopify-cli/theme/theme-push).
+  Reconcile merchant edits and get release authority before touching a live theme.
 
 ## Commit identity, again
 
 The concept repo's first commits were authored with an email taken from session context,
 and GitHub attributed them to a stranger's account. The delivery-rules note already said
-"ask, and match the repo"; it still happened. Use the `<id>+<login>@users.noreply.github.com`
-address from the person's existing repos and verify with
-`gh api repos/O/R/commits --jq '.[]|{email:.commit.author.email,login:.author.login}'`.
+"ask, and match the repo"; it still happened. Confirm the intended identity and use the authorized address in
+[GitHub email settings](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference).
+A private address can be `<id>+<login>@users.noreply.github.com` or the older
+`<login>@users.noreply.github.com`. Check `git var GIT_AUTHOR_IDENT` before committing
+and inspect the exact SHA after an approved push with
+`gh api repos/O/R/commits/SHA --jq '.author.login'`. Keep email addresses private.

@@ -4,7 +4,9 @@
 
 ## Client data, access rules and emulators
 
-Choose the skill for the actual service, such as authentication or Firestore.
+Choose the [Firebase skill](https://firebase.google.com/docs/ai-assistance/agent-skills)
+for the actual service and edition, such as `firebase-auth-basics`,
+`firebase-firestore-standard` or `firebase-firestore-enterprise-native-mode`.
 Resolve project aliases and emulator connections before seeding. Fail local fixture
 setup if a write could reach a live project.
 

@@ -103,9 +103,12 @@ Mixing is fine: spawn the mechanical ones, hand-run the sensitive ones.
   `origin/<default-branch>`, which was the empty initial commit — not the phase branch with
   the scaffold. Create worktrees yourself: `git worktree add .claude/worktrees/<name> -b
   <branch> <phase-branch>` and hand the agent the absolute path.
-- **`pnpm ci` is a built-in.** A `"ci"` script in `package.json` is shadowed by pnpm's own
-  clean-install command; it reinstalled and never ran the checks, and a deploy workflow that
-  relied on it would have shipped without a build. Name the script `verify`.
+- **The `pnpm ci` collision.** In the observed environment a reinstall ran instead
+  of the package's ci script. The deployment could have skipped its build. The
+  exact version was not recorded. Pin the tool, separate installation from
+  [explicit script execution](https://pnpm.io/cli/run) with `pnpm run verify`,
+  and prove that a failing check stops deployment. Recheck [CI defaults](https://pnpm.io/continuous-integration)
+  on upgrades. Reviewed 17 December 2026.
 - **Merges can be gated.** An auto-approval mode refused `gh pr merge` as "merge without
   review" even with green CI. Plan for the human to click merge, or to say so explicitly;
   do not have the orchestrator's timeline depend on a merge it may not be allowed to do.
@@ -116,7 +119,7 @@ Mixing is fine: spawn the mechanical ones, hand-run the sensitive ones.
 - **The plan is a repo artefact.** Plans and briefs written into a scratch folder were
   invisible to the worktree agents until copied into `docs/plans/` and committed. Put them
   in the repo before spawning.
-- **A fast-tier agent will commit in the wrong checkout.** Told "work ONLY in worktree X,
+- **A fast-tier agent committed in the wrong checkout.** Told "work ONLY in worktree X,
   branch `agent/x`", a fast-tier agent read the files from the worktree path, then ran its
   `git commit` from the process's working directory — the primary checkout — and reported
   "committed to main" as if that were the brief. Nothing broke only because its files were
@@ -128,7 +131,7 @@ Mixing is fine: spawn the mechanical ones, hand-run the sensitive ones.
   handoff, before merging, run `git log --oneline -3` on main AND on the agent's branch and
   make sure the commit is where the brief said. A mid-tier agent given the same brief in the
   same session committed to its branch correctly.
-- **An agent will treat the orchestrator's mid-task messages as prompt injection.** A
+- **An agent treated the orchestrator's mid-task messages as prompt injection.** A
   mid-tier integration agent received three messages from the orchestrator while it worked (a
   reviewer's fix list, then "the owner wants this deployed now"). Its brief had named no such
   channel, so it classed them as injected content, applied only what its original brief already

@@ -38,3 +38,16 @@ Revisit if size limits change. Verify with an interrupted job and a revoked user
 changed paths, decisions, check commands and environment, unresolved risks, active
 jobs and next safe action. Remove private content. Verify the revision and job owner
 before resuming. Follow [contribution rules](../CONTRIBUTING.md).
+
+## Minimum incident record
+
+- **Identity** · stable section anchor, date, environment, affected versions and source revision when shareable.
+- **Observation** · expected result, actual symptom, smallest sanitized reproduction and what failed to detect it.
+- **Diagnosis** · distinguish confirmed causes, failed remedies, competing explanations and unresolved questions.
+- **Resolution** · current action, assumptions, disqualifying conditions, owner rules and what else could break.
+- **Proof** · failing case, corrected outcome, negative case, evidence source, verification date and next review trigger.
+- **History** · retain the prior failure when correcting its explanation. Link to the superseded revision and record why it changed.
+
+Keep secrets and customer data out of examples. If an incident cannot be disclosed
+safely, retain the private details in the authorized system and publish only the
+portable lesson. Follow the [preservation check](../CONTRIBUTING.md#preservation-check).

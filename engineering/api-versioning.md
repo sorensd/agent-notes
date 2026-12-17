@@ -1,5 +1,9 @@
 # API versioning — put `/v1` in the path from the first endpoint
 
+**Project default.** Use this convention for a new HTTP API you control.
+Honor established compatibility contracts, standards-defined endpoints and
+provider callback paths. A compatible additive change may need no new version.
+
 Version the API from day one, in the URL path (`/api/v1/…`), even when there is only one
 consumer and no plan for a v2. The cost is one path segment now; the cost of adding it later
 is a migration across every client you do not control.
@@ -13,11 +17,9 @@ while v1 keeps serving the old contract, and each consumer moves when it is read
 
 Doing it from the first endpoint matters because the alternative is what unversioned APIs
 actually produce — a second file called `apiv2.php`, or a pile of `?legacy=true` flags, or a
-breaking change shipped on a Friday. Retrofitting a version prefix means touching every
-caller at once, which is exactly the coordinated break the prefix exists to avoid.
+breaking change shipped on a Friday. Retrofitting can preserve the old route as an alias while clients migrate. Test both paths.
 
-**Path over header.** `Accept: application/vnd.app.v2+json` is more "correct" and worse in
-practice: harder to read in a log, harder to cache (varying on a header is a footgun),
+**Path over header in this project.** Media-type negotiation via `Accept: application/vnd.app.v2+json` was harder to read in a log, harder to cache (varying on a header is a footgun),
 harder to curl, and harder for a consumer to pin. `/api/v1/thing` is legible everywhere and
 routes with a single mount.
 
@@ -28,20 +30,24 @@ routes with a single mount.
   the service and data layers stay shared and untouched.
 - **A few endpoints stay unversioned on purpose:** `/api/health`, `/api/version`. They carry
   no data and clients need them before they know anything else.
-- **Standards dictate their own paths.** OIDC/OAuth (`/.well-known/openid-configuration`),
-  ACME, etc. live where the spec says, not under your version prefix.
+- **Standards dictate their own paths.** OIDC discovery uses `/.well-known/openid-configuration`.
+  [OAuth authorization server metadata](https://datatracker.ietf.org/doc/html/rfc8414#section-3)
+  defaults to `/.well-known/oauth-authorization-server`. Verify issuer path handling.
 - **Every response carries the version** (`X-API-Version: v1`), so a confused client is one
   header away from the answer.
-- **Retirement is announced, not sprung.** A superseded version returns `Deprecation` and
-  `Sunset` headers (RFC 8594) for a real window before it stops answering.
+- **Retirement is announced, not sprung.** Publish migration steps and a real notice window.
+  [Deprecation](https://www.rfc-editor.org/rfc/rfc9745.html) uses a structured date
+  such as `@1688169599`. [Sunset](https://www.rfc-editor.org/rfc/rfc8594.html)
+  uses an HTTP date for expected unavailability. Sunset cannot precede deprecation.
 - **Your own frontend pins to v1 like any other client.** No private back-channel. That is
   what keeps "API-first" honest instead of aspirational.
 
 ## Free documentation falls out of it
 
-If the schemas are already written in a validation library (Zod, Pydantic, etc.), an OpenAPI
-generator turns them into a spec and reference docs at `/api/v1/docs` with no separate docs
-effort. Integrators get a typed client; you get the "integrate, don't author" win.
+Use a generator compatible with your validation library and register the routes.
+Serve approved documentation at an intentional location such as `/api/v1/docs`.
+Document authorization, examples and error semantics, review the generated OpenAPI
+diff, and test a generated client against the real contract.
 
 ## The trap
 

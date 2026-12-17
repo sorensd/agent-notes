@@ -16,6 +16,23 @@ verification path. Catalog contents can change.
 | [Expo](expo/README.md) | React Native builds and upgrades | [expo/skills](https://github.com/expo/skills) |
 | [Firebase](firebase/README.md) | Client data, access rules and emulators | [firebase/agent-skills](https://github.com/firebase/agent-skills) |
 
+## One check before trusting the sample
+
+A skill can produce plausible code against the wrong account. Record the skill
+revision, runtime or API version, target scope, a failure fixture and the evidence
+that would disprove its advice. The catalog links above float with publisher changes.
+
+| Surface | Test a boundary the happy path misses |
+|---|---|
+| [Wrangler environments](https://developers.cloudflare.com/workers/wrangler/environments/) | Inspect resolved bindings per environment. A top-level binding need not appear in the selected environment. |
+| [Shopify theme sync](https://shopify.dev/docs/storefronts/themes/tools/github) | Confirm an editor change returns to the intended branch on a disposable preview. |
+| [Vercel environments](https://vercel.com/docs/deployments/environments) | Confirm the preview's database and callback targets independently of its URL. |
+| [Lambda with SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html) | Check `ReportBatchItemFailures`, then compare returning one failure with throwing the whole batch. Make every effect safe to repeat. |
+| [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) | Query as an unrelated tenant through the actual view and function. Check owner privileges. |
+| [Stripe delivery](https://docs.stripe.com/webhooks) | Deliver two valid events for the same transition and count fulfilments. |
+| [Expo updates](https://docs.expo.dev/eas-update/runtime-versions/) | Verify a native dependency change ships in a compatible new build. |
+| [Firestore rules](https://firebase.google.com/docs/firestore/security/get-started) | Test client denial and server IAM separately. Server client libraries bypass Firestore Security Rules. |
+
 ## Read before installing
 
 1. Check the publisher, supported versions and exact skill folder. A similar registry

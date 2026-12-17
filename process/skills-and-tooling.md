@@ -15,14 +15,17 @@ per-host cookie isolation. Someone has usually already written the skill.
 
 **Where to look (enumerate, do not guess names):**
 
-- Stack-specific collections — e.g. `secondsky/claude-skills` (Cloudflare, Hono, Drizzle,
+- Historical leads, recheck ownership and availability before use. Stack-specific collections — e.g. `secondsky/claude-skills` (Cloudflare, Hono, Drizzle,
   Better Auth, Zod, TanStack, Vitest, shadcn, Turnstile), `jezweb/claude-skills` (Cloudflare +
   Vite scaffolders). These beat a general harness for platform depth.
 - General workflow harnesses — e.g. `affaan-m/ECC` (plan/tdd/review/e2e, language packs).
 - Registries and directories — `skills.sh`, plugin/marketplace hubs.
 - The vendor's own docs (many platforms now ship a Claude Code / agent setup page).
 
-Enumerate real skill names, do not invent them:
+Enumerate real skill names. Verify the frontmatter against the directory.
+Check the [Git tree response](https://docs.github.com/en/rest/git/trees) for truncation
+before claiming completeness. Walk individual subtrees if truncated. The following
+command finds candidates only.
 
 ```
 gh api "repos/<owner>/<repo>/git/trees/<branch>?recursive=1" --jq '.tree[].path' \
@@ -34,45 +37,41 @@ in your stack, not adjacent.
 
 ## Rule 2 — install nothing unsighted; scan first, every time
 
-A skill is executable trust: it runs with your permissions and can carry prompt injection,
-data exfiltration, or destructive commands. Research puts ~26% of skills as vulnerable and
-~5% as likely malicious. So:
+Treat third-party instructions, scripts and hooks as untrusted. The original
+26% and 5% estimates had no supporting population or methodology recorded here.
+Do not use those figures as prevalence estimates.
 
-**Scan every candidate with NVIDIA SkillSpector before it goes anywhere near `~/.claude/skills/`.**
+**Local review procedure.** Check provenance, pin and inspect the scanner itself
+before building it. The original workflow used [NVIDIA SkillSpector](https://github.com/NVIDIA/skillspector)
+(static CLI flags checked 17 December 2026). With a reviewed local image named
+`skillspector`, run from the candidate directory in an isolated environment.
 
+```sh
+docker run --rm --network none -v "$PWD:/scan:ro" skillspector scan /scan --no-llm --format json
 ```
-# build once (Docker path — no Python/uv needed)
-git clone https://github.com/NVIDIA/skillspector && cd skillspector && docker build -t skillspector .
 
-# scan a skill directory (also accepts a git URL or a zip)
-docker run --rm -v "$PWD/<skill-dir>:/scan" skillspector scan /scan --no-llm --format json
-```
+Check exit status, coverage, skipped paths, diagnostics and findings. A missing
+rule set, incomplete scan or unsupported schema is inconclusive. Review permissions,
+shell commands, model instructions, tool dependencies and data flows manually.
+Never submit private material to a model scanner without authorization.
 
-Gate on `risk_assessment.score`:
+**Historical thresholds.** The team used `risk_assessment.score` ≤20 for low
+triage, 21–50 for investigation and >50 to block installation. These were local
+thresholds. A score cannot establish safety. Respect the block until findings are
+resolved under the applicable policy. Earlier runs flagged an MCP tool name in
+a D1 skill (61), context reads as snooping and a curl example as fetching code.
+Check what actually runs, which inputs it trusts and where data can go. Investigate
+exfiltration findings even when the total score is low. The static pass printed
+CAUTION even at zero in the observed version.
 
-- **≤ 20** — install-able.
-- **21–50** — read the HIGH sub-issues; optionally run the LLM pass (`SKILLSPECTOR_PROVIDER`
-  + an API key, drop `--no-llm`) to clear false positives, then decide.
-- **> 50** — DO NOT INSTALL.
-
-**Read the noise, do not fear it.** The static pass over-flags:
-
-- *MCP Rug Pull* fires on any skill that merely **names** an MCP tool — usually noise for a
-  local-markdown install. (It alone pushed a perfectly good Cloudflare-D1 skill to 61.)
-- *Agent Snooping* fires on file/context reads — expected for dev skills.
-- *Supply Chain / External Script Fetching* fires on a `curl` in the SKILL.md — that one is
-  **real**; open the line and see what it fetches.
-- *Data Exfiltration* — real enough to read every time.
-- `--no-llm` prints "CAUTION" even at score 0; that is not a verdict — use the number.
-
-**Never run a marketplace's `npx … setup` wholesale.** That installs agents *and hooks that
-execute code* on your session lifecycle — a large, unvetted surface. Cherry-pick, scan, then
+**Review setup before running it.** A marketplace setup command can install
+agents and lifecycle hooks that execute code. Cherry-pick, scan, then
 copy the vetted `<skill>/` into `~/.claude/skills/<name>/`.
 
 **Scanning is not theatre.** Real examples caught this way: a `git-workflow` skill scoring 63
 for teaching `git push --force` / `git reset --hard` / `.env` access; a stack-perfect
-`cloudflare-d1` skill at 61 on MCP-reference noise (safe on review). One you reject, one you
-keep — you only know which by scanning.
+`cloudflare-d1` skill at 61 on MCP-reference noise (judged noise on inspection, still above the local install threshold). One you reject, one you
+investigate before making any installation decision.
 
 ## Is a big harness (ECC-style) worth it, or cosmetic?
 

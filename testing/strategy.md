@@ -19,7 +19,7 @@ boundary during development and run the required integrated gates on the candida
 The [permission upgrade incident](../platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09)
 passed fresh-install tests. Existing roles already had grants, so the seeder skipped
 them. Reproduce that exact prior state. Apply the upgrade twice and verify intended
-new grants, deliberately restricted roles and absence of duplicates. Keep the clean
+new grants, deliberately restricted roles and absence of duplicates. Revoke the last grant, rerun initialization and assert it stays denied. Keep the clean
 install test alongside it. The two tests answer different questions.
 
 ## Make a regression test credible
@@ -39,7 +39,9 @@ Pair screenshots with [interaction checks](../frontend/accessibility.md).
 For load, use an authorized isolated target. Model arrival rate, concurrency, payload
 distribution and hot keys. Record a baseline, ramp, sustain, then watch recovery.
 Measure throughput, errors, tail latency and saturation together. Define a stop limit
-before running. A lower latency from shedding requests is a failed comparison.
+before running. Compare speed at matched useful throughput and success rates. When testing
+deliberate overload rejection, measure bounded refusals, completed work, tail
+latency and time to recover separately.
 
 Record revision, environment, command, fixtures, result and untested assumptions.
 Use [efficient execution](../process/efficient-execution.md) and [release evidence](../infrastructure/releases.md).

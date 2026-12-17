@@ -18,19 +18,17 @@ Before naming a framework, answer one question, because it eliminates most of th
 | Examples | Marketing site, blog, docs, landing page | Admin console, dashboard, portal, tool |
 | Data | Mostly static / build-time | Live, per-request, behind auth |
 | SEO | Critical | Irrelevant (behind login) |
-| JavaScript | Ship as little as possible | Needed regardless — the page *is* the app |
+| JavaScript | Ship as little as possible | Depends on the interaction and navigation model |
 | Interactivity | A few islands in a static page | The whole page is interactive |
-| Winner | **Astro / static SSG** | **SPA (React+Vite) or app-SSR (Next/Remix)** |
+| Starting candidates | **Astro / static SSG** | **SPA (React+Vite) or app-SSR (Next/Remix)** |
 
-Get this wrong and you fight the framework forever. An SSG framework on an authed dashboard
-spends its whole budget optimising things you can't collect (no SEO, nothing static to
-pre-render), and you end up shipping a UI framework *inside* it anyway. An SPA on a
-content/marketing site ships a blank div to crawlers and a slow first paint to users.
-
-**The OMS is an application surface**, so Astro was ruled out despite being the top
-Cloudflare framework — that ranking is dominated by content sites on Pages. If the client
-ever needs a public marketing/docs site, Astro is the right pick *there*, coexisting on the
-same API.
+The OMS chose a React SPA because a separate authenticated API already served
+the portals. An earlier decision cited an undated Cloudflare popularity ranking.
+That ranking cannot establish workload fit. [Astro supports on-demand rendering](https://docs.astro.build/en/guides/on-demand-rendering/)
+and [Next.js supports static exports](https://nextjs.org/docs/app/guides/static-exports)
+with feature restrictions. Measure a representative public page and authenticated
+interaction, including cold JavaScript, HTML content before hydration, cache
+boundaries and deployment cost. Select per route where workloads differ.
 
 ---
 
@@ -40,7 +38,7 @@ same API.
 |---|---|---|---|
 | **React + Vite (SPA)** | Interactive apps served as static assets + an API | Authed dashboards, consoles, portals; you own a separate API; multi-client reuse | You need SEO or server-rendered content |
 | **Astro** | Content-first, JS-light pages (islands) | Marketing, blogs, docs, landing pages; SEO matters | The whole surface is interactive and behind auth |
-| **Next.js** | App-SSR + content in one; React Server Components | You need SSR/SEO *and* rich interactivity in one codebase; want file-based routing | A pure static SPA is enough (extra server cost/complexity for nothing) |
+| **Next.js** | App-SSR + content in one; React Server Components | You need SSR/SEO *and* rich interactivity in one codebase; want file-based routing | A pure static SPA meets all needs with less tooling |
 | **Remix / React Router (framework)** | Server-first data loading, web-standards forms | SSR app with heavy form/mutation flows tied to routes | You already separate UI from a versioned API cleanly |
 | **SvelteKit** | Small bundles, compiled reactivity | Perf-critical, smaller component ecosystem is fine | You depend on the React component/table ecosystem |
 | **SolidStart** | Fine-grained reactive perf | Same as Svelte, React-like JSX | You need ecosystem breadth over raw perf |
@@ -49,7 +47,7 @@ same API.
 **Rule of thumb:** an application with its own versioned API (which we have — `/api/v1`,
 reused by portals and SSO consumers) wants the *thinnest* front end that can render it. A
 static React+Vite SPA on Workers Assets is exactly that: zero server-render cost per
-request, one bundle, many clients. Adding SSR would add a per-request render step for
+request for those static files, one deployment, many clients. Adding SSR would add a per-request render step for
 content that is 100% client-driven anyway.
 
 ---
@@ -84,14 +82,15 @@ weight/grid — do not import a second pack for one icon.
 ## 4. How to actually decide (the checklist)
 
 1. **App or content?** (§1) — eliminates most of the framework list immediately.
-2. **Does the ecosystem you depend on exist there?** shadcn + TanStack are React. Choosing a
-   non-React app framework means giving those up or re-finding equivalents. Count that cost.
+2. **Does the ecosystem you depend on exist there?** The OMS uses React
+   components. [TanStack Table](https://tanstack.com/table/latest/docs/overview)
+   offers adapters around a framework-independent core. [Query also supports Vue](https://tanstack.com/query/latest/docs/framework/vue/overview).
+   Price the actual component and adapter migration.
 3. **What already runs the platform?** One Worker serves the SPA *and* the API here; a
    framework that wants its own server model is swimming upstream.
-4. **Popularity is a tiebreaker, not a reason.** "#1 on Cloudflare" told us Astro is great
-   at content, nothing about its fit for an authed console.
-5. **Find its skills.** Once the stack is set, pull the ecosystem's agent skills too — don't
-   hand-derive what a maintained skill encodes (see `process/skills-and-tooling.md`).
+4. **Popularity is a tiebreaker.** Check maintenance and fit directly.
+5. **Find its skills.** Verify provenance and scope under
+   [skills and tooling](../process/skills-and-tooling.md) before any authorized installation.
 6. **One per capability, project-wide.** One component library, one icon family, one token
    layer, one form stack. Consistency is a feature.
 

@@ -4,7 +4,7 @@
 
 ## Checkout, webhooks and reconciliation
 
-Open the skills section for integration guidance. Select account model, API version
+Review [stripe-best-practices](https://github.com/stripe/ai/blob/main/skills/stripe-best-practices/SKILL.md) for integration guidance. Select account model, API version
 and payment flow before using a sample. Review MCP access separately.
 
 Map the order to provider objects, account, currency and test environment. Exercise

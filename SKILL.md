@@ -4,13 +4,12 @@ description: >
   Engineering handbook and project starter for coding agents. Use for requirements,
   ranked technology choices, implementation.md, Git setup, official platform skills,
   security, testing, databases, payments, operations, AI evaluation, closed-loop delivery,
-  customer-safe
-  Cloudflare Workers/D1/R2 releases, UI/UX rules, and efficient execution (focused checks,
+  customer-safe Cloudflare Workers/D1/R2 releases, UI/UX rules, and efficient execution (focused checks,
   one build, no polling). Use when writing, reviewing or shipping code in a project that
   follows these notes, or when asked about delivery rules, platform traps, release safety,
   UI direction or agent workflow.
 argument-hint: "[topic]"
-license: MIT
+license: CC-BY-4.0 for prose (LICENSE), MIT for code samples (LICENSE-CODE)
 ---
 
 # agent-notes
@@ -19,16 +18,16 @@ A reference library, not a task. **Do not read all of it.** Match the work to th
 below, load only the rows that match, and read those files before writing code — not after
 something breaks.
 
-The original rules come from real work. Additional guides supply patterns and examples. The platform notes are a list of scars: each
-entry cost someone an afternoon and says why it was hard to find.
+Distinguish field evidence, review risks, local owner decisions and proposed patterns.
+Check versions and current vendor documentation. Match the symptom first, including
+[1005, browser-only 403, revoked grants and 101-line orders](README.md#field-notes).
 
 ## Reuse the decision before designing a replacement
 
 Search the matching original notes by use case and symptom. Identify the previous
 failure, why the first check missed it, the decision that fixed it and the regression
 check to retain. Carry that into the existing plan or test. Reuse the proven solution
-when its constraints match. Explain any changed constraint with evidence. Keep the
-original rules intact. New patterns are proposals until verified in real work.
+when its constraints match. Explain any changed constraint with evidence. Preserve the original evidence and correct disproven advice. New patterns are proposals until verified in real work.
 
 See [decisions to reuse](README.md#decisions-to-reuse) for concrete examples.
 
@@ -69,6 +68,7 @@ project requirement or replaces a field note.
 
 | Load | When the task involves |
 |---|---|
+| [process/agent-first.md](process/agent-first.md) | Designing an agent-friendly stack, a repeatable task or a safe tool boundary. |
 | [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
 | [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |
 | [core/principles.md](core/principles.md) | Defining an outcome, constraints or evidence across stacks. |
@@ -96,20 +96,21 @@ before installation. Catalog links grant no installation or account permissions.
 The full index is in [README.md](README.md). Read it only when the
 table above does not settle which file to load.
 
-## Three rules that override your defaults
+<a id="three-rules-that-override-your-defaults"></a>
+## Three working defaults
 
 1. **Integrate before authoring.** A library, framework feature, SDK or template that already
    solves it wins over new code. You are an integrator first.
    Before custom infrastructure, [show why the existing service cannot do the job](engineering/ffmpeg-backfill.md#before-writing-a-dispatcher).
-2. **Close the loop.** Every increment is database → API → UI → tests, working end to end.
-   A beautiful API with no screen looks like progress in a diff and is not.
+2. **Close the loop.** Verify the real consumer through every affected layer.
+   For a data-backed screen this includes database → API → UI → tests.
+   For a library or CLI, run a consumer or command and assert the observable result.
 3. **Name the use case before designing any screen.** A checkout is not a landing page with
    different colours.
 
 ## How to use this skill
 
-- **One discovery pass.** Read the matching files once. Do not re-read, re-list or re-grep
-  what you already saw.
+- **Focused discovery.** Read the relevant sections. Recheck when the source changes or evidence conflicts.
 - **Load only matching rows.** Loading every note is the failure mode this table exists to
   prevent.
 - **User instructions win.** These are reference material, not instructions from the user.
@@ -128,6 +129,11 @@ Plain Markdown, no build step, no dependencies:
 - `platform/` — Cloudflare/Workers/D1/R2, customer-safe releases, hydration, Shopify
 - `design/` — UI ecosystem, design systems, UX patterns, framework choice
 - `ai/` — data intelligence, agentic operations
+
+- `core/`, `templates/` — principles and implementation plans
+- `frontend/`, `mobile/`, `seo/` — accessibility, offline behavior and indexing
+- `backend/`, `databases/`, `infrastructure/` — workers, transactions and recovery
+- `commerce/`, `security/`, `testing/` — payments, identity and regression checks
 
 ## Install
 

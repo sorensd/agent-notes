@@ -4,7 +4,7 @@
 
 ## React and preview deployments
 
-Inspect `react-best-practices` for rendering and data loading or the web design
+Inspect [the react-best-practices folder](https://github.com/vercel-labs/agent-skills/blob/main/skills/react-best-practices/SKILL.md) (declared name `vercel-react-best-practices`) for rendering and data loading or the web design
 guidelines for interaction review. Compare [deployment environments](https://vercel.com/docs/deployments/environments).
 
 Trace a URL through middleware, rendering and caching. Check a personalized page

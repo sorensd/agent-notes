@@ -10,6 +10,10 @@ ones that changed outcomes, not the ones that sounded good.
 For unattended delivery, also follow [usage-aware continuation](usage-aware-continuation.md):
 keep working across verified phases while allowance and authorization permit.
 
+**Scope.** The following merge checklist governed a data-backed interactive
+product. For a CLI, library or service, use the real command or consumer as the
+acceptance surface. Keep applicable permissions, audits and recovery checks.
+
 **Every increment is a vertical slice: database → API → UI → tests, working end to end.**
 
 No API-only increments. No frontend shells wired to nothing. When a change merges, a person
@@ -265,6 +269,8 @@ the live version endpoint equals the stamp you committed — that check is what 
 not repeat that check while nothing has changed.
 
 ## Verify a vendor's "free" claim from THEIR docs before committing to it
+The original vendor and date were not recorded here. The price below is historical and requires a new quote.
+
 "Free tier" routinely does not mean "free API". A tracking vendor's free plan advertised everything,
 but the API + webhooks were a paid ($59/mo) feature — the free plan was dashboard-only. Cost: a wrong
 integration built and thrown away, plus lost trust. Rule: before choosing a third-party service,

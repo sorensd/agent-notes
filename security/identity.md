@@ -3,7 +3,7 @@
 **Companion to the existing rules** · Read [closed sign-in](../engineering/closed-sign-in-otp.md)
 for every sign-in change and [roles and capabilities](../engineering/roles-vs-capabilities.md)
 for permissions. Preserve the staff/customer split, credential policies and closed
-membership rules. The following checks supplement those decisions.
+membership rules of the selected profile. Use audience-specific factors. Email codes cannot satisfy every assurance requirement. The following checks supplement those decisions.
 
 ## Four decisions behind a single button
 

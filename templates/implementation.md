@@ -1,7 +1,8 @@
-# Implementation plan · <project>
+<a id="implementation-plan--project"></a>
+# Implementation plan · [project name]
 
 **Status** · Draft / decisions settled / locally verified / in progress
-**Owner** · <role> · **Last reviewed** · <date> · **Baseline** · <revision or new>
+**Owner** · [owner role] · **Last reviewed** · [review date] · **Baseline** · [baseline revision or new]
 
 ## Outcome
 

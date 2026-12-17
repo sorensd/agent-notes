@@ -8,7 +8,12 @@ look?"**
 
 ## When to add a note
 
-Add an entry when all of these hold:
+Use this test for original incident reports. For a technical correction, a
+reproducible counterexample is enough even if found quickly. For a proposed pattern
+or vendor survey, identify the decision, tradeoff, limits, primary source and
+repeatable check. Never present a proposal as production experience.
+
+Add a full field report when all of these hold:
 
 - It cost more than an hour.
 - The cause was not where you first looked.
@@ -62,7 +67,7 @@ That last section is the one people skip and the one that saves the afternoon.
 
 Notes are more useful joined up than alone. When you add one:
 
-- Link it from the relevant section of `README.md`.
+- Route it visibly from both `README.md` and `SKILL.md`. Include the symptom.
 - Link it from any existing note whose rule it extends, and link back.
 - Prefer extending an existing note to creating a near-duplicate. Two notes on the same
   subject means neither gets read.
@@ -115,3 +120,36 @@ keep their changes from colliding or degrading the notes:
   tokens. Prefer a new routed note and a one-line pointer.
 - **Commit as the human** who is running you, with their name and email, no co-author
   trailers, in the repo's `area: ...` message style.
+
+## Preservation check
+
+Apply the same check on owner pushes and pull requests. Run from a full clone
+with Git and Python 3.10 or later. Reading the skill requires neither Python nor CI.
+
+1. Fetch the target branch and review the actual diff against its tip. Stage the
+   intended files. Run `python3 scripts/check.py --test --base origin/main --head "$(git write-tree)"`.
+   Run `python3 scripts/examples.py` against the same working files.
+2. Pure additions pass without a review entry. A deleted note, lost heading anchor,
+   folded index, missing task route or broken local inline link needs a fix.
+   Keep the old slug as an explicit HTML anchor when correcting a heading.
+3. For removed, reordered or rewritten lines, inspect every affected incident.
+   Preserve its observed evidence, uncertainty, failed attempts and reproduction.
+   Verify the new rule against a primary source or failing fixture. Append the
+   reported path, fingerprint and specific review explanation as one tab-separated
+   row in `scripts/reviews.tsv`. The fingerprint covers the entire old and new
+   file, separated by a NUL byte. Never mass-approve the output. Stage the review
+   log and repeat the check. Recalculate after a rebase or further edits.
+4. For a committed candidate use `--base origin/main --head HEAD` before pushing.
+   CI compares the entire push or pull request merge result with its base.
+   Review changes to the checker, examples, workflow and review log themselves.
+   A red push check reports a problem after publication. A required status check
+   on protected pull requests provides a pre-merge gate.
+
+The checker covers tracked Markdown using the handbook's ATX headings, explicit
+aliases, inline links and routing table format. Use relative inline links and simple
+heading text. It cannot prove semantic equivalence, render every GitHub extension,
+check third-party URL availability or stop an authorized rewrite of its own rules.
+Recheck fast-moving facts on upgrades and before consequential use. The
+[original field library](https://github.com/sorensd/agent-notes/tree/0d6eb5db5e4564f86638c3bde4910f486005a7d7)
+and [first expanded handbook](https://github.com/sorensd/agent-notes/tree/787fb2cfd6dec5128ed886fcf7649626ce2d089c)
+are historical evidence. Consult current corrections before acting on an old recipe.
