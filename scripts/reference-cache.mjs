@@ -18,7 +18,7 @@ function readRecord(root,name){
     const {entry,text,checksum}=JSON.parse(readFileSync(path,'utf8'))
     if(!validListing(entry)||filename(entry)!==name||typeof text!=='string'||Buffer.byteLength(text)>196608)return
     if(hash(JSON.stringify([entry,text]))!==checksum)return
-    return {entry,text}
+    return {entry,text,stamp:info.mtimeMs}
   }catch{return undefined}
 }
 
@@ -26,6 +26,7 @@ function readRecord(root,name){
 const recordName=/^[a-f0-9]{64}\.json$/
 const temporary=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.tmp$/
 const day=86400000
+export const freshAt=(stamp,now)=>Number.isFinite(stamp)&&stamp<=now&&now-stamp<day/4
 const require=createRequire(import.meta.url)
 
 function indexWriter(db){
@@ -132,10 +133,11 @@ export function savedReferences(root,query,now){
 }
 
 // A concurrent update can replace a revision between ranking and loading.
-export function savedText(root,e){
+export function savedText(root,e,now){
   try{if(!root||!lstatSync(root).isDirectory())return}catch{return}
   const record=readRecord(root,filename(e))
-  if(record&&record.entry.sha256===e.sha256&&record.entry.sha===e.sha)return record.text
+  if(record&&record.entry.sha256===e.sha256&&record.entry.sha===e.sha&&
+    (now===undefined||freshAt(record.stamp,now)))return record.text
 }
 
 export function remember(root,e,text){
@@ -146,7 +148,7 @@ export function remember(root,e,text){
   if(!lstatSync(root).isDirectory())throw Error('Invalid cache directory')
   const name=filename(entry)
   const old=readRecord(root,name)
-  if(old?.entry.sha===sha&&old.entry.sha256===sha256&&old.text===text){
+  if(old?.entry.sha===sha&&old.entry.sha256===sha256&&old.text===text&&freshAt(old.stamp,Date.now())){
     try{withIndex(root)}catch{ /* The verified file remains usable. */ }
     return
   }

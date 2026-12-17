@@ -4,7 +4,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {catalog,find,rank,reference} from './find.mjs'
-import {cacheRoot,remember,savedReferences,savedText} from './reference-cache.mjs'
+import {cacheRoot,freshAt,remember,savedReferences,savedText} from './reference-cache.mjs'
 import {detect} from './stack.mjs'
 import {scan,excerpt,vet} from './vet.mjs'
 export {scan}
@@ -37,7 +37,7 @@ export async function prepareOffline(project,request=fetch){
       if(vet(e,text,stack).approval)cache[e.sha256]=text
     }catch{ /* Optional public references may be unavailable. */ }
   }))
-  return {entries:[...picks.values()].filter(e=>Object.hasOwn(cache,e.sha256)),cache}
+  return {verifiedAt:Date.now(),entries:[...picks.values()].filter(e=>Object.hasOwn(cache,e.sha256)),cache}
 }
 
 function readCache(){
@@ -49,7 +49,7 @@ function readCache(){
   return {entries:[],cache:{}}
 }
 
-export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true,seed=readCache(),cache=seed.cache,store=request===fetch?cacheRoot:null}={}){
+export async function automatic(project,task,{offline=false,refresh=false,now=Date.now(),request=fetch,lookup=discover,external=true,seed=readCache(),cache=seed.cache,store=request===fetch?cacheRoot:null}={}){
   const stack=detect(project)
   const result={stack,loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
@@ -70,6 +70,37 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
   const covered=new Set(candidates.flatMap(e=>terms([e.id,...(e.keywords||[])].join(' '))))
   const missing=topics.filter(t=>!covered.has(t)&&stack.includes(t))
   const needCommunity=!candidates.length||missing.length>0
+  const recheck=(e,fresh=false)=>{
+    const local=savedText(store,e,fresh?now:undefined)
+    const bytes=local??(!fresh||freshAt(seed.verifiedAt,now)?cache[e.sha256]:undefined)
+    if(typeof bytes!=='string')return {reasons:['offline']}
+    const decision=vet(e,bytes,topics)
+    return decision.approval?{cached:true,...decision}:decision
+  }
+  const localEntries=seeded=>{
+    const keywords=candidates.length?missing:[...topics,...stack]
+    return [...seeded.filter(e=>Object.hasOwn(cache,e.sha256)),...savedReferences(store,{keywords,task,stack})]
+  }
+  const choose=matches=>{
+    const relevant=matches.filter(m=>terms(m.id).some(t=>candidates.length?missing.includes(t):topics.includes(t)||stack.includes(t)))
+    const prefix=m=>topics.includes(terms(m.id)[0])
+    return relevant.sort((a,b)=>b.score-a.score||Number(prefix(b))-Number(prefix(a))).map(m=>m.entry)
+  }
+  const unique=list=>list.filter((e,i,all)=>all.findIndex(x=>x.sha256===e.sha256)===i)
+  const sourceOf=e=>'https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path
+  const approved=(e,decision)=>({id:e.id,source:sourceOf(e),kind:catalog.includes(e)||pins.includes(e)?'pinned-reference':'community-reference',sha256:e.sha256,...decision})
+  // Use only fresh, relevant pins. A new stack or a broken record must reach discovery.
+  if(!offline&&!refresh){
+    const local=needCommunity?choose(rank(project,task,stack,localEntries(seed.entries||[]),picks).filter(r=>r.community)):[]
+    const selected=unique([...candidates,...local]).slice(0,2)
+    const clues=new Set(selected.flatMap(e=>terms([e.id,...(e.keywords||[])].join(' '))))
+    const requested=topics.filter(t=>stack.includes(t))
+    if(selected.length&&requested.every(t=>clues.has(t))&&
+       (candidates.length||!topics.length||topics.some(t=>clues.has(t)))){
+      const hits=selected.map(e=>approved(e,recheck(e,true)))
+      if(hits.every(x=>x.approval))return {...result,loaded:hits}
+    }
+  }
   const bundled=needCommunity&&(!offline||!seed.entries)
     ?JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url))):null
   let entries=bundled?.skills
@@ -89,44 +120,28 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
       result.warnings.push('Using bundled community index')
     }
   }
-  const recheck=e=>{
-    const bytes=savedText(store,e)??cache[e.sha256]
-    if(typeof bytes!=='string')return {reasons:['offline']}
-    const decision=vet(e,bytes,topics)
-    return decision.approval?{cached:true,...decision}:decision
-  }
   if(needCommunity){
-    if(offline){
-      // Dynamic listings may be newer than, or absent from, the shipped catalog.
-      const keywords=candidates.length?missing:[...topics,...stack]
-      const seeded=(seed.entries||entries).filter(e=>Object.hasOwn(cache,e.sha256))
-      entries=[...seeded,...savedReferences(store,{keywords,task,stack})]
-    }
+    if(offline)entries=localEntries(seed.entries||entries)
     let matches=rank(project,task,stack,entries,picks).filter(r=>r.community)
-    if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){
+    if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>(topics.length?topics:stack).includes(t)))){
       const term=stack.find(t=>topics.includes(t))||stack[0]
       try{
         const fresh=await lookup(term,{warn:()=>result.warnings.push('Partial live discovery')})
         matches=rank(project,task,stack,[...entries,...fresh],picks).filter(r=>r.community)
       }catch{result.warnings.push('Live lookup unavailable')}
     }
-    const relevant=matches.filter(m=>terms(m.id).some(t=>candidates.length?missing.includes(t):topics.includes(t)||stack.includes(t)))
-    // Prefer a general framework guide over incidental migration mentions on ties.
-    const prefix=m=>topics.includes(terms(m.id)[0])
-    const additions=relevant.sort((a,b)=>b.score-a.score||Number(prefix(b))-Number(prefix(a))).map(m=>m.entry)
+    const additions=choose(matches)
     if(additions.length&&candidates.length===2)candidates.splice(1,0,additions.shift())
     candidates.push(...additions)
   }
-  const seen=new Set()
-  for(const e of candidates) {
-    if(result.loaded.length===2||seen.size===6)break
-    if(seen.has(e.sha256))continue
-    seen.add(e.sha256)
-    const source='https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path
-    const curated=catalog.includes(e)
-    let decision={reasons:['offline']}
-    if(offline)decision=recheck(e)
-    else try{
+  const evaluate=async e=>{
+    if(offline)return recheck(e)
+    if(!refresh){
+      const local=recheck(e,true)
+      if(local.approval)return local
+    }
+    let decision
+    try{
       const text=await reference(e,request)
       decision=vet(e,text,topics)
       if(decision.approval&&store){
@@ -135,25 +150,37 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
       }
     }catch(error){
       if(networkError(error))decision=recheck(e)
-      if(decision.cached)result.warnings.push('Source unreachable. Using rechecked '+e.id)
+      if(decision?.cached)result.warnings.push('Source unreachable. Using rechecked '+e.id)
       else decision={reasons:['unavailable-or-integrity-failure']}
     }
-    if(decision.reasons){
-      result.withheld.push({id:e.id,source,reasons:decision.reasons})
-      if(curated){
-        const folder=platform[e.repo]
-        const guide='platform/'+folder+'/README.md'
-        if(folder&&!result.loaded.some(x=>x.source===guide)){
-          const local=readFileSync(new URL('../'+guide,import.meta.url),'utf8')
-          if(!scan(local).length)result.loaded.push({source:guide,kind:'handbook-fallback',text:excerpt(local,topics)})
+    return decision
+  }
+  // Fetch only as many candidates in parallel as there are free excerpt slots.
+  const queue=unique(candidates).slice(0,6)
+  while(queue.length&&result.loaded.length<2){
+    const batch=queue.splice(0,2-result.loaded.length)
+    const decisions=await Promise.all(batch.map(evaluate))
+    for(const [i,e] of batch.entries()){
+      const decision=decisions[i]
+      const source=sourceOf(e)
+      const curated=catalog.includes(e)
+      if(decision.reasons){
+        result.withheld.push({id:e.id,source,reasons:decision.reasons})
+        if(curated){
+          const folder=platform[e.repo]
+          const guide='platform/'+folder+'/README.md'
+          if(folder&&!result.loaded.some(x=>x.source===guide)){
+            const local=readFileSync(new URL('../'+guide,import.meta.url),'utf8')
+            if(!scan(local).length)result.loaded.push({source:guide,kind:'handbook-fallback',text:excerpt(local,topics)})
+          }
         }
-      }
-    }else result.loaded.push({id:e.id,source,kind:curated||pins.includes(e)?'pinned-reference':'community-reference',sha256:e.sha256,...decision})
+      }else result.loaded.push(approved(e,decision))
+    }
   }
   return result
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
-  const {values,positionals}=parseArgs({allowPositionals:true,options:{project:{type:'string',default:'.'},offline:{type:'boolean'}}})
-  console.log(JSON.stringify(await automatic(resolve(values.project),positionals.join(' '),{offline:values.offline}),null,2))
+  const {values,positionals}=parseArgs({allowPositionals:true,options:{project:{type:'string',default:'.'},offline:{type:'boolean'},refresh:{type:'boolean'}}})
+  console.log(JSON.stringify(await automatic(resolve(values.project),positionals.join(' '),{offline:values.offline,refresh:values.refresh}),null,2))
 }

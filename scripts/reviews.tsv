@@ -51,3 +51,5 @@ INSTALL.md	0828308fa6ff2c33012020593297acf6ad45f78c5c89afb5c46abd992ff033d2	Docu
 README.md	c74eb10a002ed579a89048f7990e5e4c8fbcea18bf15a04d012a05b2988a4a3b	Explain the install directory, public stack reference cache and network opt-out up front.
 INSTALL.md	beca00623594105d19b94e10311fa8495d1b3a84246c93a7bf656654d32b2d61	Replace install-only cache limits with verified cross-project behavior, retention, revalidation and offline limitations.
 INSTALL.md	ce9b42367c6bc4c3e16d3e36550d9322e829495e892e519538f41ba5cd530fe5	Remove count-based eviction and document per-source revision retention and disk growth.
+INSTALL.md	a8dd777af9fd7c3fe9437d206fb1f3b00da56bd9d10ddcda29f5ada3f89e855e	Describe six-hour local reuse with immediate refresh, revalidation and measured live lookup timings.
+README.md	27af1a5830d12ce68684e346adf758d9908c01251172067861a9433bfbdc8004	Keep the offline benchmark and add measured online cold and repeat behavior.

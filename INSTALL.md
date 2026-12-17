@@ -68,8 +68,18 @@ reinstalls and uninstall. Remove that cache directory to clear it.
 
 For example, install in Django, then work online in Rust. The loader can now
 reuse both stacks offline, even in another project. A new stack needs an online
-match before its external references are available offline. Online lookup checks
-the selected remote pins again and replaces a cached revision only after approval.
+match before its external references are available offline. Online mode first
+checks for matching local pins verified within six hours. A complete fresh match
+needs no network requests. Every use still verifies the digest and declared name
+and screens the full text locally. The six hours run from verification, so frequent
+reads cannot postpone refresh. Upstream changes can go unseen during that window.
+
+Missing, stale or damaged matches can trigger remote lookups. The loader may
+fetch the community index from GitHub Pages and pinned files from GitHub. It
+searches GitHub and skills.sh for a detected public label when the catalog
+doesn't cover the task. Pass `--refresh` to `scripts/auto.mjs` to bypass fresh
+hits and check remote sources immediately. `--offline` always disables network
+requests. A new revision replaces an older file only after approval.
 If a connection fails, the loader can fall back to rechecked local references.
 Offline checks verify stored bytes and rerun the current scanner. They cannot
 detect upstream changes or revocations until a later online lookup.
@@ -86,7 +96,30 @@ index, the loader can fall back to scanning the directory.
 The first index operation after 24 hours checks names and modification times,
 refreshes changed records, removes stale index rows and deletes abandoned
 UUID-named temporary writes older than 24 hours. No daemon or cron job is
-required. Unchanged approved files keep their existing bytes and timestamps.
+required. Fresh hits leave the stored file untouched. Successful remote rechecks renew its freshness.
+
+### Online lookup benchmark
+
+On 17 December 2026, a Linux machine with Node 24.19.0 ran two online tasks
+from a clean temporary home for each version. Each task started with one cold
+lookup followed by five repeats. The clock starts before launching a fresh CLI
+process and stops after it exits and its JSON is parsed. This includes stack
+detection, network waits, vetting and output. Installation, the agent client and
+model generation are outside the measurement.
+
+| Task | Version | First lookup | Repeat median | Repeat range | Fetches per repeat |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Django | 83ce035 | 2,134.5 ms | 986.7 ms | 930.1–1,019.8 ms | 4 |
+| Django | Local first | 934.4 ms | 68.0 ms | 54.9–68.6 ms | 0 |
+| Rust | 83ce035 | 1,884.1 ms | 980.4 ms | 968.4–1,016.2 ms | 4 |
+| Rust | Local first | 945.5 ms | 63.1 ms | 57.8–68.2 ms | 0 |
+
+Each first lookup made four requests, one to GitHub Pages and three to raw
+GitHub files. Both tasks had catalog matches, so neither exercised skills.sh.
+Each repeat returned the same two approved sources and digests as its first
+lookup. Network timings vary, especially on the first run. Reproduce with live
+public requests from a checkout using `node bench/online.mjs . 5 --check`.
+For comparison, pass a checkout of `83ce035` instead of `.` and omit `--check`.
 
 **Offline lookup benchmark.**
 
