@@ -8,6 +8,13 @@ and a regression test for the next change.
 
 **[Explore the interactive guide](https://sorensd.github.io/agent-notes/)** · **[Compare agent runs](https://sorensd.github.io/agent-notes/#benchmarks)** · [Search by symptom](#field-notes) · [Browse the handbook](#handbook) · [Agent routing](#agent-routing)
 
+## Contents
+
+- [Install](#install) and [find a skill](#find-a-skill-for-your-stack)
+- [Benchmark results](#what-happened-in-our-first-benchmark)
+- [Find your failure](#find-your-failure) and [field notes](#field-notes)
+- [Agent routing](#agent-routing) and [project setup](#wiring-it-into-a-project)
+
 ## Install
 
 With Node 22+, npm and Git, run this from your project directory. It sets up
