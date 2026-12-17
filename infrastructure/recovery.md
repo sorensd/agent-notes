@@ -58,10 +58,10 @@ payments, email, callbacks and job dispatch disabled.
 - Compare restored data with external events after the recovery point. A payment
   executed during the lost interval may still exist at the provider.
 - Measure elapsed time including provisioning and verification. Record the gap
-  between the incident and the last recovered write. Compare with both objectives.
+  between the incident and the verified recovery point. A quiet period can separate the latest business write from the replay watermark. Compare with both objectives.
 - Production cutover needs its own authorization, writer fencing, rollback plan and
   reconciliation. Dispose of drill data under the retention policy.
 
-**Example** · A failure at 10:00 with the last recovered write at 09:48 loses up to
+**Example** · A failure at 10:00 with verified log coverage through 09:48 exposes up to
 12 minutes in this scenario. Service restored at 10:42 takes 42 minutes. With targets
 of 5 and 60 minutes respectively, the time target passes and the data target fails.

@@ -1,6 +1,10 @@
 <a id="instructionsmd"></a><a id="universal-coding-agent-instructions"></a><a id="44-when-a-task-is-assigned"></a><a id="45-when-information-is-missing"></a><a id="16-ask-only-for-information-that-actually-changes-the-implementation"></a>
 # Changing existing code
 
+[Detailed checklist and all 47 original sections](implementation-reference.md) ·
+[Platform decisions](implementation-reference.md#17-deployment-platform-comes-first) ·
+[UI libraries](implementation-reference.md#7-use-ready-made-frontend-systems)
+
 Identify the caller, the outcome it needs and the smallest test that would catch a mistake.
 Trace the current path through configuration, code and tests. Ask only when an unresolved
 choice changes behavior, authority or cost. Follow the repository’s own delivery rules.
@@ -26,6 +30,11 @@ write it. Check resource limits at the expected volume. Use the existing databas
 migration path. Keep provider-specific conversions in a small adapter near the feature.
 
 <a id="21-pdf-generation-example"></a><a id="22-excel-export-example"></a><a id="23-image-processing-example"></a><a id="24-file-upload-example"></a>
+Original choices and checks for [PDF](implementation-reference.md#21-pdf-generation-example),
+[Excel](implementation-reference.md#22-excel-export-example),
+[image processing](implementation-reference.md#23-image-processing-example) and
+[uploads](implementation-reference.md#24-file-upload-example)
+
 - **Exports.** A printable page may need only a print stylesheet. For a server-generated
   invoice, check font availability and page breaks in the actual runtime. Reopen exported
   workbooks and check that leading zeros in identifiers survive.
@@ -40,7 +49,7 @@ actual integration boundary. A typed SDK can still deliver incomplete data.
 
 ### Strict TypeScript passed while an import could silently lose lines
 
-**Symptom.** In a December 2026 OMS review, a Shopify order with 101 lines
+**Symptom.** In a December 2026 order import review, a Shopify order with 101 lines
 could appear complete after the first 100. The adapter also discarded currency
 codes. Production loss was never confirmed.
 
@@ -52,7 +61,12 @@ currency data. [noImplicitAny](https://www.typescriptlang.org/tsconfig/noImplici
 
 **Fix.** Parse untrusted input as `unknown` and validate fields before conversion.
 For signed webhooks, verify the original payload before narrowing or stripping
-fields. Validate the currency and convert amounts to integer minor units using the currency’s scale.
+fields. Read [Shopify MoneyV2](https://shopify.dev/docs/api/admin-graphql/latest/objects/MoneyV2)
+as an exact decimal and currency. Validate scale before conversion. Use the ledger’s
+exact units and the provider’s operation-specific rules at the boundary.
+[Stripe currency exceptions](https://docs.stripe.com/currencies#special-cases)
+include a charge of 5 ISK represented as 500. Reject unexpected precision unless
+an explicit rounding rule applies. Preserve shop, presentment and settlement amounts.
 Follow every nested cursor,
 reject repeated cursors and mixed revisions, and fail closed on incomplete data.
 For an import, publish the order and complete line set atomically. If the set
@@ -75,7 +89,8 @@ a retry. A syntax check alone cannot prove runtime safety.
 **Regression fixture.** Return IDs 1–100 with a next cursor, then ID 101. Make the second
 write fail. Readers should see the prior complete revision until retry publishes all 101
 distinct IDs. Replay the same receipt and assert one booking. Compare IDs as well as counts
-so a duplicate of line 100 cannot stand in for line 101.
+so a duplicate of line 100 cannot stand in for line 101. Also append an extra copy
+while keeping every expected ID. Compare multiplicities before indexing the rows.
 
 <a id="5-frontend-quality-is-a-hard-requirement"></a><a id="6-before-building-a-frontend-identify-the-page-type"></a><a id="7-use-ready-made-frontend-systems"></a><a id="8-look-for-complete-page-components-before-assembling-them"></a><a id="9-use-icon-libraries"></a><a id="10-use-charting-libraries"></a><a id="11-use-real-data-structures"></a><a id="12-frontend-design-process"></a><a id="13-minimize-css"></a><a id="14-do-not-build-component-systems-inside-applications"></a>
 <a id="36-high-quality-frontend-requirement"></a><a id="37-avoid-ai-slop"></a><a id="38-use-references-for-important-ui"></a><a id="39-responsiveness-is-required"></a><a id="40-accessibility"></a>

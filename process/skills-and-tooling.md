@@ -28,8 +28,8 @@ before claiming completeness. Walk individual subtrees if truncated. The followi
 command finds candidates only.
 
 ```
-gh api "repos/<owner>/<repo>/git/trees/<branch>?recursive=1" --jq '.tree[].path' \
-  | grep -iE 'SKILL\.md$'
+gh api "repos/<owner>/<repo>/git/trees/<branch>?recursive=1" \
+  --jq 'if .truncated == false then .tree[].path | select(endswith("SKILL.md")) else error("incomplete tree") end'
 ```
 
 Then filter to what you actually use, and mark the exact matches — the tech that is genuinely

@@ -20,13 +20,14 @@ whether the chosen implementation exhibits it.
    does not reproduce the defect.
 2. Give each order its own cursor. Fail a repeated cursor or inconsistent revision.
    Interrupt after the first page, retry, then replay the complete input. Assert the
-   **set of line IDs**, each quantity, currency and amount, and the completion marker.
+   [multiplicity of each persisted line ID](../testing/strategy.md#a-duplicate-vanishes-in-the-test-helper)
+   before constructing a map. Check each quantity, currency, amount and completion marker.
    A count of 101 can hide one duplicate and one omission.
 3. Check revoked access between pages, a changed source, a malformed amount and
    a genuine empty order. Test the consumer's incomplete state. Never infer a refund
    or a product identity from totals.
 4. Have a reviewer try to falsify the invariant on the same revision. For example,
-   replace line 101 with line 100 in the result. The assertion must fail. Restore
+   replace line 101 with line 100, then separately append another line 100 to all 101 originals. Both assertions must fail. Restore
    the implementation, rerun affected checks and record what remains untested.
 
 ## Choose the shortest stack that can prove the result
@@ -62,6 +63,6 @@ build, inspect, test and recover the system.
   [cost per successful task](../ai/retrieval-and-evaluation.md). Include failures.
 
 **Try this handbook itself.** From the repository root run
-`python3 scripts/check.py --test`. Ask an agent to find the historical cause of
+`python3 scripts/check.py --test` for checker self-tests. For the actual tree use the [preservation check](../CONTRIBUTING.md#preservation-check). Ask an agent to find the historical cause of
 a failed full page, explain why a shorter query passed and propose a failing test.
 Check its answer against [the actual failure](../platform/cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work).

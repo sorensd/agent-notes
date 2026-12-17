@@ -15,7 +15,7 @@ Orchestrator (strongest model, one session)
   ├─ lands the FOUNDATION commit: every shared file, every contract
   ├─ spawns worktree agents, each with a brief, a branch, a model
   ├─ integrates green branches, runs the suite, deploys, verifies live
-  └─ reads handoffs and diff stats — never whole diffs
+  └─ starts with handoffs and diff stats, inspects full relevant changes before acceptance
 Worktree agents (one per closed vertical slice)
   ├─ own disjoint paths, build against fixed names
   ├─ commit to their branch, push for CI, write a handoff file

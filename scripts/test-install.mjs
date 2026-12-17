@@ -33,6 +33,8 @@ try {
   assert.match(notice.text,/auto\.mjs/)
   assert.match(notice.text,/without truncating/)
   writeFileSync(join(home,'package.json'),'{"dependencies":{"stripe":"latest"}}')
+  const local=JSON.parse(run(join(dir,'scripts/auto.mjs'),'--project',home,'--offline','D1 full page 500'))
+  assert.equal(local.decisions[0].id,'page-binds')
   const result=JSON.parse(run(join(dir,'scripts/auto.mjs'),'--project',home,'--offline','stripe'))
   assert(result.stack.includes('stripe'))
   assert.equal(result.loaded[0].kind,'handbook-fallback')

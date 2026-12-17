@@ -42,7 +42,7 @@ The details that make the difference between "fine" and "invisible":
   abuse signal. Never log a potentially autofilled value.
 
 If you remove a channel, **remove the endpoint, not the tab.** A hidden method still
-answers, still costs money per attempt, and is a second way in on a channel nobody watches.
+may accept requests and incur costs. Test the disabled endpoint directly.
 
 ## Single-use links in email are not private
 
@@ -84,13 +84,15 @@ login CSRF and two simultaneous POSTs. See [OWASP token guidance](https://cheats
 
 ## Nothing is written until Save
 
+This rule covers the published business record. Drafts have a separate lifecycle.
+
 The pattern that caused the most rework to get right, and the most obvious in hindsight.
 
 **Bad:** "New product" immediately inserts a placeholder row and opens it for editing.
 Abandoned forms leave junk records forever, and an id is burned before anyone decided the
 thing should exist.
 
-**Good:** "New product" opens a form at `/products/new`. The record and its id are both
+**Good:** "New product" opens a form at `/products/new`. The published record and its id are both
 produced by the save, which then lands on the created record.
 
 The obvious objection — *what if they lose their work?* — is answered separately, and
@@ -125,9 +127,10 @@ Browser autofill and framework events vary.
 
 ## Confirmations
 
-Replace the browser's `confirm()`. It is untranslatable, unstyleable, blocks the tab, and
-reads identically whether you are removing a thumbnail or deleting a supplier — which
-trains people to dismiss it unread.
+A [native confirmation](https://developer.mozilla.org/en-US/docs/Web/API/Window/confirm)
+accepts translated, record-specific text. The browser controls the buttons and
+presentation and can suppress the dialog. Use the shared accessible dialog for
+specific action labels and consequences. Verify keyboard cancellation and focus return.
 
 A good confirmation:
 

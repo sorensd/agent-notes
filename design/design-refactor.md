@@ -92,8 +92,9 @@ restyling components you were about to delete.
 
 Steps 1–4 are largely a find-and-replace across the component tree, and doing it by hand is
 how you miss half of it. Write the mapping as a table — old class string → new token class
-— and run it as a script over every component file at once. It is faster, complete, and the
-table doubles as the record of what the design system now is.
+— and run it as a script over every component file at once. Review a dry diff including modifiers, reordered tokens, dynamic
+classes and unrelated text. A second pass should produce no changes. Check the rendered
+result too. The mapping records the intended vocabulary.
 
 Two cautions:
 

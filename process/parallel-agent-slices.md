@@ -86,8 +86,8 @@ ship independently; work that changes a shared application belongs to its active
   the migration promised (the roles left, the columns added, the permissions seeded).
 - **Verify the live version stamp** after every deploy. It caught a
   chain that quietly redeployed the previous build.
-- Shell gotchas that bit: `grep -c` exits 1 on zero matches (under `pipefail` that kills a
-  chain). Distinguish status 1 from an actual error. Blind inversion can hide errors.
+- Shell gotchas that bit: `grep -c` exits 1 on zero matches (`pipefail` changes pipeline status,
+  and the calling shell must handle it). Distinguish status 1 from an actual error. Blind inversion can hide errors.
   Without pipefail, piping a gating command into tail can mask failure. Check the
   producer status explicitly.
 
@@ -103,11 +103,11 @@ parallel subagents. The pattern that held:
   Keep incompatible changes separate and stage only approved schema. Parallel slices then add API/UI only and never race on migration numbers. When a
   later table genuinely needs its own migration, hand each agent its number explicitly.
 - **Branch fan-out slices from the integrated tip, not a stale base.** Slices cut from an old base
-  re-conflict on every shared file forever; branch them off "what's deployed now".
+  re-conflict on every shared file forever; name the integrated foundation SHA and verify ancestry. Live may lag main.
 - **Every agent does a whole vertical slice** (DB→API→UI→tests), never a headless fragment. "More
   agents" = more full slices in parallel, not splitting one slice below the closed-loop line.
-- **File-disjoint parallelism is free; shared-file parallelism costs integration.** Slices touching
-  different areas (partner UI vs admin UI vs a new provider) merge clean; slices all appending to the
+- **Disjoint edits reduce textual conflicts. Shared contracts still cost integration.** Slices touching
+  different areas (partner UI vs admin UI vs a new provider) can still break a shared API. Test the combined revision. Slices all appending to the
   same router / client-api / test file all additively conflict — fine, but plan for it.
 - **Use one owner for multi-branch integration.** Reuse the existing release owner by default;
   add an integration agent only when authorized and justified. Keep BOTH sides of additive

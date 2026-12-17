@@ -21,3 +21,8 @@ configuration and map each binding to the intended resource without exposing sec
   Check two tenants and a read immediately after a write.
 - **Old tab** · Trigger an earlier client's lazy asset after promotion. Check form state,
   cookies, edge routing and a genuine missing asset in an authorized environment.
+
+- **Full-page 500** · [Count binds in the tag query](../cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work).
+  Test 200 IDs, a fixed type, an unrelated type and an untagged row.
+- **Disconnect throws** · [Separate ordinary events from hibernation](../cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket).
+  Exercise a missing status, an explicit code and abrupt transport loss.

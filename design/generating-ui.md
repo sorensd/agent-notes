@@ -70,10 +70,16 @@ the old app. Users see palette and chrome first, widgets second.
 
 ## 5. Never declare "identical" without evidence
 
-Sign in for real (locally the OTP email lands in a file; use the CAPTCHA vendor's
-always-pass test key temporarily and restore it), capture screenshots in light and dark,
-and compare against the reference captures. Report what was verified visually and what was
-only code-diffed. "Tests pass" is not "looks right".
+Exercise real application navigation with a synthetic account on an isolated test
+profile. The original local setup delivered OTPs to a file. Restrict access, exclude
+it from commits and screenshots and dispose of it after testing.
+[Turnstile testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
+requires matching test site and secret keys. Exercise pass and fail. Reject test keys
+and local mail sinks in production configuration before publishing. Never temporarily
+disable a live challenge for screenshots.
+
+Capture light and dark states. Compare against references. Report what was visually
+verified and which real delivery or challenge paths the fixture did not exercise.
 
 For the other case — an interface that already exists and needs the slop taken out rather
 than a new design generated — see [design-refactor.md](design-refactor.md).

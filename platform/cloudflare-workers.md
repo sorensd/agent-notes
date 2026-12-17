@@ -240,7 +240,7 @@ by itself put its execution near the visitor.
   Pass the original Request, preserving host, query, cookies, Origin, platform metadata
   and body. Return the original backend Response, particularly for WebSocket 101/streams.
 - Preserve CSP, framing and referrer policies. Revalidate HTML; never public-cache personal
-  responses. Missing JavaScript must remain a genuine404, not a successful SPA document.
+  responses. Missing JavaScript must remain a genuine 404, not a successful SPA document.
 - Keep database placement, financial authority and provider processing unchanged. Moving
   the database or enabling replicas is a separate consistency/load decision, not an HTML
   optimization. Small frontend bundles and bounded intent preloading are still necessary.
@@ -342,9 +342,9 @@ Test missing parent objects, invalid values and async transforms.
   redemption. Use [explicit delegation](../engineering/cross-host-impersonation.md)
   and test revocation. Never grant broad admin rights to fix a handoff.
 - Generate the auth schema with the CLI and share the plugin list between the runtime config
-  and the generator config, so generated tables cannot drift from the running app.
-- Removing a login method: **delete the plugin, don't hide the UI.** Hidden endpoints still
-  answer, still cost money, and are a second way in on a channel nobody watches.
+  and the generator config. Check the schema diff, installed versions, upgrade fixture and deployed migration state separately.
+- Removing a login method: **delete the plugin, don't hide the UI.** Hidden endpoints
+  can still accept calls and incur costs. Verify disabled methods are unreachable.
 
 ## 18. Uploads stream through the Worker
 
@@ -433,14 +433,12 @@ custom domain never gets provisioned and the host keeps not resolving.
 inspect its `configPath` and the “Using redirected Wrangler configuration” notice.
 In this setup editing the source without rebuilding deployed the stale copy.
 
-**Fix.** Always `vite build` **after** any `wrangler.jsonc` change and **before** `wrangler
-deploy`. The project's `deploy` script chains them (`vite build && wrangler deploy`) for
+**Fix.** In this Vite project regenerate the redirected configuration when inputs change. Reuse only a verified matching build. The project's `deploy` script chains them (`vite build && wrangler deploy`) for
 exactly this reason — a bare `wrangler deploy` is the trap.
 
 **Bonus.** Custom domains *can* be provisioned from config: add
 `{ "pattern": "x.example.com", "custom_domain": true }` to `routes`, rebuild, deploy, and
-wrangler creates the DNS record + route. No dashboard step needed (the zone must be in the
-same account). Adding the hostname to a Turnstile widget does **not** create DNS — that is a
+wrangler creates the DNS record + route. Verify [zone eligibility and existing CNAME records](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) first. Adding the hostname to a Turnstile widget does **not** create DNS — that is a
 separate thing people conflate.
 
 <a id="a-brand-new-custom-domain-has-an-edge-warm-up-window--dont-blame-the-app"></a>
@@ -549,7 +547,7 @@ value and request budgets. Chunking across separate commits changes atomicity.
 
 ### Full pages fail with HTTP 500 while small searches work
 
-OMS Customers showed “The server could not complete this request. Please retry.”
+The customer list showed “The server could not complete this request. Please retry.”
 The tag lookup expanded 200 customer IDs into 200 placeholders and bound the entity
 type separately. D1 permits 100 parameters per statement. Even a 100-row page
 exceeded the limit. The membership query already used chunks, so check every
@@ -564,7 +562,7 @@ and fixed parameters together. For very large payloads also check the D1 value s
 
 Test the maximum page with tags on distant rows, an untagged row and an unrelated
 entity with the same ID. Check the generated bind count too, since local SQLite
-can accept more variables than hosted D1. The fixed OMS page loaded 200 of 713 rows
+can accept more variables than hosted D1. The fixed page loaded 200 of 713 rows
 in production without changing any customer records.
 
 <a id="a-transaction-cannot-be-made-conditional-on-one-row-changed"></a>
@@ -605,12 +603,18 @@ close code: 1005`. The error comes from inside the handler itself, thrown by cal
 [RFC 6455 §7.4.1](https://www.rfc-editor.org/rfc/rfc6455#section-7.4.1) reserves that
 value. It must never appear on the wire. Echoing the received code caused the crash.
 
-**Fix.** Check effective [compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/).
-With `web_socket_auto_reply_to_close` (default from 2026-04-07 unless overridden),
-let the runtime acknowledge the close and perform application cleanup once.
-Where manual acknowledgement is required, use a permitted close such as
-`ws.close(1000)` for normal closure or omit the code as appropriate. Never
-blindly echo reserved [close codes](https://developers.cloudflare.com/workers/runtime-apis/websockets/).
+**Fix · checked 17 December 2026.** Separate the two APIs.
+
+- **[Hibernation API](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)**.
+  In `webSocketClose()`, acknowledge a received Close frame once with `close()`
+  unless the outgoing side was already closed. For a missing status, omit the
+  code. An abnormal disconnect (1006) has no Close frame to acknowledge.
+- **Ordinary close event.** Check the effective [compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/).
+  With `web_socket_auto_reply_to_close` (default from 2026-04-07 unless overridden),
+  the runtime handles the ordinary reply. Do not infer hibernation behavior from it.
+- Never send 1005. Validate any forwarded status and reason under the active
+  [Workers restrictions](https://developers.cloudflare.com/workers/runtime-apis/websockets/),
+  including `pedantic_wpt`. Run cleanup once on either path.
 
 **Why it was hard.** Explicit-code tests missed a real browser close without
 status. Exercise both, plus abrupt disconnect and duplicate cleanup.

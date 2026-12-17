@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {catalog,find,rank,reference} from './find.mjs'
 import {cacheRoot,freshAt,remember,savedReferences,savedText} from './reference-cache.mjs'
+import {decisionsFor} from './lessons.mjs'
 import {detect} from './stack.mjs'
 import {scan,excerpt,vet} from './vet.mjs'
 export {scan}
@@ -58,7 +59,7 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
   task=typeof task==='string'?task:''
   cache=isPlainObject(cache)?cache:{}
   const stack=detect(project)
-  const result={stack,loaded:[],withheld:[],warnings:[]}
+  const result={stack,decisions:decisionsFor(task),loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
   const picks=find(project,task)
   const selected=picks.filter(p=>{

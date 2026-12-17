@@ -46,14 +46,15 @@ use. Ship them in that order.
 
 ## The statistics are not AI
 
-"Six days slower than the 90-day average" is a `SELECT`. It is faster, free, reproducible,
-auditable to the row, and more reliable than any model.
+For “six days slower than the 90-day average”, compute the difference from
+authorized data. Record snapshot, cutoff, timezone, population, missing observations,
+units and query revision. Include a late-arriving record in the replay.
+A query has measurable cost, including [D1 rows read](https://developers.cloudflare.com/d1/platform/pricing/).
 
-**The model's job is the sentence, not the number.** Give it computed facts; let it rank by
-impact and explain. If a figure appears in the output, a query produced it.
-
-This is not purity for its own sake. A model that generates numbers will eventually
-generate a plausible wrong one, and in an operations tool somebody will act on it.
+**The model's job is the sentence, not the number.** Let it select allowed metric
+IDs and explain a comparison. Bind the entity, period, amount and units to the
+authorized record in application code. Render figures deterministically and reject
+unsupported claims. Test swapped labels, invented deltas and missing data.
 
 ## Three rules that make it trustworthy
 
@@ -73,7 +74,7 @@ Not a model retraining itself in the dark. A feedback loop you can see:
 
 - Every signal records whether it was **acted on, dismissed, or ignored**, and why
 - Detector thresholds tune from that, **visibly and reversibly**
-- A signal type dismissed as noise repeatedly is widened or suppressed, and says so
+- Review dismissed and suppressed alerts against labeled outcomes before tuning. Sample missed cases and require approval for consequential coverage changes
 - Forecast accuracy is scored against what actually happened
 
 And build **a page listing what it got wrong**. A system that only reports its successes is
@@ -130,13 +131,12 @@ None of that is needed to ship those features. All of it is needed later, and **
 can be back-filled**.
 
 So the standing question when designing anything is: *what will the analytics layer want to
-have been recorded?* It costs nothing at the time and is unanswerable afterwards.
+have been recorded?* Budget for retention, privacy and collection cost before storing it.
 
 ## A chat assistant over your own data
 
-Cheapest module to build, most tempting to build first, and it still belongs after the fact
-layer. Grounded on rich metrics it is genuinely useful; grounded on an empty database it
-can only tell you what you already knew, while looking like it should know more.
+Compare chat with a report or search on the same task, including inference, access controls and evaluation. Build the fact layer first. If the snapshot lacks evidence,
+say what is missing and where an authorized user can check it.
 
 When you do build it:
 
@@ -144,10 +144,9 @@ When you do build it:
   business in one place — a different decision from being allowed to view one record.
 - **Scoped.** It answers questions about your business and your system, and declines the
   rest. An assistant that will discuss anything is a general chatbot wearing a company logo.
-- **Grounded.** It receives a computed snapshot and never produces a figure of its own. Not
-  in the snapshot means "I don't have that, it's on this screen".
+- **Grounded.** Grounding alone cannot guarantee numerical accuracy. Validate the answer against scoped facts or abstain.
 - **Read-only by construction.** Asked to change something, it says where to do it.
-- **Conversations stored**, not ephemeral. An exchange that influences a business decision
+- **Reviewable decisions.** Retain authorized, redacted evidence under a defined access and expiry policy. An exchange that influences a business decision
   should be reviewable afterwards.
 - **Record which provider and model answered**, so a drop in answer quality traces to a
   configuration change rather than a guess.

@@ -3,6 +3,8 @@ const workers = 'platform/cloudflare-workers.md#'
 const speed = 'platform/fast-data-hydration.md#'
 const notes = [
   {
+    id:'slow-checkout', evidence:'production measurement',
+    subject:'checkout payment', signal:'latency slow delay translations waterfall shell sdk reads',
     topic:'Performance', stack:'Workers · D1',
     title:'A fast page hides a slow checkout',
     symptom:'The document responded in 143 ms. Three fresh reads of the same checkout each took over five seconds.',
@@ -13,6 +15,8 @@ const notes = [
     path:speed+'a-fast-shell-can-still-hide-a-five-second-checkout'
   },
   {
+    id:'page-binds', evidence:'production incident',
+    subject:'d1 search page customers tags', signal:'500 maximum full placeholders binds parameters lookup',
     topic:'Databases', stack:'Cloudflare D1',
     title:'Small searches work. Full pages return 500.',
     symptom:'The page query succeeds. A secondary tag lookup breaks as the result set grows to 200 customers.',
@@ -24,6 +28,8 @@ const notes = [
     path:workers+'full-pages-fail-with-http-500-while-small-searches-work'
   },
   {
+    id:'nested-lines', evidence:'review risk',
+    subject:'shopify order orders import graphql', signal:'pagination cursor lines lineitems missing truncated 101',
     topic:'Integrations', stack:'Shopify · TypeScript',
     title:'A typed import could miss line 101',
     symptom:'A code review exposed a pagination risk. An order could look complete before the final line had arrived.',
@@ -31,10 +37,12 @@ const notes = [
     trace:'orders.hasNextPage     false\nlineItems.hasNextPage  true',
     answers:['The type checker passed','The final order count matches','Finish each line cursor and verify the IDs'],
     correct:2,
-    proof:'Each nested connection can have more pages. Track its own cursor and source revision. Interrupt page two, replay and assert exact IDs, quantities, amount and currency before marking the import complete.',
+    proof:'Each nested connection can have more pages. Track its own cursor and source revision. Interrupt page two, replay and compare counts per ID, quantities, amount and currency before marking the import complete.',
     path:'engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines'
   },
   {
+    id:'grant-replay', evidence:'upgrade incident and local replay',
+    subject:'grant grants permission permissions role roles access', signal:'revoked revoke restart upgrade seeder migration 403 restored',
     topic:'Security', stack:'Access control',
     title:'The revoked grant that came back',
     symptom:'A replay of a permission seeder restored a grant after an administrator had removed its last holder.',
@@ -46,17 +54,21 @@ const notes = [
     path:workers+'a-release-test-must-start-from-the-previous-releases-data-2026-09'
   },
   {
+    id:'socket-close', evidence:'field report and vendor correction',
+    subject:'websocket socket hibernation websocketclose', signal:'disconnect close invalidaccesserror 1005 1006',
     topic:'Integrations', stack:'WebSocket · Workers',
     title:'A normal disconnect breaks the handler',
     symptom:'A browser closes its socket without sending a status. The handler throws InvalidAccessError when it tries to reply.',
-    ask:'A Worker sees close code 1005. What should the handler do?',
+    ask:'A hibernating Durable Object receives a Close frame without status. How should it reply?',
     trace:'webSocketClose → 1005\nws.close(1005) → InvalidAccessError',
-    answers:['Echo the code without the reason','Retry the same close on a timer','Check the auto-reply flag and clean up once'],
+    answers:['Echo the code without the reason','Retry the same close on a timer','Acknowledge once without a status if still needed'],
     correct:2,
-    proof:'1005 represents a missing status locally and cannot go on the wire. Let the runtime acknowledge if configured. Otherwise use a permitted close. Include a no-status fixture.',
+    proof:'1005 represents a missing status locally and cannot go on the wire. In webSocketClose(), call close() without a status unless already closed for sending. A 1006 disconnect has no frame to acknowledge. Ordinary close events have a separate auto-reply flag.',
     path:workers+'hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket'
   },
   {
+    id:'decode-cutoff', evidence:'workstation benchmark',
+    subject:'ffmpeg video encoder renditions', signal:'decode decodes slow long uhd backfill benchmark',
     topic:'Performance', stack:'FFmpeg',
     title:'The benchmark skipped the slow path',
     symptom:'A 12-second UHD clip flew through the encoder. Longer jobs opened and decoded the same source five times.',
@@ -68,6 +80,8 @@ const notes = [
     path:'engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path'
   },
   {
+    id:'shared-stash', evidence:'field report',
+    subject:'stash', signal:'worktree worktrees git agents pop',
     topic:'Workflow', stack:'Git · Worktrees',
     title:'A stash turns up in the wrong worktree',
     symptom:'Two agents stash their edits in separate worktrees. One pops the other agent’s changes.',
@@ -79,6 +93,8 @@ const notes = [
     path:'process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo'
   },
   {
+    id:'dirty-form', evidence:'field report',
+    subject:'form forms autofill hydration', signal:'unsaved dirty edits edited changes revert autofill',
     topic:'Frontend', stack:'Forms · Autofill',
     title:'Unsaved changes before anyone typed',
     symptom:'A password manager touched the form after hydration. A delay hid the warning but could swallow an early edit.',
@@ -90,6 +106,8 @@ const notes = [
     path:'design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem'
   },
   {
+    id:'stock-write', evidence:'SQLite fixture',
+    subject:'reservation reservations inventory booking stock', signal:'zero empty update missing oversold batch insufficient negative',
     topic:'Databases', stack:'SQLite · D1',
     title:'The booking succeeded with no stock',
     symptom:'A conditional update affected zero rows. The next statement in the batch still inserted a reservation.',
@@ -101,6 +119,10 @@ const notes = [
     path:'databases/transactions.md#d1-reservation-fixture'
   }
 ]
+if (typeof module !== "undefined" && module.exports) module.exports = notes
+else renderGuide()
+
+function renderGuide() {
 const byId = id => document.getElementById(id)
 const source = note => 'https://github.com/sorensd/agent-notes/blob/main/' + note.path
 const number = i => String(i + 1).padStart(2,'0')
@@ -135,7 +157,7 @@ function challenge(i, focus = true) {
       link.href = source(note)
       outcome.append(
         el('strong', j === note.correct ? 'Correct. ' : 'Best answer · ' + 'ABC'[note.correct] + '. '),
-        document.createTextNode(note.proof),
+        document.createTextNode(note.proof + ' · Evidence — ' + note.evidence),
         document.createElement('br'),
         link
       )
@@ -225,4 +247,5 @@ byId('copy').onclick = async () => {
   }
   clearTimeout(timer)
   timer = setTimeout(() => {feedback.textContent = initial},3000)
+}
 }

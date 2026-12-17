@@ -14,8 +14,10 @@ attempts later it still is not right.
 **Cause.** The reply was written as Markdown for the terminal or chat UI: `##` headings,
 `**bold**`, `>` quote bars, nested bullets. The UI renders it, so the agent sees a clean
 message, but what the user copies is either the rendered text with the structure lost, or
-the raw Markdown with symbols WhatsApp does not understand. Quote bars in particular drop
-the line breaks on copy, so paragraphs run together.
+raw formatting. In the observed copy path, quoted paragraphs ran together.
+[WhatsApp supports quotes](https://faq.whatsapp.com/539178204879377/).
+[Slack paste behavior](https://slack.com/help/articles/360039953113-Set-your-message-formatting-preference)
+depends on editor settings. The exclusions below are copy conventions.
 
 **Fix.** Put the whole message inside one fenced code block, written in the target app's own
 markup, and nothing else in the fence:
@@ -25,8 +27,7 @@ markup, and nothing else in the fence:
 - Slack: `*bold*`, `_italic_`, bullets with `•` or `-`. Same bans.
 - Email or SMS: plain text, no markup at all.
 
-The fence is what makes copy work: the UI shows it verbatim and a copy button copies it
-verbatim. Mention the app's conventions once ("WhatsApp formatting") above the fence, never
+In the tested UI a fenced block preserved line breaks. Check the received message on the target client. Mention the app's conventions once ("WhatsApp formatting") above the fence, never
 inside it.
 
 Shape of the message itself, when it is a status update:

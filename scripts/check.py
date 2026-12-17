@@ -18,7 +18,7 @@ def snapshot(ref):
     tree = git("rev-parse", "--verify", "--end-of-options", ref + "^{tree}").strip()
     files = {}
     for path in git("ls-tree", "-rz", "--name-only", tree).split("\0"):
-        if path.endswith(".md") or path == LOG:
+        if path.endswith(".md") or path in (LOG, "LICENSE", "LICENSE-CODE"):
             files[path] = git("show", tree + ":" + path)
     return files
 
@@ -26,6 +26,7 @@ def snapshot(ref):
 def markdown(text):
     # Handbook dialect: ATX headings, explicit aliases, inline links and fenced examples.
     text = re.sub(r"(?ms)^(`{3,}|~{3,})[^\n]*\n.*?^\1[ \t]*$", "", text)
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S)
     slugs = set()
     for heading in re.findall(r"^#{1,6} +(.+)$", text, re.M):
         root = re.sub(r"[^\w -]", "", heading.strip().lower()).replace(" ", "-")
@@ -78,12 +79,12 @@ def check(old, new, tree_checks=True):
     if not tree_checks:
         return errors
     for path, (body, _) in docs.items():
-        for raw in re.findall(r"\]\(([^\s)]+)\)", body):
+        for raw in re.findall(r'\]\(([^\s)]+)(?:[ \t]+"[^"]*")?\)', body):
             link = urlsplit(raw)
             if link.scheme or link.netloc:
                 continue
             target = posixpath.normpath(posixpath.join(posixpath.dirname(path), unquote(link.path))) if link.path else path
-            if target in ("LICENSE", "LICENSE-CODE") and not link.fragment:
+            if target in ("LICENSE", "LICENSE-CODE") and target in new and not link.fragment:
                 continue
             if target not in docs or (link.fragment and unquote(link.fragment) not in docs[target][1]):
                 errors.append(f"broken link: {path} → {raw}")
@@ -124,13 +125,16 @@ def test():
     expect({path: old[path] + "[bad](#gone)"}, "broken link")
     expect({path: old[path] + "[bad](other.md)"}, "broken link")
     assert any(x.startswith("lost file") for x in check(old, {k: row for k in INDEXES}))
+    expect({path: old[path] + '[bad](missing.md "title")'}, "broken link")
+    expect({path: old[path] + '[license](LICENSE)'}, "broken link")
+    expect({INDEXES[0]: "<!--\n" + row + "-->"}, "missing route")
     changed = {**old, path: "# Incident\nCorrected claim\n"}
     digest = fingerprint(old[path], changed[path])
     changed[LOG] = f"{path}\t{digest}\tCorrected an inaccurate claim against a versioned source.\n"
     assert not check(old, changed)
     assert check(old, {**changed, path: "# Incident\nTampered\n"})
     assert check(changed, {**changed, LOG: ""})
-    print("12 preservation cases passed")
+    print("Preservation self-tests passed")
 
 
 if __name__ == "__main__":
@@ -159,4 +163,4 @@ if __name__ == "__main__":
                     problems = []
         if problems:
             raise SystemExit("\n".join(problems))
-        print("Preservation and routing passed for", len(new) - int(LOG in new), "Markdown files")
+        print("Preservation and routing passed for", sum(p.endswith(".md") for p in new), "Markdown files")

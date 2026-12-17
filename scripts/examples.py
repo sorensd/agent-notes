@@ -1,4 +1,5 @@
 """Exercise handbook examples on disposable SQLite. No hosted services or credentials."""
+from collections import Counter
 from pathlib import Path
 import re
 import sqlite3
@@ -60,3 +61,11 @@ db.execute("""INSERT INTO grants SELECT 'editor','export'
               WHERE NOT EXISTS(SELECT 1 FROM grants WHERE permission='export')""")
 expect(db.execute("SELECT count(*) FROM grants").fetchone(), (2,))
 print("SQLite", sqlite3.sqlite_version, "reservation, rowid and revoked-grant examples passed")
+
+# A complete set of IDs still hides an extra row. Compare before indexing.
+expected = list(range(1, 102))
+for rows in (expected[:-1], expected[:-1] + [100], expected + [100]):
+    expect(Counter(rows) == Counter(expected), False)
+expect(set(expected + [100]) == set(expected), True)
+expect(Counter(reversed(expected)), Counter(expected))
+print("101-line missing, replacement, extra duplicate and reordered controls passed")

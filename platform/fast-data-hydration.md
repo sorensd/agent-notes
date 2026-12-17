@@ -272,7 +272,7 @@ See [parallel-agent slices](../process/parallel-agent-slices.md).
 - Log **query count and D1 duration per request** in structured logs, and surface them per
   endpoint on an internal reporting screen. Regressions must be visible to the team, not only
   to someone with a profiler.
-- Targets that held: p95 under 100 ms server time for a screen loader on a warm replica, under
+- Historical local targets, without a recorded sample distribution: p95 under 100 ms server time for a screen loader on a warm replica, under
   50 ms for a detail endpoint.
 
 ## The two tests that make it stick
@@ -280,7 +280,7 @@ See [parallel-agent slices](../process/parallel-agent-slices.md).
 Use [D1 result metadata](https://developers.cloudflare.com/d1/worker-api/return-object/)
 with a seeded high-cardinality fixture. Fail on missing metrics, verify result
 contents and record plans for diagnosis. Compare p95 latency separately over
-representative runs. The example uses project-specific test helpers.
+representative runs. Record sample count, region and window. Run a control with four forced execution calls to prove the counter catches a regression. The example uses project-specific test helpers.
 
 ```ts
 // 1. Read-only fixtures in an isolated database, including the largest tenant.
@@ -296,6 +296,8 @@ for (const q of queriesIntroducedByThisMigration) {
 const counted = countingD1(env.DB);
 const res = await app.request('/api/v1/screens/today', { headers }, { ...env, DB: counted });
 expect(res.status).toBe(200);
+expect(await res.json()).toEqual(expectedToday); // populated tenant fixture
+expect(counted.roundTrips).toBeGreaterThan(0);   // cold, uncached path only
 expect(counted.roundTrips).toBeLessThanOrEqual(3);  // batch() counts as one
 ```
 

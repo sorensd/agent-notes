@@ -53,6 +53,16 @@ A text scan never approves installation or execution.
 
 See [finder options and limits](INSTALL.md#skill-finder).
 
+## Finish the learning loop
+
+Use the loader’s local `decisions` before external suggestions. Read the linked
+section to verify the assumptions. An empty result means no indexed match.
+Search the routing table too. At completion, automatically draft a [lesson](process/lessons.md)
+for a surprising verified failure or a demonstrated prevention. Include the failing
+case, fix and check. Use the local draft tool with sanitized facts. Keep the draft
+in the authorized handoff. Do not publish, collect background telemetry or
+change the handbook without authorization. Skip ordinary uneventful work.
+
 ## Reuse the decision before designing a replacement
 
 Search the matching original notes by use case and symptom. Identify the previous
@@ -61,6 +71,11 @@ check to retain. Carry that into the existing plan or test. Reuse the proven sol
 when its constraints match. Explain any changed constraint with evidence. Preserve the original evidence and correct disproven advice. New patterns are proposals until verified in real work.
 
 See [decisions to reuse](README.md#decisions-to-reuse) for concrete examples.
+
+**Required starting points** · For code changes read [coding rules](engineering/coding-agent-instructions.md).
+For delivery and diagnosis read [delivery rules](process/delivery-rules.md).
+For every engineering task apply [efficient execution](process/efficient-execution.md).
+Use the matching sections first. Preserve owner and project requirements.
 
 ## Load this
 
@@ -75,6 +90,8 @@ See [decisions to reuse](README.md#decisions-to-reuse) for concrete examples.
 | [design/design-system.md](design/design-system.md) | Auditing tokens, contrast, density and behavior through a worked redesign example. |
 | [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals. |
 | [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, component, icon, table, form or chart library. |
+| [engineering/implementation-reference.md](engineering/implementation-reference.md) | Original 47-section reference. PDF, Excel, uploads, image processing, UI libraries, platform options and integration choices. |
+
 | [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API. |
 | [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy or external-party access. |
 | [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across hosts, "log in as", auth handoff between origins. |
@@ -99,6 +116,8 @@ project requirement or replaces a field note.
 
 | Load | When the task involves |
 |---|---|
+| [process/lessons.md](process/lessons.md) | Record a verified failure, its regression test or evidence that a prior decision prevented a repeat. |
+
 | [process/agent-first.md](process/agent-first.md) | Designing an agent-friendly stack, a repeatable task or a safe tool boundary. |
 | [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
 | [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |

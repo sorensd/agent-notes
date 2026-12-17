@@ -119,3 +119,19 @@ rule and count metadata without raw commands, credentials or customer content.
 This setup could miss dynamic commands and ephemeral sessions. Neither tool
 was a built-in guarantee of the client. The team checked monitor health on
 alerts and handoffs, never by repeatedly querying it.
+
+**Owner requirement where this policy applies (8 December 2026).** Verify small
+UI changes live within ten minutes or report the concrete blocker before the
+deadline. Start long commands once. Await the tracked job with bounded waits.
+Inspect logs on meaningful output, error, completion or demonstrated stall.
+Never duplicate a build or suite while waiting. Reuse only a verified match
+of source, dependencies, configuration and output through the approved deploy
+path. Keep activation safeguards blocking. Verify live before separately guarded
+housekeeping. Never interrupt a publisher to refresh a hook.
+
+In the original environment, `npm run build` checks reuse. A forced diagnostic
+requires command-scoped `RS_REBUILD_REASON` and a full suite requires
+`RS_FULL_SUITE_REASON` with the missing coverage. Never invent or persist a reason.
+Use `npm run workflow:report` on alert or handoff. The native monitor audits
+observed requests after the fact. Respect refusals and approval boundaries even
+when a command falls outside its coverage.

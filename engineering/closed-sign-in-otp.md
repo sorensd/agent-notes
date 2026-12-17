@@ -46,14 +46,14 @@ Why it matters:
   throttling and a scoped WAF rule. Customers used codes, anti-enumeration and
   a challenge under abuse. A hidden path and `noindex` provide no authorization.
 - **Different lifecycles.** Staff are a handful of rows created by administrators; customers
-  are many rows created by tenant admins. Separate tables keep every customer query away
-  from staff data and make audits and exports trivial.
+  are many rows created by tenant admins. Separate tables reduce accidental mixing. Enforce the boundary in database
+  privileges, views, functions, export jobs and application authorization. Test
+  the same email as both audiences and a member revoked after a job was queued.
 - **A discreet staff surface.** The staff console lives under a base path that customer
   pages never link to, with `X-Robots-Tag: noindex`, unknown paths under it indistinguishable
   from any other 404, and the path configurable so it can be a long random slug.
 
-Retrofitting this after the fact costs a migration rewrite and a fixture rewrite across every
-test. Decide it before the first table is created.
+Our retrofit affected migrations and fixtures. Decide the audience boundary before schema design.
 
 ## Why closed beats open
 

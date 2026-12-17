@@ -1,6 +1,6 @@
 # Shopify: theme work with an agent, and the traps so far
 
-Written from the Mother of Strays storefront refresh (Oct 2026). Scars first, then the
+Written from a storefront refresh (Oct 2026). Scars first, then the
 working method. Re-verify version-specific claims against the store you are on.
 
 ---

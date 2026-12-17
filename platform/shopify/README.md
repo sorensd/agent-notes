@@ -22,3 +22,9 @@ stale state from a checkout-only discount. Include sold-out and single-variant p
 Use a development store or unpublished theme. Preserve merchant settings and app blocks.
 Run theme checks and preview editor changes. Publishing and real orders require separate
 authority. See [theme field notes](../shopify.md) and [payments](../../commerce/payments.md).
+
+**An order imported successfully but a line is missing** · Check
+[each nested cursor](../../engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines).
+Replay page two with 101 lines. Compare quantities, exact decimal amounts and
+currencies. Append a duplicate while retaining every ID. A set comparison alone
+will still pass. See the [regression](../../testing/strategy.md#a-duplicate-vanishes-in-the-test-helper).

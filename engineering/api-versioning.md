@@ -6,7 +6,7 @@ provider callback paths. A compatible additive change may need no new version.
 
 Version the API from day one, in the URL path (`/api/v1/…`), even when there is only one
 consumer and no plan for a v2. The cost is one path segment now; the cost of adding it later
-is a migration across every client you do not control.
+can be a client migration unless you preserve a compatible alias.
 
 ## Why path versioning, and why now
 
@@ -27,12 +27,15 @@ routes with a single mount.
 
 - **`/api/v1/*` is the contract.** Version the wire shape, not the internals. Keep the
   request/response schemas in one place (`v1/schemas/`), so a future v2 changes shape while
-  the service and data layers stay shared and untouched.
+  compatible service and data layers can stay shared.
 - **A few endpoints stay unversioned on purpose:** `/api/health`, `/api/version`. They carry
-  no data and clients need them before they know anything else.
+  operational metadata. Decide which fields may be public.
 - **Standards dictate their own paths.** OIDC discovery uses `/.well-known/openid-configuration`.
   [OAuth authorization server metadata](https://datatracker.ietf.org/doc/html/rfc8414#section-3)
-  defaults to `/.well-known/oauth-authorization-server`. Verify issuer path handling.
+  defaults to `/.well-known/oauth-authorization-server`. For issuer `https://example.com/tenant`,
+  [OIDC discovery](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfig)
+  uses `/tenant/.well-known/openid-configuration`. RFC 8414 defaults to
+  `/.well-known/oauth-authorization-server/tenant`. Test both path conventions.
 - **Every response carries the version** (`X-API-Version: v1`), so a confused client is one
   header away from the answer.
 - **Retirement is announced, not sprung.** Publish migration steps and a real notice window.

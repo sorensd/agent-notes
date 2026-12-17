@@ -10,8 +10,11 @@ const blocked = [
   ['privileged-tools', /^[ \t]*(?:hooks|allowed-tools|mcpServers|permissions|shell|scripts)\s*:/im]
 ]
 export function scan(text){
+  // Detect instructions fragmented across invisible Markdown comments or inline emphasis.
+  const joined=text.replace(/<!--[\s\S]{0,4096}?-->/g,'').replace(/[*_`~]/g,'')
   const normalized=text.normalize('NFKC').replace(/\s+/g,' ')
-  return blocked.filter(([,pattern])=>pattern.test(text)||pattern.test(normalized)).map(([label])=>label)
+  const plain=joined.normalize('NFKC').replace(/\s+/g,' ')
+  return blocked.filter(([,pattern])=>pattern.test(text)||pattern.test(normalized)||pattern.test(plain)).map(([label])=>label)
 }
 // Return a bounded excerpt only after scanning the complete document.
 function markdown(text){

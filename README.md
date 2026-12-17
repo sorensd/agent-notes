@@ -8,6 +8,15 @@ and a regression test for the next change.
 
 **[Explore the interactive guide](https://sorensd.github.io/agent-notes/)** · **[Compare agent runs](https://sorensd.github.io/agent-notes/#benchmarks)** · [Search by symptom](#field-notes) · [Browse the handbook](#handbook) · [Agent routing](#agent-routing)
 
+**Reuse a decision before designing its replacement.** Start with the
+[decision table](#decisions-to-reuse), keep the regression test and
+[record the next lesson](process/lessons.md). For a new project, use the
+[starter](project-starter.md) and [implementation plan](templates/implementation.md).
+
+**New here?** Try the [revoked permission incident](#the-test-we-wish-we-had-written).
+A passing fresh install hid a broken upgrade. The first proposed fix could restore
+access someone had deliberately removed.
+
 ## Contents
 
 - [Install](#install) and [find a skill](#find-a-skill-for-your-stack)
@@ -75,6 +84,14 @@ On a separate, fully specified coding task Codex passed **97/97** checks in both
 conditions, twice. The incident questions came from this handbook. These small
 tests measure coverage of specific lessons. They cannot establish a general uplift.
 
+**Can the agent find the right lesson?** On nine synthetic variations of the
+worked examples, title search found six intended notes in its first two results.
+The offline lookup found nine and returned no matches for three unrelated tasks.
+The twelve decision arrays totaled 3,183 UTF-8 bytes. These are development
+cases. [Run the comparison or supply fresh incidents](process/lessons.md#check-retrieval-separately).
+Count a prevention only when a decision changed the work and the same regression
+check failed before the fix and passed after it.
+
 [Read the prompts, outputs and limitations](https://github.com/sorensd/agent-notes/tree/main/bench) · [Inspect the scorecard](https://sorensd.github.io/agent-notes/#benchmarks)
 
 ## The test we wish we had written
@@ -105,7 +122,7 @@ python3 scripts/examples.py
 
 | What you see | What to investigate |
 |---|---|
-| [A page responds in 143 ms, yet checkout takes five seconds](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) | Trace what the browser waits for after the document arrives. |
+| [A warm document responded in 143 ms, yet a fresh checkout read took over five seconds](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) | Trace what the browser waits for after the document arrives. |
 | [A typed import risks losing line 101](engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines) | Follow pagination inside each order and compare the actual line IDs. |
 | [Closing a WebSocket triggers an exception](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) | Reproduce a close without a status and check how the runtime handles 1005. |
 | [Another agent’s changes appear in your worktree](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo) | Inspect the shared stash before attempting recovery. |
@@ -151,7 +168,7 @@ original scope.
 
 | When building… | Carry this decision forward | Regression check |
 |---|---|---|
-| An edit form | [Save the header and lines together](design/ux-patterns.md#saving-form-edits-hold-row-actions-apply) | Blur a field and discard. Nothing should persist. A discrete row action follows its own audit rule. |
+| An edit form | [Save the header and lines together](design/ux-patterns.md#saving-form-edits-hold-row-actions-apply) | Blur a field and discard. No published fields should change. Discard the matching draft. A discrete row action follows its own audit rule. |
 | A selectable table | [Replace the column headers with the shared selection bar](design/ux-patterns.md#selection-the-bar-lives-in-the-table-header) | Select across rows, clear selection and check that sortable headers return. |
 | Private previews | [Identify the file, not just its revision](platform/fast-data-hydration.md#several-artwork-files-in-one-revision-must-not-share-one-thumbnail-key) | Two files in one revision must stay distinct. A warm cache must still deny revoked access. |
 | A new permission | [Upgrade from the previous release's data](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) | Upgrade populated roles twice. Revoke the last grant and prove it stays revoked. |
@@ -163,12 +180,12 @@ original scope.
 | What happened | Where the investigation led |
 |---|---|
 | A small search worked, a full page returned 500 | [The secondary tag query exceeded the binding limit](platform/cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work) |
-| Encoding got faster, video jobs still took an hour | [The benchmark skipped the slow path](engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path) |
+| A fast short benchmark hid an hour-long processing path | [The benchmark skipped the slow path](engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path) |
 | A form reported changes before anyone typed | [Autofill, draft ownership and genuine edits](design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem) |
-| The page loaded quickly, checkout still took five seconds | [Follow the work after the shell appears](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) |
+| The document arrived quickly, the checkout read took five seconds | [Follow the work after the shell appears](platform/fast-data-hydration.md#a-fast-shell-can-still-hide-a-five-second-checkout) |
 | Shopify returned the original image after a width change | [Recheck the image object and decoded dimensions](platform/shopify.md#cdn-image-sizing-does-not-work-on-files-paths) |
 | An open checkout survived a deploy | [What the test established and what remained untested](platform/customer-safe-deployments.md) |
-| Browser closed with 1005 and the handler failed | [Test the no-status branch and the deployed compatibility flags](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) |
+| Browser closed with 1005 and the handler failed | [Distinguish hibernation callbacks from ordinary close events](platform/cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket) |
 | A 101-line order could lose its last item in review | [Follow nested pagination and retain currency](engineering/coding-agent-instructions.md#strict-typescript-passed-while-an-import-could-silently-lose-lines) |
 | A revoked grant returns in a seed replay | [Distinguish an empty grant set from an unapplied migration](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) |
 | A stash appears in a different worktree | [Worktrees share the stash](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo) |
@@ -219,6 +236,9 @@ Start with the question you need to answer.
 | Note | What it covers |
 |---|---|
 | [coding-agent-instructions](engineering/coding-agent-instructions.md) | Choosing between reuse and new code, defining a screen or checking an import for missing lines. |
+| [implementation-reference](engineering/implementation-reference.md) | The detailed original choices behind the short coding guide. |
+| [lesson capture](process/lessons.md) | Record a lesson and check whether it prevented a repeat. |
+
 | [api-versioning](engineering/api-versioning.md) | Why `/api/v1` belongs in the path from the first endpoint — path vs header, what stays unversioned, how retirement is announced. |
 | [roles-vs-capabilities](engineering/roles-vs-capabilities.md) | Roles for staff (few, fixed, a matrix); capabilities plus membership standing for external parties (data, N kinds, permissions computed per request, server-enforced). |
 | [cross-host-impersonation](engineering/cross-host-impersonation.md) | "Log in as" across two hosts that share no cookie: a hash-only single-use grant, no token in any URL, and the auth library's own session primitives. |
@@ -275,6 +295,11 @@ failure it prevents. Carry the check into the existing plan, test or review. If 
 notes contain no precedent, label the proposal as new. Read only matching rows. The [installed skill](SKILL.md) carries the same
 routes. Start a new project with the [starter](project-starter.md).
 
+**Required starting points** · For code changes read [coding rules](engineering/coding-agent-instructions.md).
+For delivery and diagnosis read [delivery rules](process/delivery-rules.md).
+For every engineering task apply [efficient execution](process/efficient-execution.md).
+Use the matching sections first. Preserve owner and project requirements.
+
 | Load this | When the task involves |
 |---|---|
 | [engineering/coding-agent-instructions.md](engineering/coding-agent-instructions.md) | Choosing between reuse and new code, defining a screen or checking an import for missing lines. |
@@ -289,6 +314,8 @@ routes. Start a new project with the [starter](project-starter.md).
 | [design/design-system.md](design/design-system.md) | Auditing tokens, contrast, density and behavior through a worked redesign example. |
 | [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals or overlays. |
 | [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, a component library, an icon set, a table/form/chart library. |
+| [engineering/implementation-reference.md](engineering/implementation-reference.md) | Original 47-section reference. PDF, Excel, uploads, image processing, UI libraries, platform options and integration choices. |
+
 | [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API surface. |
 | [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy, or access control for external parties. |
 | [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across two hosts, "log in as", or handing authentication between origins. |
@@ -311,6 +338,8 @@ project requirement or replaces a field note.
 
 | Load | When the task involves |
 |---|---|
+| [process/lessons.md](process/lessons.md) | Record a verified failure, its regression test or evidence that a prior decision prevented a repeat. |
+
 | [process/agent-first.md](process/agent-first.md) | Designing an agent-friendly stack, a repeatable task or a safe tool boundary. |
 | [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
 | [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |
@@ -391,7 +420,7 @@ status and relevant sanitized headers. Redact cookies, credentials and personal 
 last part is what saves the next person an afternoon.
 
 **Commit as the human.** Ask for the author name and email before the first commit, match
-what the repo already uses, and verify the attribution on the host afterwards. GitHub
+what the repo already uses, and verify the exact commit and attribution on the host afterwards. GitHub
 matches on the email, and the wrong one credits a stranger.
 
 **Match the evidence to the claim.** A build proves compilation. For a visual change

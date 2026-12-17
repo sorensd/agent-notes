@@ -125,11 +125,10 @@ person can act on:
 Those references carry what was quoted and promised; orphaning them makes the history
 unexplainable afterwards.
 
-And **replace the browser's `confirm()`.** It is untranslatable, unstyleable, blocks the
-tab, and reads identically whether you are removing a thumbnail or deleting a supplier —
-which trains people to dismiss it unread. Separate the description from the consequence, and
-for the destructive cases ask for the record's name to be typed. That is not security; it is
-a moment to notice which record is actually selected.
+Use the [shared confirmation pattern](../design/ux-patterns.md#confirmations).
+A native prompt accepts translated text but its buttons are browser-controlled.
+Name the object and consequence. For destructive cases ask for the record name
+to be typed so the user checks the selection. Check authority separately.
 
 ## Undo, if you build it
 
@@ -163,7 +162,7 @@ attributed to a stranger.
   email belongs to someone else:
 
   ```bash
-  gh api repos/OWNER/REPO/commits --jq '.[] | {author: .commit.author.email, github: .author.login}'
+  gh api "repos/OWNER/REPO/commits/$(git rev-parse HEAD)" --jq '{sha, author: .author.login, committer: .committer.login}'
   ```
 
 - Follow the project's disclosure and co-author rules. Keep attribution and
@@ -189,7 +188,7 @@ Unit tests on a local runtime are necessary and not sufficient. Layers they do n
 edge caching, asset serving, challenges, WAF rules — are exactly where the surprising
 failures live.
 
-After deploying, verify the affected behavior on the real URL. Twice this caught a bug the whole test suite
+After deploying, verify the affected behavior on the real URL. A point check cannot establish uninterrupted availability. Retain monitoring for delayed callbacks and mixed versions. Twice this caught a bug the whole test suite
 was happy about. Repeat when evidence changes or a rollout or monitoring policy requires it.
 
 Where behaviour depends on a layer the tests cannot model, **pin the invariant rather than
@@ -209,7 +208,7 @@ or a fix touches shared code:
 touched and what depends on it. Real examples:
 
 - A permission key referenced in code but missing from the permissions table **403s
-  everyone forever, including the super admin** — grants are rows, not implications
+  everyone until corrected, including the super admin in that deployment** — grants are rows, not implications
 - Renaming a build entry file silently restores a bug that only appears on one hostname's
   root path
 - Adding a new audit event name quietly changes what an undo feature will refuse

@@ -54,6 +54,12 @@ v2 also supplies that rule at prompt time. The agent skips unrelated conversatio
 Client instruction limits, overrides, tool permissions and network restrictions
 still apply. An agent can miss a rule. No background service runs.
 
+The `decisions` array contains at most two local matches from the nine worked
+examples. Try `node scripts/auto.mjs --offline "D1 full page 500"` in the skill
+directory. Open the returned `path` and check the evidence and assumptions.
+An empty list means the keywords missed the index. The routing table covers
+more cases. [Lesson drafts](process/lessons.md) stay in the authorized handoff.
+
 The agent detects the affected project, ranks candidates and screens up to six
 SKILL.md files to find up to two usable references. The default read path tries pinned handbook references and
 specific Angular, Prisma and Redis pins first. For other matches it can read
