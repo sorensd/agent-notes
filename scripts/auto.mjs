@@ -17,7 +17,37 @@ const terms=s=>[...new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.lengt
 const platform={'cloudflare/skills':'cloudflare','Shopify/agent-skills':'shopify','stripe/ai':'stripe','expo/skills':'expo',
   'firebase/agent-skills':'firebase','vercel-labs/agent-skills':'vercel','supabase/agent-skills':'supabase','aws/agent-toolkit-for-aws':'aws'}
 
-export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true}={}){
+// Cache only text that already passed vetting. Coordinates always come from the
+// shipped index, never the cache. Repeat digest and content checks on every read.
+export async function prepareOffline(project,request=fetch){
+  const stack=detect(project)
+  if(!stack.length)return {}
+  const entries=JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url))).skills
+  const ranked=rank(project,'',stack,entries)
+  const picks=new Map()
+  for(const m of ranked){
+    if(m.community&&terms(m.id).some(t=>stack.includes(t))&&!picks.has(m.id))picks.set(m.id,m.entry)
+    if(picks.size===6)break
+  }
+  const cache={}
+  await Promise.all([...picks.values()].map(async e=>{
+    try{
+      const text=await reference(e,request)
+      if(vet(e,text,stack).approval)cache[e.sha256]=text
+    }catch{ /* Optional public references may be unavailable. */ }
+  }))
+  return cache
+}
+
+function readCache(){
+  try{
+    const data=JSON.parse(readFileSync(new URL('../offline-references.json',import.meta.url)))
+    if(data&&typeof data==='object')return data
+  }catch{ /* A checkout or offline installation may have no cache. */ }
+  return {}
+}
+
+export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true,cache=readCache()}={}){
   const stack=detect(project)
   const result={stack,loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
@@ -46,6 +76,7 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
     } catch {result.warnings.push('Using bundled community index')}
   }
   if(bundled){
+    if(offline&&Object.keys(cache).length)entries=entries.filter(e=>Object.hasOwn(cache,e.sha256))
     let matches=rank(project,task,stack,entries).filter(r=>r.community)
     if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){
       const term=stack.find(t=>topics.includes(t))||stack[0]
@@ -69,7 +100,10 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
     const source='https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path
     const curated=catalog.includes(e)
     let decision={reasons:['offline']}
-    if(!offline)try{
+    if(offline&&typeof cache[e.sha256]==='string'){
+      decision=vet(e,cache[e.sha256],topics)
+      if(decision.approval)decision.cached=true
+    }else if(!offline)try{
       decision=vet(e,await reference(e,request),topics)
     }catch{decision={reasons:['unavailable-or-integrity-failure']}}
     if(decision.reasons){

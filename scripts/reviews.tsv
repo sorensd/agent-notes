@@ -47,3 +47,5 @@ SKILL.md	ba7898c58f0fe2ebe1506b321e2aa85763c36e8d27c9970671f4995c688e0ffe	Permit
 INSTALL.md	6502f24af876b86983ecdb1c3fb102c067d6779987cf203209a0c1b2435f24b1	Document persistent activation and removal while preserving the discovery-only Skills CLI option.
 README.md	b6b2037843391f5f46881096bac132e6add9b0fe533c67171996b7d90ea53536	Promote the tested profile installer and explain client controls and automatic screening.
 SKILL.md	9386e83e775c405728822abedd446d19641c1faa7babb7ad7e5ed6156a8e6826	Require routing on each new engineering task and preserve reuse for the same task.
+INSTALL.md	0828308fa6ff2c33012020593297acf6ad45f78c5c89afb5c46abd992ff033d2	Document project-specific reference downloads, the installer opt-out and offline revalidation.
+README.md	c74eb10a002ed579a89048f7990e5e4c8fbcea18bf15a04d012a05b2988a4a3b	Explain the install directory, public stack reference cache and network opt-out up front.

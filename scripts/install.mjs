@@ -3,11 +3,12 @@ import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSyn
 import {homedir} from 'node:os'
 import {join,dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {prepareOffline} from './auto.mjs'
 import {parseArgs} from 'node:util'
 
-const {values}=parseArgs({options:{uninstall:{type:'boolean'},client:{type:'string',multiple:true},help:{type:'boolean'}}})
+const {values}=parseArgs({options:{offline:{type:'boolean'},uninstall:{type:'boolean'},client:{type:'string',multiple:true},help:{type:'boolean'}}})
 if(values.help){
-  console.log('agent-notes [--client codex|claude|opencode] [--uninstall] (default: all three user profiles)')
+  console.log('agent-notes [--client codex|claude|opencode] [--offline] [--uninstall] (default: all three user profiles)')
   process.exit(0)
 }
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -69,6 +70,11 @@ if(!values.uninstall){
     for(const name of allowed){
       const source=join(root,name)
       cpSync(source,join(staging,name),{recursive:true,filter:path=>!lstatSync(path).isSymbolicLink()})
+    }
+    if(!values.offline&&process.env.npm_config_offline!=='true'){
+      const cache=await prepareOffline(process.cwd())
+      writeFileSync(join(staging,'offline-references.json'),JSON.stringify(cache),{mode:0o600})
+      console.log('Screened community references available offline:',Object.keys(cache).length)
     }
     writeFileSync(join(staging,'.managed'),'sorensd/agent-notes\n')
     const backup=staging+'-old'

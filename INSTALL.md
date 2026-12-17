@@ -48,7 +48,17 @@ SKILL.md files to find up to two usable references. The default read path tries 
 specific Angular, Prisma and Redis pins first. For other matches it can read
 the latest community snapshot and search by a detected public label when local
 matches are insufficient. It never automatically submits private task words.
-Offline mode avoids network access and uses matching bundled platform guidance.
+Run the installer from the project directory to prepare for restricted sessions.
+It reads local stack markers and requests up to six matching pinned SKILL.md files
+from raw.githubusercontent.com. Those paths can reveal the technologies in use.
+Only screened text is saved in the managed directory. No project contents are sent.
+Use `--offline` on the installer to skip those requests. npm still needs access to
+the package or its own cache.
+
+An offline lookup ranks cached matches and verifies their digests, names and text
+again before returning excerpts. It also uses matching bundled platform guidance.
+The cache is replaced on reinstall and covers the stack detected at installation.
+An empty directory, missing match or unavailable host can leave it empty.
 
 **Security boundary.** The loader verifies the complete file digest, checks its
 declared name and screens text for common instruction overrides, hidden characters,

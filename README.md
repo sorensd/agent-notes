@@ -10,8 +10,9 @@ and a regression test for the next change.
 
 ## Install
 
-With Node 22+, npm and Git, install the handbook and user-level instructions
-for Codex, Claude Code and OpenCode v2 across your projects.
+With Node 22+, npm and Git, run this from your project directory. It sets up
+Codex, Claude Code and OpenCode v2 across projects and caches screened public
+references for the current stack. Use `--offline` to skip reference downloads.
 
 ```sh
 npx github:sorensd/agent-notes
