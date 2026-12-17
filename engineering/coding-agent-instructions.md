@@ -626,6 +626,35 @@ Examples:
 
 Do not create hundreds of custom validation branches when a schema handles the requirement cleanly.
 
+### Strict TypeScript passed while an import could silently lose lines
+
+**Symptom.** In a December 2026 OMS review, a Shopify order with 101 lines
+could appear complete after the first 100. The adapter also discarded currency
+codes. The review identified a code path, not a confirmed production loss.
+
+**Cause.** The query paginated orders, but each order had its own line cursor.
+An untyped mapper treated missing edges as an empty array. A schema applied to
+the converted object could no longer distinguish missing, truncated or foreign
+currency data. Strict mode still permits explicit `any` and unchecked JSON.
+
+**Fix.** Parse untrusted input as `unknown` and validate fields before conversion.
+For signed webhooks, verify the original payload before narrowing or stripping
+fields. Check currency and integer minor units. Follow every nested cursor,
+reject repeated cursors and mixed revisions, and fail closed on incomplete data.
+Commit the order and all line batches atomically before recording payment.
+See [D1 statement limits](../platform/cloudflare-workers.md#d1s-100-bound-parameters-count-every-column-not-the-ones-you-set).
+
+Apply the same rule to browser messages and saved payment evidence. Explicit
+absence, such as an order field set to null, differs from a malformed response.
+Reject malformed callers before rendering. A bad optional error message should
+still allow call cleanup.
+
+**Why it was hard to find.** Small fixtures fit one page and a type assertion
+made the shape look checked. Run a syntax-tree check for explicit TypeScript
+`any` and Zod `any()` on application code in CI. Pair it with tests for malformed
+messages, foreign amounts, a second page, and a late insert failure followed by
+a retry. A syntax check alone cannot prove runtime safety.
+
 ---
 
 # 21. PDF GENERATION EXAMPLE
