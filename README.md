@@ -13,6 +13,8 @@ and a regression test for the next change.
 With Node 22+, npm and Git, run this from your project directory. It sets up
 Codex, Claude Code and OpenCode v2 across projects and caches screened public
 references for the current stack. Use `--offline` to skip reference downloads.
+When you switch projects, the next online lookup saves matching references for
+offline use across projects. Each lookup checks them again. No reinstall is needed.
 
 ```sh
 npx github:sorensd/agent-notes

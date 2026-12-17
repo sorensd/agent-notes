@@ -1,9 +1,10 @@
-// Read-only context selection. Never execute a skill, follow its links or invoke a package manager.
+// Screened context selection. Never execute a skill, follow its links or invoke a package manager.
 import {realpathSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {catalog,find,rank,reference} from './find.mjs'
+import {cacheRoot,remember,savedReferences} from './reference-cache.mjs'
 import {detect} from './stack.mjs'
 import {scan,excerpt,vet} from './vet.mjs'
 export {scan}
@@ -47,7 +48,7 @@ function readCache(){
   return {}
 }
 
-export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true,cache=readCache()}={}){
+export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true,cache=readCache(),store=request===fetch?cacheRoot:null}={}){
   const stack=detect(project)
   const result={stack,loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
@@ -69,14 +70,35 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
   const missing=topics.filter(t=>!covered.has(t)&&stack.includes(t))
   const bundled=candidates.length&&!missing.length?null:JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url)))
   let entries=bundled?.skills
+  const networkError=err=>err instanceof TypeError||err?.name==='TimeoutError'
   if(!candidates.length&&!offline&&external){
     try {
       const online=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',8_000_000,request))
       if(online.updated>=bundled.updated&&online.skills?.length&&online.skills.every(validListing))entries=online.skills
-    } catch {result.warnings.push('Using bundled community index')}
+    }catch(error){
+      if(networkError(error)){
+        const local=await automatic(project,task,{offline:true,cache,store})
+        if(local.loaded.length){
+          local.warnings.push('Community index unreachable. Using rechecked offline references.')
+          return local
+        }
+      }
+      result.warnings.push('Using bundled community index')
+    }
+  }
+  let saved=offline?savedReferences(store):null
+  const recheck=e=>{
+    saved??=savedReferences(store)
+    const bytes=saved.find(x=>x.entry.sha256===e.sha256)?.text??cache[e.sha256]
+    if(typeof bytes!=='string')return {reasons:['offline']}
+    const decision=vet(e,bytes,topics)
+    return decision.approval?{cached:true,...decision}:decision
   }
   if(bundled){
-    if(offline&&Object.keys(cache).length)entries=entries.filter(e=>Object.hasOwn(cache,e.sha256))
+    if(offline){
+      // Dynamic listings may be newer than, or absent from, the shipped catalog.
+      entries=[...entries.filter(e=>Object.hasOwn(cache,e.sha256)),...saved.map(x=>x.entry)]
+    }
     let matches=rank(project,task,stack,entries).filter(r=>r.community)
     if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){
       const term=stack.find(t=>topics.includes(t))||stack[0]
@@ -100,12 +122,19 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
     const source='https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path
     const curated=catalog.includes(e)
     let decision={reasons:['offline']}
-    if(offline&&typeof cache[e.sha256]==='string'){
-      decision=vet(e,cache[e.sha256],topics)
-      if(decision.approval)decision={cached:true,...decision}
-    }else if(!offline)try{
-      decision=vet(e,await reference(e,request),topics)
-    }catch{decision={reasons:['unavailable-or-integrity-failure']}}
+    if(offline)decision=recheck(e)
+    else try{
+      const text=await reference(e,request)
+      decision=vet(e,text,topics)
+      if(decision.approval&&store){
+        try{remember(store,e,text)}
+        catch{result.warnings.push('Could not save '+e.id+' for offline use')}
+      }
+    }catch(error){
+      if(networkError(error))decision=recheck(e)
+      if(decision.cached)result.warnings.push('Source unreachable. Using rechecked '+e.id)
+      else decision={reasons:['unavailable-or-integrity-failure']}
+    }
     if(decision.reasons){
       result.withheld.push({id:e.id,source,reasons:decision.reasons})
       if(curated){

@@ -34,6 +34,7 @@
     "testing",
     "scripts/install.mjs",
     "scripts/auto.mjs",
+    "scripts/reference-cache.mjs",
     "scripts/find.mjs",
     "scripts/stack.mjs",
     "scripts/discovery.mjs",

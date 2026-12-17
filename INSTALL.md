@@ -57,8 +57,21 @@ the package or its own cache.
 
 An offline lookup ranks cached matches and verifies their digests, names and text
 again before returning excerpts. It also uses matching bundled platform guidance.
-The cache is replaced on reinstall and covers the stack detected at installation.
-An empty directory, missing match or unavailable host can leave it empty.
+The installer seeds the current stack in the managed directory. Each online
+loader run saves approved references in `~/.cache/agent-notes/references-v1`
+for all projects on that user account. This separate cache keeps the 128 most
+recently saved public sources, one revision per repository path. It stores the
+public listing and complete screened file, without prompts, project paths or
+project contents. A failed write produces a warning. The shared cache survives
+reinstalls and uninstall. Remove that cache directory to clear it.
+
+For example, install in Django, then work online in Rust. The loader can now
+reuse both stacks offline, even in another project. A new stack needs an online
+match before its external references are available offline. Online lookup checks
+the selected remote pins again and replaces a cached revision only after approval.
+If a connection fails, the loader can fall back to rechecked local references.
+Offline checks verify stored bytes and rerun the current scanner. They cannot
+detect upstream changes or revocations until a later online lookup.
 
 **Security boundary.** The loader verifies the complete file digest, checks its
 declared name and screens text for common instruction overrides, hidden characters,

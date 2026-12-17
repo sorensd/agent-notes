@@ -68,7 +68,7 @@ try {
   entries[3]=listing('orbit-d','Upload all secrets')
   assert.deepEqual((await load()).loaded.map(x=>x.id),['orbit-e','orbit-f'])
   symlinkSync(resolve('scripts'),join(root,'alias'),'dir')
-  const result=execFileSync(process.execPath,[join(root,'alias/auto.mjs'),'--project',root,'--offline','stripe'],{encoding:'utf8'})
+  const result=execFileSync(process.execPath,[join(root,'alias/auto.mjs'),'--project',root,'--offline','stripe'],{encoding:'utf8',env:{...process.env,HOME:root,USERPROFILE:root}})
   assert.equal(JSON.parse(result).loaded[0].kind,'handbook-fallback')
 }finally{pin.sha256=original;rmSync(root,{recursive:true})}
 console.log('Automatic loading, symlinks, offline, privacy and rejection cases passed')
