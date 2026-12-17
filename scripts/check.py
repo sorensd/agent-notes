@@ -97,6 +97,10 @@ def check(old, new, tree_checks=True):
             errors.append("folded routing: " + index)
         if re.search(r"^\| .*?\| +(?:\*\*)?Always[.: ]", body, re.M | re.I):
             errors.append("unconditional note route: " + index)
+        for block in re.findall(r"(?:^\|[^\n]*\|[ \t]*(?:\n|$))+", body, re.M):
+            lines = block.splitlines()
+            if len(lines) < 2 or not re.fullmatch(r"\|(?: *:?-+:? *\|)+ *", lines[1]):
+                errors.append(f"detached table rows: {index} → {lines[0][:64]}")
         rows = set(re.findall(r"^\| \[[^\]]+\]\(([^)]+)\) \| [^|\n]*\S +\|$", body, re.M))
         for path in docs:
             if path.startswith(".") or path in (*INDEXES, "INSTALL.md", "CONTRIBUTING.md"):
@@ -112,7 +116,8 @@ def check(old, new, tree_checks=True):
 
 def test():
     path = "platform/a.md"
-    row = "| [note](platform/a.md) | Observe the failure |\n"
+    header = "| Note | Task |\n|---|---|\n"
+    row = header + "| [note](platform/a.md) | Observe the failure |\n"
     old = {k: row for k in INDEXES}
     old[path] = "# Incident\nSymptom\nEvidence\nRegression\n"
     def expect(changes, error):
@@ -124,6 +129,7 @@ def test():
     expect({path: "# Other\n"}, "lost anchor")
     expect({INDEXES[0]: "<details>\n" + row + "</details>"}, "folded")
     expect({INDEXES[1]: row.replace("Observe", "**Always.** Observe")}, "unconditional note route")
+    expect({INDEXES[0]: row + "\n| Extra | Detached |\n"}, "detached table rows")
     expect({INDEXES[1]: ""}, "missing route")
     expect({path: old[path] + "[bad](#gone)"}, "broken link")
     expect({path: old[path] + "[bad](other.md)"}, "broken link")

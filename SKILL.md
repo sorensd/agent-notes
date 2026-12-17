@@ -94,7 +94,6 @@ Use the matching sections first. Preserve owner and project requirements.
 | [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals. |
 | [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, component, icon, table, form or chart library. |
 | [engineering/implementation-reference.md](engineering/implementation-reference.md) | Original 47-section reference. PDF, Excel, uploads, image processing, UI libraries, platform options and integration choices. |
-
 | [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API. |
 | [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy or external-party access. |
 | [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across hosts, "log in as", auth handoff between origins. |
@@ -120,7 +119,6 @@ project requirement or replaces a field note.
 | Load | When the task involves |
 |---|---|
 | [process/lessons.md](process/lessons.md) | Record a verified failure, its regression test or evidence that a prior decision prevented a repeat. |
-
 | [process/agent-first.md](process/agent-first.md) | Designing an agent-friendly stack, a repeatable task or a safe tool boundary. |
 | [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
 | [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |

@@ -240,7 +240,6 @@ Start with the question you need to answer.
 | [coding-agent-instructions](engineering/coding-agent-instructions.md) | Choosing between reuse and new code, defining a screen or checking an import for missing lines. |
 | [implementation-reference](engineering/implementation-reference.md) | The detailed original choices behind the short coding guide. |
 | [lesson capture](process/lessons.md) | Record a lesson and check whether it prevented a repeat. |
-
 | [api-versioning](engineering/api-versioning.md) | Why `/api/v1` belongs in the path from the first endpoint — path vs header, what stays unversioned, how retirement is announced. |
 | [roles-vs-capabilities](engineering/roles-vs-capabilities.md) | Roles for staff (few, fixed, a matrix); capabilities plus membership standing for external parties (data, N kinds, permissions computed per request, server-enforced). |
 | [cross-host-impersonation](engineering/cross-host-impersonation.md) | "Log in as" across two hosts that share no cookie: a hash-only single-use grant, no token in any URL, and the auth library's own session primitives. |
@@ -317,7 +316,6 @@ Use the matching sections first. Preserve owner and project requirements.
 | [design/ux-patterns.md](design/ux-patterns.md) | Forms, saving, selection, one-time codes, tables, empty states, modals or overlays. |
 | [design/framework-selection.md](design/framework-selection.md) | Choosing a framework, a component library, an icon set, a table/form/chart library. |
 | [engineering/implementation-reference.md](engineering/implementation-reference.md) | Original 47-section reference. PDF, Excel, uploads, image processing, UI libraries, platform options and integration choices. |
-
 | [engineering/api-versioning.md](engineering/api-versioning.md) | Designing or changing an HTTP API surface. |
 | [engineering/roles-vs-capabilities.md](engineering/roles-vs-capabilities.md) | Permissions, roles, multi-tenancy, or access control for external parties. |
 | [engineering/cross-host-impersonation.md](engineering/cross-host-impersonation.md) | Sessions across two hosts, "log in as", or handing authentication between origins. |
@@ -341,7 +339,6 @@ project requirement or replaces a field note.
 | Load | When the task involves |
 |---|---|
 | [process/lessons.md](process/lessons.md) | Record a verified failure, its regression test or evidence that a prior decision prevented a repeat. |
-
 | [process/agent-first.md](process/agent-first.md) | Designing an agent-friendly stack, a repeatable task or a safe tool boundary. |
 | [project-starter.md](project-starter.md) | New project or major new product. Ask requirements, rank options with #1 recommended, prepare the plan, then set up local Git and primitives. |
 | [templates/implementation.md](templates/implementation.md) | Writing the project-local `implementation.md` from the starter. |
