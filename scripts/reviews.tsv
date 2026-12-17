@@ -36,3 +36,6 @@ templates/implementation.md	a4f067cb28419d7786341af6662c739ad905eef53d2bff875e57
 testing/strategy.md	609889c6c64edd710673ac9b12fce8f1918572ee1e2df7898deba57e4639e23a	Exercise the last revoked grant and separate load shedding from speedup claims.
 README.md	c371ef08ed611cc7f4c33022b247652427996bf729f9cae98509432738f4b871	Lead with permission replay, measured comparisons and stack discovery. Preserve historical aliases, original cases and all 44 routes.
 SKILL.md	ba7403dcde68cf77eda74052f089e64ed7e0b6786d1adb4e57875dcdbf5efafe	Include stack-aware discovery in the description and add optional pinned retrieval while keeping the original routes.
+INSTALL.md	fca52375c801627b0752c4c6bef3c0378bf8c5460a6614e09f7dd123bf804484	Expand local lookup to multi-language detection, public discovery and scheduled refresh while retaining install paths and explicit review.
+README.md	5cc81d8e1f1321aea7df60a5ae3daf663c1e46c80a4ee29f17dc2b9780327296	Replace the fixed-directory summary with searchable community and curated routes. Keep prior cases and detailed task routing.
+SKILL.md	89a5627fa67e0bdb3a0dc604d394ed6c4036fb0b70d1186c6a579a7a3ba02ad5	Introduce stack-aware discovery and public query boundaries, preserving local-first selection, digest review and installation authority.

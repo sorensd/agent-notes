@@ -34,27 +34,79 @@ node scripts/find.mjs --fetch "durable-objects"
 
 From a project installation replace `scripts/find.mjs` with
 `.agents/skills/agent-notes/scripts/find.mjs` or your client's installed path.
-Choose the actual package directory for a monorepo. The finder considers only
-direct package names in package.json, known relative marker filenames and the
-task text. It skips symlinked marker paths. It ranks exact names, matching terms,
-dependencies and marker paths, and returns at most five results. A suggestion
-has no authority to add a dependency.
+Choose the actual package directory for a monorepo. The detector inspects bounded
+root markers and known declarations across JavaScript, TypeScript, Python, Go,
+Rust, Ruby, PHP, JVM, .NET, Dart, Swift and infrastructure tooling. It ignores
+symlinked markers and never runs a project build. Heuristics can miss aliases,
+custom layouts and nested manifests. Supply a technology name for anything else.
 
-**Source delivery.** The [registry](https://github.com/sorensd/agent-notes/blob/main/site/catalog.json)
-records the publisher repository, declared skill name, file path, dated commit
-and SHA-256 digest. The default lookup sends nothing over the network. With
-`--fetch` the CLI requests only the top match's pinned SKILL.md from
-raw.githubusercontent.com without sending task text, source files or credentials.
-It refuses redirects and digest changes. It does not download companion scripts.
-The digest establishes byte identity only. Review the full package, licensing,
-hooks and privileges before installation. Suggested CLI commands track the
-publisher's current revision. Recheck the resolved revision or install a
-separately reviewed local checkout when reproducibility matters.
+### Live discovery
 
-**Maintainers** · Verify the publisher account and SKILL.md frontmatter, review the
-upstream diff, update the commit, digest and check date together, then run
-`node scripts/test-finder.mjs`. Each record needs a narrow positive query and a
-negative control. Keep unverified registry results out of the trusted catalog.
+```sh
+node scripts/find.mjs --project ../my-app --stack
+node scripts/find.mjs --project ../my-app --discover --json
+node scripts/find.mjs --search "Elixir Phoenix"
+```
+
+- Offline search ranks the bundled handbook picks and community snapshot. The
+  site matches text in the browser without uploading it. No installation is needed.
+- `--discover` downloads the latest published index and looks up up to two
+  fixed public stack labels. `--search` sends your exact public query instead.
+  Both contact GitHub and skills.sh. Positional task text, local paths, manifests
+  and arbitrary dependency names stay local. The public services see your IP and
+  requests. Omit both flags for offline use. `--fetch` independently uses the network.
+- Each query examines at most six candidate repositories and up to six candidate
+  files per repository. The top ten matches include the signals used to rank
+  them. GitHub rate limits, service failures and incomplete trees can reduce
+  coverage. The skills.sh search endpoint is a best-effort integration.
+  Discovery cannot guarantee a result for every framework.
+- The community sources describe **where a repository was discovered**. A
+  repository can contain additional skills beyond those named in a directory.
+  The automated crawler follows public repository links from
+  [VoltAgent's collection](https://github.com/VoltAgent/claude-code-skills),
+  searches [skills.sh](https://skills.sh/) and queries
+  [GitHub repository search](https://docs.github.com/en/rest/search/search).
+  It never runs third-party installation scripts.
+
+### What verification means
+
+Discovery resolves a commit and inspects regular SKILL.md files in the repository
+tree. It checks size, UTF-8, restricted names, simple frontmatter fields, a nonempty
+body and the Git blob hash, then computes SHA-256. The parser accepts a subset of
+frontmatter. Unsupported formats, oversized files and truncated trees may be skipped.
+This verifies the selected bytes. An attacker can publish a well-formed malicious
+skill. A listing carries no safety endorsement, publisher identity guarantee or
+permission to run linked code. Treat descriptions and instructions as untrusted.
+
+Use `--fetch` to retrieve only the first result's pinned SKILL.md. Community
+results additionally require `--digest` with the SHA-256 displayed after you
+check the intended source. Reuse the same task and search options. A changed
+selection fails closed. Fetching never installs a skill or its companions.
+Review licensing, hooks, tools and network access separately. The copy commands
+for handbook picks may install a newer revision. Review changes before installing.
+
+### Automatic refresh
+
+[Scheduled workflow](https://github.com/sorensd/agent-notes/actions/workflows/catalog.yml)
+runs at minute 27 every six hours UTC, subject to GitHub scheduling. It processes
+a rotating queue of up to 120 repositories per run and inspects up to 40 files per
+repository, prioritizing newly discovered sources. Individual records can be older
+than the snapshot. Failed repository lookups retain their previous entries. A
+malformed listing feed, widespread failures or a large sudden drop in results
+blocks publication. The last successful index remains available.
+
+The data-only [catalog-data branch](https://github.com/sorensd/agent-notes/tree/catalog-data)
+holds generated metadata. Pages publishes this separately from the handbook.
+The initial offline snapshot in main ships with the skill. Use `--discover` or
+`--search` for the latest published entries. The 24 curated pins in
+`site/catalog.json` stay under human review. New community revisions can appear
+alongside a curated pin. No unattended update can install code in a user's project.
+
+For a local rehearsal run `node scripts/refresh.mjs` in a disposable clone with
+GitHub CLI read access, then `node scripts/check-catalog.mjs`. Run
+`node scripts/test-stack.mjs`, `node scripts/test-finder.mjs` and
+`node scripts/test-discovery.mjs` for offline tests. Update curated pins and
+their evidence dates only after verifying the publisher, full package and diff.
 
 ## Codex and OpenCode
 

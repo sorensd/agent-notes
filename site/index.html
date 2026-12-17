@@ -56,16 +56,22 @@
 </section>
 <section class="wrap" id="skills">
 <div class="eyebrow"><span class="bars"></span> Developer tools</div>
-<div class="row"><h2>Skill finder</h2><a class="textlink" href="https://github.com/sorensd/agent-notes/blob/main/INSTALL.md#skill-finder">How to review a skill ↗</a></div>
-<label for="skill-query">Describe a task or paste dependency names and filenames. Matching runs in this browser. Leave out secrets.</label>
+<div class="row"><h2>Skill finder</h2><a class="textlink" href="https://github.com/sorensd/agent-notes/blob/main/INSTALL.md#skill-finder">Live CLI discovery &amp; review ↗</a></div>
+<label for="skill-query">Describe a task or paste dependency names and filenames. Both indexes are searched locally. Keep secrets out of the search box.</label>
 <div class="finder-input">
 <textarea id="skill-query" rows="2" maxlength="12000" autocomplete="off" spellcheck="false" placeholder="Try “Deploy a Worker with wrangler.toml” or “Stripe webhook retries”"></textarea>
 <button type="button" id="clear-skills">Clear</button>
 </div>
-<p class="warning">Check the publisher, scripts, hooks and permissions before installing. The source link pins the catalog revision. The install command may pull newer code. Review any changes and confirm the selected skill before proceeding.</p>
+<div class="finder-filters" role="group" aria-label="Catalog source">
+<button type="button" data-scope="all" aria-pressed="true">All sources</button>
+<button type="button" data-scope="handbook" aria-pressed="false">Handbook</button>
+<button type="button" data-scope="community" aria-pressed="false">Community</button>
+</div>
+<p class="warning" id="catalog-note">Handbook picks include project clues. Community listings come from repositories discovered through <a href="https://github.com/VoltAgent/claude-code-skills">VoltAgent</a>, <a href="https://skills.sh/">skills.sh</a> and GitHub. A rotating batch refreshes every six hours. Repositories can contain additional skills or copies. A recorded digest identifies file contents. It cannot establish safety or publisher trust. Review scripts, hooks and permissions. Install commands can resolve newer revisions.</p>
+<div id="catalog-status"></div>
 <div id="match-count" role="status">Loading catalog…</div>
 <div id="matches"></div>
-<button type="button" id="more-skills" hidden>Show all matches ↓</button>
+<button type="button" id="more-skills" hidden>Show more matches ↓</button>
 </section>
 <section class="wrap" id="benchmarks">
 <div class="eyebrow"><span class="bars"></span> Evaluation</div>

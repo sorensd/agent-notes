@@ -1,7 +1,8 @@
 // Offline by default. Only a validated catalog URL is sent when --fetch is explicit.
 import {readFileSync, lstatSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {createHash} from 'node:crypto'
+import {hash,read,discover,validListing} from './discovery.mjs'
+import {detect,readManifest,safeRoot} from './stack.mjs'
 import {parseArgs} from 'node:util'
 import {pathToFileURL} from 'node:url'
 
@@ -27,7 +28,9 @@ export function validate(entries) {
 validate(catalog)
 
 export function find(project,task) {
+  const safeProject=safeRoot(project)
   const exists = filename => {
+    if(!safeProject)return false
     let path=project
     for(const part of filename.split('/')) {
       path=resolve(path,part)
@@ -38,9 +41,9 @@ export function find(project,task) {
   }
   const packages=new Set()
   const manifest=resolve(project,'package.json')
-  if(exists('package.json') && lstatSync(manifest).isFile()) {
-    if(lstatSync(manifest).size>2_000_000) throw Error('Oversized package.json')
-    const pkg=JSON.parse(readFileSync(manifest,'utf8'))
+  if(exists('package.json')) {
+    let pkg={}
+    try{pkg=JSON.parse(readManifest(manifest))||{}}catch{ /* Malformed manifest, use markers only. */ }
     for(const key of ['dependencies','devDependencies','peerDependencies','optionalDependencies']) {
       for(const name of Object.keys(pkg[key]||{})) packages.add(name)
     }
@@ -51,7 +54,7 @@ export function find(project,task) {
     const files=e.files.filter(exists)
     const deps=e.packages.filter(x=>packages.has(x))
     const terms=[...new Set([e.vendor,e.id,...e.keywords])].filter(x=>query.includes(words(x)))
-    const score=(query.includes(words(e.id))?100:0)+10*terms.length+4*deps.length+2*files.length
+    const score=(query.includes(words(e.id))?200:0)+25*terms.length+4*deps.length+2*files.length
     return {id:e.id,title:e.title,score,signals:[...new Set([...terms,...deps,...files])],
       source:'https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path,
       checked:e.checked,install:'npx skills add '+e.repo+' --skill '+e.id}
@@ -60,26 +63,78 @@ export function find(project,task) {
 
 export async function retrieve(id,request=fetch) {
   const e=catalog.find(x=>x.id===id)
-  if(!e) throw Error('Unknown skill')
-  const response=await request('https://raw.githubusercontent.com/'+e.repo+'/'+e.sha+'/'+e.path,
-    {redirect:'error',signal:AbortSignal.timeout(12000)})
-  if(!response.ok) throw Error('Source unavailable: '+response.status)
-  const data=Buffer.from(await response.arrayBuffer())
-  if(createHash('sha256').update(data).digest('hex')!==e.sha256) throw Error('Source digest mismatch')
-  return data.toString('utf8')
+  if(!e)throw Error('Unknown skill')
+  return reference(e,request)
+}
+export async function reference(e,request=fetch) {
+  if(!catalog.includes(e)&&!validListing(e))throw Error('Invalid skill')
+  const data=await read('https://raw.githubusercontent.com/'+e.repo+'/'+e.sha+'/'+e.path,196608,request)
+  if(hash(data)!==e.sha256) throw Error('Source digest mismatch')
+  const text=data.toString('utf8')
+  if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(text))throw Error('Unsafe control characters')
+  return text
+}
+
+const tokens=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1)
+const generic=new Set('js ts and or for skill skills with use help review project the app code best practices'.split(' '))
+export function rank(project,task,stack,entries) {
+  const primary=find(project,task)
+  const explicit=new Set(tokens(task).filter(x=>!generic.has(x)))
+  const hints=new Set(stack.flatMap(tokens))
+  const unique=new Map()
+  for(const e of entries) {
+    if(!validListing(e)||catalog.some(c=>c.repo.toLowerCase()===e.repo.toLowerCase()&&c.path===e.path&&c.sha===e.sha)) continue
+    const strong=new Set(tokens(e.id))
+    const weak=new Set(tokens(e.description))
+    const matches=[...explicit].filter(x=>strong.has(x)||weak.has(x))
+    const inferred=[...hints].filter(x=>strong.has(x)||weak.has(x))
+    const score=(task.trim().toLowerCase()===e.id?80:0)+
+      matches.reduce((sum,x)=>sum+(strong.has(x)?18:3),0)+Math.min(12,inferred.reduce((sum,x)=>sum+(strong.has(x)?6:1),0))
+    if(score===0)continue
+    unique.set(e.repo.toLowerCase()+'/'+e.path,{id:e.id,repo:e.repo,score,signals:[...new Set([...matches,...inferred])],
+      source:'https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path,checked:e.checked,
+      sources:e.sources,sha256:e.sha256,community:true,entry:e})
+  }
+  return [...primary,...unique.values()].sort((a,b)=>b.score-a.score||Number(!!a.community)-Number(!!b.community)||a.id.localeCompare(b.id)).slice(0,10)
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const {values:v,positionals}=parseArgs({allowPositionals:true,options:{
-    project:{type:'string',default:'.'},json:{type:'boolean'},fetch:{type:'boolean'},list:{type:'boolean'}
+    project:{type:'string',default:'.'},json:{type:'boolean'},fetch:{type:'boolean'},list:{type:'boolean'},
+    digest:{type:'string'},discover:{type:'boolean'},search:{type:'string'},stack:{type:'boolean'}
   }})
-  const results=v.list?catalog:find(resolve(v.project),positionals.join(' '))
   if(v.fetch&&v.list) throw Error('Choose a task before fetching')
-  if(v.fetch && results.length) results[0].reference=await retrieve(results[0].id)
-  if(v.json||v.list) console.log(JSON.stringify(results,null,2))
-  else if(!results.length) console.log('No catalog match. Check the publisher documentation or add a task keyword.')
+  const project=resolve(v.project)
+  const stack=detect(project)
+  if(v.stack){console.log(JSON.stringify(stack));process.exit(0)}
+  let snapshot=JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url),'utf8'))
+  if(v.search!==undefined&&!/^[a-z0-9][a-z0-9 +#._-]{0,59}$/i.test(v.search))throw Error('Use a short, public technology query')
+  const live=v.discover||v.search!==undefined
+  const task=[...positionals,v.search].filter(Boolean).join(' ')
+  let fresh=[]
+  if(live){
+    try{
+      const newer=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',8_000_000))
+      if(newer.updated>=snapshot.updated&&Array.isArray(newer.skills)&&newer.skills.length&&newer.skills.every(validListing))snapshot=newer
+    }catch{console.error('Live index unavailable. Using the bundled snapshot.')}
+    const languages=new Set('javascript nodejs python ruby java typescript npm yarn pnpm php rust go'.split(' '))
+    const sorted=stack.slice().sort((a,b)=>Number(languages.has(a))-Number(languages.has(b)))
+    const terms=v.search?[v.search]:sorted.slice(0,2)
+    if(!terms.length)console.error('No project markers. Use --search with a public technology name.')
+    for(const term of terms)fresh.push(...await discover(term))
+  }
+  const entries=[...snapshot.skills,...fresh]
+  const results=v.list?[...catalog,...entries.filter(validListing)]:rank(project,task,stack,entries)
+  if(v.fetch&&results.length) {
+    const first=results[0]
+    if(first.community && v.digest!==first.sha256)throw Error('For a community reference repeat with --digest followed by the selected SHA-256.')
+    if(v.digest&&!first.community)throw Error('Result changed. Check the source again.')
+    first.reference=first.community?await reference(first.entry):await retrieve(first.id)
+  }
+  if(v.json||v.list)console.log(JSON.stringify(results,(key,value)=>key==='entry'?undefined:value,2))
+  else if(!results.length)console.log('No match. Try --search with a public framework name or check the publisher documentation.')
   else for(const item of results) {
-    console.log(item.id+' · '+item.signals.join(', ')+'\n'+item.source+'\n'+item.install+'\n')
-    if(item.reference) console.log('Untrusted vendor reference · review before use\n'+item.reference)
+    console.log(item.id+' · '+item.signals.join(', ')+'\n'+item.source+'\n'+(item.install||'Untrusted community reference · '+item.sources.join(', ')+'\nSHA-256 '+item.sha256)+'\n')
+    if(item.reference)console.log('Untrusted reference · review before use\n'+item.reference)
   }
 }

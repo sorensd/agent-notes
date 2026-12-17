@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import {mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {detect} from './stack.mjs'
+
+const root = mkdtempSync(join(realpathSync(tmpdir()), 'stack-'))
+try {
+  const examples = [
+    ['package.json', JSON.stringify({name:'@private/shop',scripts:{stripe:'next'},
+      dependencies:{'@private/product':'latest', react:'*',next:'*'},devDependencies:{typescript:'*'},
+      optionalDependencies:{'@cloudflare/workers-types':'*'},peerDependencies:{pg:'*'}}),
+      'javascript nodejs react nextjs typescript cloudflare workers postgresql'],
+    ['package.json', '{bad:"stripe"}', 'javascript nodejs'],
+    ['package.json', JSON.stringify({dependencies:{stripe:'*'},ignored:'x'.repeat(600000)}), 'javascript nodejs'],
+    ['requirements.txt', '# flask\n-r ../../secret\nDjango>=4.0\nprivate-thing\nFastAPI[all]', 'python django fastapi'],
+    ['pyproject.toml','[project]\nname="flask"\ndependencies = [\n"django>=5.1", "torch"\n]\n[tool.poetry.dependencies]\npytest = "*"', 'python django pytorch pytest'],
+    ['Gemfile', 'gem "rails", "~> 7"\n# gem "sinatra"', 'ruby rails'],
+    ['Cargo.toml', '[package]\nname = "axum"\n[dependencies]\ntokio = "1"\nserde = {version="1"}', 'rust tokio serde'],
+    ['go.mod', 'module private.local/team\nrequire (\ngithub.com/gin-gonic/gin v1.0.0\n)\nrequire gorm.io/gorm v1.0.0', 'go gin gorm'],
+    ['composer.json', '{"require":{"laravel/framework":"*"},"require-dev":{"phpunit/phpunit":"*"}}', 'php laravel phpunit'],
+    ['pom.xml','<dependency><artifactId>spring-boot-starter-web</artifactId></dependency>', 'java maven spring-boot'],
+    ['build.gradle.kts','implementation("org.springframework.boot:spring-boot-starter")', 'gradle kotlin spring-boot'],
+    ['pubspec.yaml', 'name: private\ndependencies:\n  flutter:\n    sdk: flutter\n  firebase_core: any', 'dart flutter firebase'],
+    ['PrivateTeam.csproj', '', 'dotnet'],
+    ['private.tf', '', 'terraform'],
+    ['Chart.yaml', '', 'helm kubernetes'],
+    ['Dockerfile', '', 'docker'],
+    ['wrangler.jsonc', '', 'cloudflare wrangler'],
+    ['tsconfig.json', '', 'typescript'],
+    ['.env', 'SECRET=stripe', ''],
+    ['constructor', '', ''],
+    ['__proto__', '', ''],
+  ]
+  for (const [name, content, expected] of examples) {
+    const project = mkdtempSync(join(root,'sample-'))
+    writeFileSync(join(project,name),content)
+    assert.deepEqual(detect(project), expected.split(' ').filter(Boolean).sort(), name)
+  }
+  const project = join(root,'project')
+  mkdirSync(project)
+  assert.deepEqual(detect(project),[])
+  const external = join(root,'secret')
+  writeFileSync(external,'{"dependencies":{"stripe":"*"}}')
+  symlinkSync(external,join(project,'package.json'))
+  symlinkSync(external,join(project,'private.tf'))
+  mkdirSync(join(project,'Dockerfile'))
+  assert.deepEqual(detect(project),[])
+  writeFileSync(join(project,'tsconfig.json'),'')
+  symlinkSync(project,join(root,'alias'),'dir')
+  assert.deepEqual(detect(join(root,'alias')),[])
+  assert.deepEqual(detect(join(root,'missing')),[])
+  console.log('Stack detection passed for',examples.length,'fixtures plus symlink and missing project checks')
+} finally {
+  rmSync(root,{recursive:true,force:true})
+}

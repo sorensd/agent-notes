@@ -26,14 +26,24 @@ Review the destination and selected agents. Start a fresh session, then try this
 
 ## Find a skill for your stack
 
-[Search 24 publisher skills](https://sorensd.github.io/agent-notes/#skills) or let the
-agent match your task and local dependency names against the bundled catalog.
-Try “Shopify Liquid”, “Stripe webhook retries” or “Cloudflare Durable Objects”.
-Inspect the exact upstream revision, then decide what to install.
+[Search the skill directory](https://sorensd.github.io/agent-notes/#skills) or let
+Agent Notes detect the stack in your project. The original 24 handbook picks have
+a separate filter. The community index follows repositories found through
+[VoltAgent](https://github.com/VoltAgent/claude-code-skills), [skills.sh](https://skills.sh/)
+and GitHub. Run a fresh search for a technology even when the local detector
+doesn't know its name.
 
-From a clone, run `node scripts/find.mjs --project ../my-app "review webhooks"`.
-The [finder](INSTALL.md#skill-finder) works offline. Add `--fetch` to read the
-highest-ranked vendor reference with its SHA-256 checked.
+```sh
+node scripts/find.mjs --project ../my-app --discover
+node scripts/find.mjs --search "Django"
+```
+
+These examples run from a clone. [Installed paths and privacy controls](INSTALL.md#skill-finder)
+cover local-only matching and exactly what online discovery sends.
+Every community entry links to a commit and records the file digest. That lets you
+verify what you read. You still need to review what it does.
+
+[Latest index](https://sorensd.github.io/agent-notes/community.json) · [Refresh runs](https://github.com/sorensd/agent-notes/actions/workflows/catalog.yml)
 
 ## What happened in our first benchmark
 
