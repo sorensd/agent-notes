@@ -17,12 +17,6 @@ while scope, permissions, allowance and the execution environment permit.
 A checkpoint adds no authority to schedule jobs, spend money, publish or change
 production.
 
-**Test the boundary.** Suspend a test worker just after a simulated upload succeeds
-but before it saves the response. Resume twice from the same checkpoint. Check the
-destination by operation key, reconcile the first result and assert one upload.
-If the destination cannot establish the outcome, report uncertainty before retrying.
-A passing phase test would miss this gap.
-
 ## Low allowance: checkpoint and schedule the next eligible resume
 
 1. Use the product's account-usage tool when available. Report remaining allowance,

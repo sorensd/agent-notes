@@ -79,6 +79,9 @@ def check(old, new, tree_checks=True):
     if not tree_checks:
         return errors
     for path, (body, _) in docs.items():
+        if path not in old and not path.startswith(".") and path not in (*INDEXES, "INSTALL.md", "CONTRIBUTING.md"):
+            if not re.search(r"^\*\*Evidence\.\*\*[ \t]+\S", body, re.M):
+                errors.append("missing real-work evidence: " + path)
         for raw in re.findall(r'\]\(([^\s)]+)(?:[ \t]+"[^"]*")?\)', body):
             link = urlsplit(raw)
             if link.scheme or link.netloc:
@@ -134,6 +137,13 @@ def test():
     assert not check(old, changed)
     assert check(old, {**changed, path: "# Incident\nTampered\n"})
     assert check(changed, {**changed, LOG: ""})
+    example = "engineering/new.md"
+    expect({example: "# Advice\nAlways test."}, "missing real-work evidence")
+    expect({example: "**Evidence.**  \n## Next"}, "missing real-work evidence")
+    proof = {**old, example: "**Evidence.** Upgrade failed before the migration and passed after it."}
+    for index in INDEXES:
+        proof[index] += "| [new](engineering/new.md) | Investigate failed upgrades |\n"
+    assert not check(old, proof)
     print("Preservation self-tests passed")
 
 

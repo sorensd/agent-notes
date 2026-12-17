@@ -11,19 +11,7 @@ and [save semantics](../design/ux-patterns.md#saving-form-edits-hold-row-actions
 Test immediate input during loading, paste, autofill and editing then reverting.
 With a keyboard, edit a line, move to the header and then discard. Verify neither
 changed on reload. Repeat with a rejected save and check that both edits remain.
-
-## The dialog closes and its focus target disappears
-
-**Constructed fixture.** Tab to Delete on row B in a list of A, B and C.
-Confirm in a modal. The successful mutation removes B, including the button
-the dialog planned to refocus. A screenshot looks right even if focus lands
-on the document body and the next Tab starts over in the site header.
-
-On cancellation, restore focus to B's trigger. On success, wait for the list
-update and move focus to a predictable control in C. Try deleting the last
-row and the only row too. Use the previous row or a persistent Add button
-as appropriate. Assert the focused element by row identity, then press Tab
-and verify the next control. Check the announcement with a screen reader.
+<a id="the-dialog-closes-and-its-focus-target-disappears"></a>
 
 ## Example · correcting a rejected submission
 

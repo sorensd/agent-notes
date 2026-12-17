@@ -15,18 +15,7 @@ Before introducing any queue or worker, apply the original
 [dispatcher decision](../engineering/ffmpeg-backfill.md#before-writing-a-dispatcher).
 The example below assumes a durable export is required and an existing export facility
 has been shown insufficient.
-
-## One successful export points to the wrong bytes
-
-**Constructed fixture.** Worker A owns generation 7 of export 42. Pause A
-before upload, expire its lease, then let B publish generation 8. Resume A.
-Even if A's final database update affects zero rows, its upload to a shared
-`42.csv` can overwrite B's file. A test that counts published rows still passes.
-
-Give each attempt an immutable key. Make the conditional update publish that
-key. Put distinct markers in the two files and download through the consumer
-after both workers finish. Require generation 8 **and** B's marker. Run orphan
-cleanup and repeat the download to catch deletion of the winning file.
+<a id="one-successful-export-points-to-the-wrong-bytes"></a>
 
 ## Example · exporting a large report
 

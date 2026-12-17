@@ -8,24 +8,27 @@ look?"**
 
 ## When to add a note
 
-Use this test for original incident reports. For a technical correction, a
-reproducible counterexample is enough even if found quickly. For a proposed pattern
-or vendor survey, identify the decision, tradeoff, limits, primary source and
-repeatable check. Never present a proposal as production experience.
+**Agent Notes grows only through real work and experience.** This applies to
+new files, added sections and edits to existing notes. Ask what actually
+happened, what someone did differently as a result and how they checked it.
 
-Add a full field report when all of these hold:
+- For a failure, describe the observed symptom, misleading evidence, verified
+  cause and the result of the fix.
+- For a finding in a real review, identify the reachable path and reproduce it
+  safely. State whether anyone was actually affected. A prevented failure needs
+  a failing baseline and a passing correction.
+- For a correction, preserve the original observation and show what changed.
+  Vendor documentation can verify a detail of that case.
 
-- It cost more than an hour.
-- The cause was not where you first looked.
-- It will recur — on the next project, or for the next person on this one.
-- It is not already recorded by the code, the git history, or the framework's own docs.
+Keep general advice, speculative cases, tool surveys and personal preferences
+out of new field notes. A synthetic test can reproduce a documented finding.
+Running an invented exercise does not turn it into field experience. If the
+evidence is missing, leave the idea in the originating project. A task can
+finish without adding a note.
 
-Do **not** add:
-
-- General advice available in any tutorial.
-- Anything that only makes sense inside one codebase.
-- Restatements of official documentation.
-- Predictions. Write it down after it happened, not before.
+For a new handbook file, include a line beginning with **Evidence.** followed
+by the sanitized observation and verification result. CI checks that this line
+exists. Reviewers must verify the facts, including additions to existing notes.
 
 ## How to write it
 
@@ -58,9 +61,8 @@ That last section is the one people skip and the one that saves the afternoon.
 - **Be specific and be willing to be wrong.** "Use Radix" is useless; "Radix if you want the
   largest ecosystem, Base UI if you are starting fresh" is a note. State a recommendation,
   then say what would change it.
-- **Mark provenance when it is not a scar.** Most of these notes come from doing the thing.
-  If an entry is a survey, a snapshot of a fast-moving ecosystem, or someone else's claim,
-  say so at the top so a reader knows to re-verify before acting on it.
+- **Keep the evidence auditable.** Record the scope and verification result.
+  Keep private traces in the original project. Publish only a sanitized account.
 - **No emoji. No decorative headings. No marketing voice.**
 
 ## Cross-linking

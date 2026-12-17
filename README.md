@@ -136,8 +136,10 @@ The instructions ask it to check whether the old constraints still apply, carry 
 failure into a new test and explain any departure from the earlier decision.
 You can use the same procedure in a human review.
 
-These notes distinguish production incidents, risks found during code review,
-local owner decisions and proposed patterns. Verify changing APIs against the
+**Agent Notes grows only through real engineering work.** Every new lesson must
+trace back to something someone observed, investigated and verified. Earlier
+reference material and project preferences are historical context. A plausible
+example, a vendor survey or a general guideline cannot establish experience. Verify changing APIs against the
 deployed version and linked primary source. A project-specific rule applies in its
 original scope.
 
@@ -282,7 +284,7 @@ Start with the question you need to answer.
 | Note | What it covers |
 |---|---|
 | [data-intelligence](ai/data-intelligence.md) | Building analytics and suggestions into a product without producing something confident and wrong. |
-| [agentic-operations](ai/agentic-operations.md) | Choosing whether to act on an alert, checking stale approvals or preventing duplicate reminders. |
+| [agentic-operations](ai/agentic-operations.md) | Why a team with one production order deferred vendor predictions. |
 
 ---
 
@@ -328,7 +330,7 @@ Use the matching sections first. Preserve owner and project requirements.
 | [process/multi-model-orchestration.md](process/multi-model-orchestration.md) | Splitting a build across model tiers: what the strongest model should and should not do, what to route to cheaper agents, how briefs and handoffs carry the work, and how worktree agents are spawned. |
 | [process/skills-and-tooling.md](process/skills-and-tooling.md) | Installing a skill, plugin or harness, or picking tooling for a chosen stack. |
 | [ai/data-intelligence.md](ai/data-intelligence.md) | Analytics, metrics, recommendations or anything that reports a number to a user. |
-| [ai/agentic-operations.md](ai/agentic-operations.md) | Choosing whether to act on an alert, checking stale approvals or preventing duplicate reminders. |
+| [ai/agentic-operations.md](ai/agentic-operations.md) | Why a team with one production order deferred vendor predictions. |
 | [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Resuming interrupted work safely when a job or session hits a limit. |
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |

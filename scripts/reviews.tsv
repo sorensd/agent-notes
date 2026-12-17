@@ -84,3 +84,20 @@ process/messages-for-chat-apps.md	27e4199b2af7d27d3dce85abb7385bb46fca13a7ee4319
 process/multi-model-orchestration.md	4167c51530e9311b0e10d8a6258af80723a2e4b89aef3f5a73768b2750e9d108	Preserve initial handoff triage and require reading relevant changes before acceptance.
 process/parallel-agent-slices.md	a8a82773f5241aa4d242edca2f07f38507e981105b5a9c1d28191b64d4211804	Correct grep exit handling, distinguish deployed state from branch ancestry and test shared API contracts after combining disjoint edits.
 process/skills-and-tooling.md	611d9700e9ab8049bced7b037a9eccbef26d441c00deeaefc21e420bdeb1a7fb	Fail on truncated repository trees before treating a list of skill paths as complete.
+.github/PULL_REQUEST_TEMPLATE.md	bf6b93d84c377b95f2b715f867d2e766f953d1f9277a3019f9e93df3eea2c1e9	Ask for the real task and verified outcome instead of admitting independent surveys or proposals.
+CONTRIBUTING.md	73f7f99c654e16b3ba9d079aced6570a353c4ff67f4313e1122183cbd17de160	Require actual experience for every new lesson and keep tests subordinate to observed evidence.
+README.md	0ce0416a119f860550d457f097413b798cc5abf6f9cd32133078c75670ad9149	State the real-work requirement and route to the documented one-order design constraint.
+SKILL.md	5ce37f6096326bbcf44a2bd079c50464f3a84c45e2913c7740a19a6e0abd500b	Apply the same evidence boundary during agent drafting and remove references to invented approvals.
+ai/agentic-operations.md	4318c69d165d7362d8a39a431c5cb5267a2c626777db12983b14ad2ecccad11e	Remove the invented 12-unit revision example while preserving the real one-order design decision.
+ai/retrieval-and-evaluation.md	5d0f571944f0589dfe35f7c08264c8a40b7859aaaab3992e441712c7aff20b48	Remove the synthetic policy deadline comparison added without an observed retrieval failure.
+backend/services.md	831a29be1f438b6e682688bdc85ccdc0c585cc25b897f2ceee784a9865d7f363	Remove the invented export generation race introduced as an exercise without a project incident.
+frontend/accessibility.md	3b33b19cd35dad744405b6233e2c374f96b9a0cb343347a1eb506b3198b8e489	Remove the hypothetical deleted-row focus exercise while retaining existing accessibility material.
+infrastructure/recovery.md	0a05c134d24c773c7b2cd0107137241029f268954a8cb29cdf75d5c46e180337	Remove the invented invoice restore drill without touching the later verified recovery-point correction.
+infrastructure/releases.md	edee4b39a40782329b95b8923ef2f4075aec9c5b57b623e682ddcb8b669f686f	Remove the hypothetical queued job rollback scenario that had no real failure behind it.
+mobile/offline.md	e7b9e18155d387e23ed85d1f271f8c2fba49aa9b2d39b3aad79680b12ff686d5	Remove the invented note acknowledgement race because no observed offline failure supported it.
+process/knowledge.md	da74d131abe123fb1515ce60304570b5abfcf2bdb8828f3e8286e25f6f548731	Keep local decisions and vendor surveys in project records unless tied to verified experience.
+process/usage-aware-continuation.md	6adf997a2de72f6f9e35055983bc8d733653ee92a15cb716bfbaaaa626cd08e7	Remove the invented interrupted upload exercise and retain the observed session idle behavior.
+security/identity.md	9b072b3084ebca94ed6f250f0fa85f04bbe87c707ec059c4c179fe4532c8c357	Remove the fictional cross-membership example added without an observed identity incident.
+security/review.md	e4b308064d6286ecebc0fd00753ee9dfdc33a83f094ac23b6abc6be0a4a58a31	Remove the simulated trace leak example without discarding the existing security review record.
+seo/discovery.md	df0bf01cb9f64939cea348cf636af89346aa42867c359e5aaddf59156ca01488	Remove the invented localized cache example added without an observed indexing incident.
+testing/strategy.md	2caf086fc26aa65e9106c4566d2ccf3d653fe3b1427a6963eca03a9262e26b08	Remove the invented duplicate-line exercise with no original bug report or real review behind it.

@@ -18,20 +18,7 @@ For a delegated action record both the real operator and effective subject. Rest
 duration, scope and exit behaviour. Use [cross-host impersonation](../engineering/cross-host-impersonation.md)
 when the session crosses origins.
 
-## A valid session picks up the wrong membership
-
-**Constructed fixture.** User 7 can approve in A and only read in B. Open
-invoice 41 in A, then switch to B in another tab. Both organisations have an
-invoice numbered 41. The old page submits only the number. An implementation
-that finds *any* approver membership for user 7 and looks up invoice 41 in the
-current organisation can approve B's invoice. Every lookup returns a valid row.
-
-Bind the original organisation and immutable invoice ID to the command. Reject
-a stale organisation in this single-active-organisation model. Check permission
-for the same actor and organisation as the target at write time. Verify both
-invoices remain pending, with zero approval events in the outbox. A fresh
-approval in A should still succeed.
-
+<a id="a-valid-session-picks-up-the-wrong-membership"></a>
 ## Worked test · approving an invoice
 
 Build fixtures with two organisations, a member of both, a removed approver, a

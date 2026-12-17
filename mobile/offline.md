@@ -23,19 +23,7 @@ revocation policy. Never upload a previous account's queue as the next user. Avo
 device-clock ordering for contested updates. Show both versions when a human decision
 is required.
 
-## A late acknowledgement erases a newer offline edit
-
-**Constructed fixture.** Queue note 5 with text `red` under operation A.
-The server commits A as version 8. Delay the response and edit the same note
-to `blue` under operation B. Deliver A's response. Deleting pending work by
-note ID clears both operations. The screen can still show blue until restart.
-
-Acknowledge A by operation ID and preserve B's payload. If B explicitly builds
-on A, record version 8 as its base after A succeeds. Restart before sending B.
-Require blue to survive with one pending operation. Deliver A's response again,
-then sync B. An intervening server edit to version 9 must trigger conflict
-handling instead of silently adopting 9 as B's base.
-
+<a id="a-late-acknowledgement-erases-a-newer-offline-edit"></a>
 ## Choosing a client
 
 Prefer a responsive web flow when links and installation-free access dominate. Evaluate

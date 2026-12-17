@@ -22,6 +22,10 @@ Keep the upgrade fixture **and** the last-holder revocation test.
 
 ## Evidence to retain
 
+Only verified experience from real work qualifies for the handbook. The table
+also covers private handoff material. Policies, proposals, vendor references
+and synthetic inputs can explain a real case but never qualify on their own.
+
 | Basis | What belongs with it |
 |---|---|
 | Production observation | Date, environment, measured sample and control. Separate symptom from inferred cause. |
