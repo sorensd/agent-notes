@@ -38,6 +38,22 @@ assert.equal(results.candidates.length,1)
 const entries=await discover('django',{lookup:async()=>results,review:async()=>out,warn:()=>{}})
 assert.equal(rank('.', 'django', [],entries)[0].id,'demo')
 assert.equal(rank('.', 'django', [],[...entries,...entries]).length,1)
+// Rate-limit 403/429 short-circuits remaining inspect() calls cleanly.
+let reviewCalls=0
+const warnings=[]
+const rateLimited=await discover('django',{
+  lookup:async()=>({candidates:[
+    {repo:'example/one',source:'GitHub'},
+    {repo:'example/two',source:'GitHub'},
+    {repo:'example/three',source:'GitHub'},
+    {repo:'example/four',source:'GitHub'}
+  ],errors:[]}),
+  review:async()=>{reviewCalls++;throw Error('HTTP 403')},
+  warn:w=>warnings.push(w)
+})
+assert.deepEqual(rateLimited,[])
+assert(reviewCalls<=2)
+assert.deepEqual(warnings,['GitHub API rate limit reached'])
 console.log('Discovery fixtures passed')
 assert.equal(record(repo,sha,path,Buffer.concat([data,Buffer.from('\u001b[0m')]),[]),null)
 assert.equal(record(repo,sha,path,Buffer.from('---\nname: ok\ndescription: test\n---\n'),[]),null)

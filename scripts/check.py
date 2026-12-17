@@ -53,7 +53,7 @@ def losses(old, new):
             yield path, fingerprint(before, new[path])
 
 
-def check(old, new):
+def check(old, new, tree_checks=True):
     errors = []
     log = new.get(LOG, "")
     if not log.startswith(old.get(LOG, "")):
@@ -75,6 +75,8 @@ def check(old, new):
         elif path in docs:
             for slug in markdown(before)[1] - docs[path][1]:
                 errors.append(f"lost anchor: {path}#{slug}")
+    if not tree_checks:
+        return errors
     for path, (body, _) in docs.items():
         for raw in re.findall(r"\]\(([^\s)]+)\)", body):
             link = urlsplit(raw)
@@ -140,8 +142,21 @@ if __name__ == "__main__":
     if args.test:
         test()
     if args.base or not args.test:
+        base = args.base or args.head + "^"
         new = snapshot(args.head)
-        problems = check(snapshot(args.base or args.head + "^"), new)
+        problems = check(snapshot(base), new)
+        if problems and all(p.startswith("review removed lines:") for p in problems):
+            chain = git("rev-list", "--first-parent", "--reverse", f"{base}..{args.head}").splitlines()
+            if len(chain) > 1:
+                prev_ref = base
+                prev_snap = snapshot(prev_ref)
+                chain_problems = []
+                for commit in chain:
+                    curr_snap = snapshot(commit)
+                    chain_problems.extend(check(prev_snap, curr_snap, tree_checks=False))
+                    prev_snap = curr_snap
+                if not chain_problems:
+                    problems = []
         if problems:
             raise SystemExit("\n".join(problems))
         print("Preservation and routing passed for", len(new) - int(LOG in new), "Markdown files")

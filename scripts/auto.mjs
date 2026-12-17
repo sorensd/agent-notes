@@ -114,7 +114,7 @@ export async function automatic(project,task,{offline=false,refresh=false,now=Da
   let entries=bundled?.skills
   if(!candidates.length&&!offline&&external){
     try {
-      const online=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',8_000_000,request))
+      const online=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',16_000_000,request))
       if(typeof online?.updated==='string'&&/^\d{4}-\d{2}-\d{2}/.test(online.updated)&&Array.isArray(online.skills)&&online.skills.length&&online.skills.every(validListing)){
         if(online.updated>=bundled.updated)entries=online.skills
       }else result.warnings.push('Using bundled community index')

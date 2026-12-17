@@ -35,6 +35,7 @@ jobs:
           node scripts/test-install.mjs
           node bench/cache.mjs . 12000 3 broad --check
           node scripts/test-discovery.mjs
+          node scripts/test-site.mjs
           node scripts/check-catalog.mjs
           for file in site/*.js; do node --check "$file"; done
       - name: Use the latest published skill snapshot

@@ -19,6 +19,13 @@ try {
   assert(!find(project,'').some(x=>x.id.startsWith('firebase')))
   writeFileSync(join(project,'wrangler.toml'),'')
   assert(find(project,'').some(x=>x.id==='wrangler'))
+  // Monorepo workspace package detection
+  const mono=join(project,'mono')
+  const {mkdirSync}=await import('node:fs')
+  mkdirSync(join(mono,'apps','mobile','app'),{recursive:true})
+  writeFileSync(join(mono,'package.json'),JSON.stringify({workspaces:['apps/*']}))
+  writeFileSync(join(mono,'apps','mobile','app','_layout.tsx'),'')
+  assert(find(mono,'').some(x=>x.id==='expo-app-design'||x.files?.includes('app/_layout.tsx')||x.signals.includes('app/_layout.tsx')))
   for(const patch of [{sha:'main'},{id:'x;bad'},{path:'../SKILL.md'},{repo:'a/b;c'}])
     assert.throws(()=>validate([{...catalog[0],...patch}]))
   await assert.rejects(retrieve('unknownkit'),/Unknown skill/)

@@ -108,22 +108,30 @@ export async function discover(term,{lookup=search,review=inspect,warn=console.e
   const repos=new Map()
   // Interleave both directories so one source cannot use the entire verification budget.
   const groups=['skills.sh','GitHub'].map(source=>candidates.filter(x=>x.source===source))
-  for(let i=0;i<6;i++)for(const group of groups){
+  for(let i=0;i<4;i++)for(const group of groups){
     const item=group[i]
     if(!item)continue
     const key=item.repo.toLowerCase()
-    if(!repos.has(key)&&repos.size>=6)continue
+    if(!repos.has(key)&&repos.size>=4)continue
     const target=repos.get(key)||{repo:item.repo,sources:new Set(),prefer:[]}
     target.sources.add(item.source)
     if(item.id)target.prefer.push(item.id)
     repos.set(key,target)
   }
+  let rateLimited=false
   const results=await mapLimit([...repos.values()],2,async entry=>{
+    if(rateLimited)return []
     try {
       const records=await review(entry.repo,[...entry.sources],{limit:6,prefer:[...entry.prefer,term]})
       return records.map(x=>({...x,sources:x.sources.filter(s=>s!=='skills.sh'||entry.prefer.includes(x.id)).concat(
         !entry.prefer.includes(x.id)&&!x.sources.includes('GitHub')?['GitHub']:[])}))
-    }catch(err){warn('Skipped unavailable repository '+entry.repo);return []}
+    }catch(err){
+      if(/^HTTP (?:403|429)$/.test(err?.message||'')){
+        if(!rateLimited){rateLimited=true;warn('GitHub API rate limit reached')}
+        return []
+      }
+      warn('Skipped unavailable repository '+entry.repo);return []
+    }
   })
   return results.flat().filter(validListing)
 }

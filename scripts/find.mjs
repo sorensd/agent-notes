@@ -3,7 +3,7 @@ import {realpathSync,readFileSync, lstatSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {hash,read,discover,validListing} from './discovery.mjs'
 import {vet} from './vet.mjs'
-import {detect,readManifest,safeRoot} from './stack.mjs'
+import {detect,projectDirs,readManifest} from './stack.mjs'
 import {parseArgs} from 'node:util'
 import {pathToFileURL} from 'node:url'
 
@@ -29,11 +29,10 @@ export function validate(entries) {
 validate(catalog)
 
 export function find(project,task) {
-  const safeProject=safeRoot(project)
-  const exists = filename => {
-    if(!safeProject)return false
+  const dirs=projectDirs(project)
+  const existsIn = (base, filename) => {
     try {
-      let path=project
+      let path=base
       const parts=filename.split('/')
       for(let i=0;i<parts.length;i++) {
         path=resolve(path,parts[i])
@@ -44,11 +43,12 @@ export function find(project,task) {
       return true
     } catch { return false }
   }
+  const exists = filename => dirs.some(base=>existsIn(base,filename))
   const packages=new Set()
-  const manifest=resolve(project,'package.json')
-  if(exists('package.json')) {
+  for(const base of dirs) {
+    if(!existsIn(base,'package.json')) continue
     let pkg={}
-    try{pkg=JSON.parse(readManifest(manifest))||{}}catch{ /* Malformed manifest, use markers only. */ }
+    try{pkg=JSON.parse(readManifest(resolve(base,'package.json')))||{}}catch{ /* Malformed manifest, use markers only. */ }
     for(const key of ['dependencies','devDependencies','peerDependencies','optionalDependencies']) {
       const bag=pkg[key]
       if(bag&&typeof bag==='object'&&!Array.isArray(bag))
@@ -128,7 +128,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[
   let fresh=[]
   if(live){
     try{
-      const newer=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',8_000_000))
+      const newer=JSON.parse(await read('https://sorensd.github.io/agent-notes/community.json',16_000_000))
       if(typeof newer?.updated==='string'&&/^\d{4}-\d{2}-\d{2}/.test(newer.updated)&&newer.updated>=snapshot.updated&&Array.isArray(newer.skills)&&newer.skills.length&&newer.skills.every(validListing))snapshot=newer
     }catch{console.error('Live index unavailable. Using the bundled snapshot.')}
     const languages=new Set('javascript nodejs python ruby java typescript npm yarn pnpm php rust go'.split(' '))

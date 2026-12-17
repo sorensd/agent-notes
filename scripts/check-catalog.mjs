@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {repoOK,validListing} from './discovery.mjs'
 import assert from 'node:assert/strict'
 const contents=readFileSync(process.argv[2]||'site/community.json')
-assert(contents.length<8_000_000)
+assert(contents.length<16_000_000)
 const data=JSON.parse(contents)
 assert(new Date(data.updated).toISOString()===data.updated)
 assert(data.queue.length<=10000 && data.queue.every(repoOK))

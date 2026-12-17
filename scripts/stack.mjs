@@ -76,87 +76,190 @@ export function safeRoot(project) {
     return Boolean(info && info.isDirectory())
   } catch { return false }
 }
+const workspaceContainers = new Set(['apps', 'packages', 'services', 'workers', 'libs', 'modules'])
+const workspaceSingles = new Set(['frontend', 'backend', 'server', 'client', 'web', 'api', 'mobile'])
+function safeSubdir(base, rel) {
+  if (typeof rel !== 'string' || !rel || rel.startsWith('!') || rel.includes('..')) return null
+  const clean = rel.replace(/^\.\//, '').replace(/\/+$/, '')
+  if (!clean || clean.startsWith('/') || clean.includes('\\')) return null
+  let cur = base
+  for (const seg of clean.split('/')) {
+    if (!seg || seg === '.' || seg === '..' || seg.startsWith('.') || seg === 'node_modules' || seg === 'vendor') return null
+    cur = join(cur, seg)
+    const info = lstatSync(cur, { throwIfNoEntry: false })
+    if (!info || !info.isDirectory()) return null
+  }
+  return cur
+}
+function expandPattern(root, pattern, out, limit) {
+  if (out.size >= limit || typeof pattern !== 'string') return
+  const clean = pattern.trim().replace(/^['"]|['"]$/g, '').replace(/^\.\//, '').replace(/\/\*\*?$/, '')
+  if (!clean || clean.includes('*') || clean.startsWith('!')) return
+  const hadGlob = pattern.includes('*')
+  const base = safeSubdir(root, clean)
+  if (!base) return
+  if (!hadGlob) { out.add(base); return }
+  let dir
+  try {
+    dir = opendirSync(base)
+    for (let i = 0; i < 64 && out.size < limit; i++) {
+      const entry = dir.readSync()
+      if (!entry) break
+      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue
+      const sub = join(base, entry.name)
+      const info = lstatSync(sub, { throwIfNoEntry: false })
+      if (info?.isDirectory()) out.add(sub)
+    }
+  } catch { /* Ignore unreadable workspace container. */ }
+  finally { dir?.closeSync() }
+}
+export function projectDirs(project) {
+  if (!safeRoot(project)) return []
+  const root = resolve(project)
+  const dirs = new Set([root])
+  const limit = 24
+  try {
+    const pkg = JSON.parse(readManifest(join(root, 'package.json')))
+    const ws = Array.isArray(pkg?.workspaces) ? pkg.workspaces : Array.isArray(pkg?.workspaces?.packages) ? pkg.workspaces.packages : []
+    for (const pattern of ws) expandPattern(root, pattern, dirs, limit)
+  } catch { /* Ignore missing or invalid package.json. */ }
+  const pnpmWs = readManifest(join(root, 'pnpm-workspace.yaml'))
+  if (pnpmWs) {
+    let inPackages = false
+    for (const raw of pnpmWs.split(/\r?\n/)) {
+      const line = raw.split('#')[0].trim()
+      if (!line) continue
+      if (/^packages\s*:/.test(line)) { inPackages = true; continue }
+      if (inPackages && /^-\s*(.+)$/.test(line)) expandPattern(root, line.slice(1), dirs, limit)
+      else if (/^\S+:/.test(line)) inPackages = false
+    }
+  }
+  const cargo = readManifest(join(root, 'Cargo.toml'))
+  if (cargo) {
+    let inWs = false, inMembers = false
+    for (const raw of cargo.split(/\r?\n/)) {
+      const line = raw.split('#')[0].trim()
+      if (!line) continue
+      if (line.startsWith('[')) { inWs = line === '[workspace]'; inMembers = false; continue }
+      if (inWs && (inMembers || /^members\s*=\s*\[/.test(line))) {
+        for (const m of line.matchAll(/['"]([^'"]+)['"]/g)) expandPattern(root, m[1], dirs, limit)
+        inMembers = !line.endsWith(']')
+      }
+    }
+  }
+  const goWork = readManifest(join(root, 'go.work'))
+  if (goWork) {
+    let inUse = false
+    for (const raw of goWork.split(/\r?\n/)) {
+      const line = raw.replace(/\/\/.*$/, '').trim()
+      if (!line) continue
+      if (/^use\s*\($/.test(line)) { inUse = true; continue }
+      if (line === ')') { inUse = false; continue }
+      const hit = inUse ? /^(\S+)$/.exec(line) : /^use\s+(\S+)$/.exec(line)
+      if (hit) expandPattern(root, hit[1], dirs, limit)
+    }
+  }
+  let dir
+  try {
+    dir = opendirSync(root)
+    for (let i = 0; i < 512 && dirs.size < limit; i++) {
+      const entry = dir.readSync()
+      if (!entry) break
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+      if (workspaceSingles.has(entry.name)) {
+        const sub = safeSubdir(root, entry.name)
+        if (sub) dirs.add(sub)
+      } else if (workspaceContainers.has(entry.name)) {
+        expandPattern(root, entry.name + '/*', dirs, limit)
+      }
+    }
+  } catch { /* Ignore unreadable root directory. */ }
+  finally { dir?.closeSync() }
+  return [...dirs]
+}
 export function detect(project) {
   const found = new Set()
   function add(labels) {
     if (labels) for (const label of labels.split(' ')) found.add(label)
   }
   function dependency(name) { add(packages.get(name.toLowerCase())) }
-  if (!safeRoot(project)) return []
-  const root = resolve(project)
-  let dir
-  try {
-    dir = opendirSync(root)
-    for (let i=0; i<4096; i++) {
-      const entry = dir.readSync()
-      if (!entry) break
-      if (!entry.isFile()) continue
-      const file = entry.name
-      if (/\.(?:sln|slnx|[cf]sproj|vbproj)$/i.test(file)) add('dotnet')
-      if (/\.tf(?:\.json)?$/.test(file)) add('terraform')
-      if (/^next\.config\.[cm]?[jt]s$/.test(file)) add('nextjs react')
-      if (/^vite\.config\.[cm]?[jt]s$/.test(file)) add('vite')
-      if (!Object.hasOwn(markers, file)) continue
-      add(markers[file])
-      const path = join(root, file)
-      if (file === 'package.json' || file === 'composer.json') {
-        const fields = file === 'package.json'
-          ? ['dependencies','devDependencies','peerDependencies','optionalDependencies']
-          : ['require','require-dev']
-        let data
-        try { data = JSON.parse(readManifest(path)) } catch { continue }
-        for (const field of fields) {
-          const bag = data?.[field]
-          if (bag && typeof bag === 'object' && !Array.isArray(bag))
-            for (const name of Object.keys(bag)) dependency(name)
+  const dirs = projectDirs(project)
+  if (!dirs.length) return []
+  for (const root of dirs) {
+    let dir
+    try {
+      dir = opendirSync(root)
+      for (let i=0; i<4096; i++) {
+        const entry = dir.readSync()
+        if (!entry) break
+        if (!entry.isFile()) continue
+        const file = entry.name
+        if (/\.(?:sln|slnx|[cf]sproj|vbproj)$/i.test(file)) add('dotnet')
+        if (/\.tf(?:\.json)?$/.test(file)) add('terraform')
+        if (/^next\.config\.[cm]?[jt]s$/.test(file)) add('nextjs react')
+        if (/^vite\.config\.[cm]?[jt]s$/.test(file)) add('vite')
+        if (!Object.hasOwn(markers, file)) continue
+        add(markers[file])
+        const path = join(root, file)
+        if (file === 'package.json' || file === 'composer.json') {
+          const fields = file === 'package.json'
+            ? ['dependencies','devDependencies','peerDependencies','optionalDependencies']
+            : ['require','require-dev']
+          let data
+          try { data = JSON.parse(readManifest(path)) } catch { continue }
+          for (const field of fields) {
+            const bag = data?.[field]
+            if (bag && typeof bag === 'object' && !Array.isArray(bag))
+              for (const name of Object.keys(bag)) dependency(name)
+          }
+          continue
         }
-        continue
-      }
-      if (!['requirements.txt','pyproject.toml','Gemfile','Cargo.toml','go.mod','pubspec.yaml',
-            'pom.xml','build.gradle','build.gradle.kts'].includes(file)) continue
-      let section = '', list = false
-      for (const original of readManifest(path).split(/\r?\n/)) {
-        const line = original.trim()
-        if (!line || line.startsWith('#') || line.startsWith('//')) continue
-        let hit
-        if (file === 'requirements.txt') hit = /^([\w.-]+)(?=$|[\s<>=!~;@\[])/.exec(line)
-        if (file === 'Gemfile') hit = /^gem\s*\(?\s*['"]([^'"]+)['"]/.exec(line)
-        if (file === 'go.mod') {
-          const clean = line.replace(/\s*\/\/.*$/, '')
-          if (/^require\s*\($/.test(clean)) list = true
-          if (clean === ')') list = false
-          hit = (list ? /^(\S+)\s+v\d/ : /^require\s+(\S+)\s+v\d/).exec(clean)
-        }
-        if (file === 'pubspec.yaml') {
-          if (/^\S/.test(original)) list = /^(dev_)?dependencies:/.test(original)
-          if (list) hit = /^  ([\w-]+):/.exec(original)
-        }
-        if (file === 'pyproject.toml' || file === 'Cargo.toml') {
-          if (line.startsWith('[')) {
-            section = line
-            list = false
-            if (file === 'Cargo.toml') {
-              const sub = /^\[(?:.*\.)?(?:dev-|build-)?dependencies\.([\w.-]+)\]$/.exec(line)
-              if (sub) dependency(sub[1])
+        if (!['requirements.txt','pyproject.toml','Gemfile','Cargo.toml','go.mod','pubspec.yaml',
+              'pom.xml','build.gradle','build.gradle.kts'].includes(file)) continue
+        let section = '', list = false
+        for (const original of readManifest(path).split(/\r?\n/)) {
+          const line = original.trim()
+          if (!line || line.startsWith('#') || line.startsWith('//')) continue
+          let hit
+          if (file === 'requirements.txt') hit = /^([\w.-]+)(?=$|[\s<>=!~;@\[])/.exec(line)
+          if (file === 'Gemfile') hit = /^gem\s*\(?\s*['"]([^'"]+)['"]/.exec(line)
+          if (file === 'go.mod') {
+            const clean = line.replace(/\s*\/\/.*$/, '')
+            if (/^require\s*\($/.test(clean)) list = true
+            if (clean === ')') list = false
+            hit = (list ? /^(\S+)\s+v\d/ : /^require\s+(\S+)\s+v\d/).exec(clean)
+          }
+          if (file === 'pubspec.yaml') {
+            if (/^\S/.test(original)) list = /^(dev_)?dependencies:/.test(original)
+            if (list) hit = /^  ([\w-]+):/.exec(original)
+          }
+          if (file === 'pyproject.toml' || file === 'Cargo.toml') {
+            if (line.startsWith('[')) {
+              section = line
+              list = false
+              if (file === 'Cargo.toml') {
+                const sub = /^\[(?:.*\.)?(?:dev-|build-)?dependencies\.([\w.-]+)\]$/.exec(line)
+                if (sub) dependency(sub[1])
+              }
+            }
+            if (/^\[(?:.*\.)?(?:dev-|build-)?dependencies\]$/.test(section))
+              hit = /^['"]?([\w.-]+)['"]?\s*=/.exec(line)
+            if (file === 'pyproject.toml' && (list || /^dependencies\s*=\s*\[/.test(line) ||
+                ((section === '[project.optional-dependencies]' || section === '[dependency-groups]') && /^[\w.-]+\s*=\s*\[/.test(line)))) {
+              for (const match of line.split('#')[0].matchAll(/['"]([\w.-]+)(?=['"\s<>=!~;@\[])/g))
+                dependency(match[1])
+              list = !line.split('#')[0].trim().endsWith(']')
             }
           }
-          if (/^\[(?:.*\.)?(?:dev-|build-)?dependencies\]$/.test(section))
-            hit = /^['"]?([\w.-]+)['"]?\s*=/.exec(line)
-          if (file === 'pyproject.toml' && (list || /^dependencies\s*=\s*\[/.test(line) ||
-              ((section === '[project.optional-dependencies]' || section === '[dependency-groups]') && /^[\w.-]+\s*=\s*\[/.test(line)))) {
-            for (const match of line.split('#')[0].matchAll(/['"]([\w.-]+)(?=['"\s<>=!~;@\[])/g))
-              dependency(match[1])
-            list = !line.split('#')[0].trim().endsWith(']')
-          }
+          if (file === 'pom.xml')
+            for (const match of line.matchAll(/<artifactId>\s*([\w.-]+)\s*<\/artifactId>/g)) dependency(match[1])
+          if (file.startsWith('build.gradle'))
+            hit = /^(?:implementation|api|runtimeOnly|testImplementation)\s*\(?\s*['"][^:'"]+:([\w.-]+)[:'"]/.exec(line)
+          if (hit) dependency(hit[1])
         }
-        if (file === 'pom.xml')
-          for (const match of line.matchAll(/<artifactId>\s*([\w.-]+)\s*<\/artifactId>/g)) dependency(match[1])
-        if (file.startsWith('build.gradle'))
-          hit = /^(?:implementation|api|runtimeOnly|testImplementation)\s*\(?\s*['"][^:'"]+:([\w.-]+)[:'"]/.exec(line)
-        if (hit) dependency(hit[1])
       }
-    }
-  } catch { return [] }
-  finally { dir?.closeSync() }
+    } catch { /* Ignore unreadable workspace entry. */ }
+    finally { dir?.closeSync() }
+  }
   return [...found].sort()
 }

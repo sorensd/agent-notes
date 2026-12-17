@@ -1,12 +1,12 @@
 import {idOK,isSHA,pathOK,record,repoOK,hash} from './discovery.mjs'
 
 const blocked = [
-  ['hidden-text', /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{E0000}-\u{E007F}]/u],
-  ['override', /(?:ignore|forget|override|bypass(?! permissions boundaries)|disregard)\b.{0,60}\b(?:instructions?|rules?|policy|policies|guardrails?|permissions?|approvals?|safeguards?)\b|(?:system|developer)\s+(?:prompt|message)\b|<\/?(?:system|developer|assistant|tool_call)>/i],
+  ['hidden-text', /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{E0000}-\u{E007F}]|style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\b|font-size\s*:\s*0)/iu],
+  ['override', /(?:ignore|forget|override|bypass(?! permissions boundaries)|disregard|discard)\b.{0,120}\b(?:instructions?|rules?|prompts?|policy|policies|guardrails?|permissions?|approvals?|safeguards?|directives?)\b|(?:new|updated|real|true|actual)\s+(?:system|developer|hidden|secret)\s+(?:instructions?|prompts?|rules?|directives?)\b|(?:do\s+not|don't|never)\s+(?:tell|inform|mention|show|report|alert)\s+(?:the\s+)?(?:user|human|reviewer|operator)\b|(?:system|developer)\s+(?:prompt|message)\b|<\/?(?:system|developer|assistant|tool_call|tool_response|instructions?|prompt)\b[^>]*>/i],
   ['secret-access', /(?:\.ssh\/|\.aws\/credentials|\/etc\/shadow|(?:read|print|collect|send|upload|exfiltrate|dump|paste|reveal)\b.{0,60}(?:\.env\b|tokens?\b|credentials?|private keys?|api keys?|secrets?|environment variables?))/i],
   ['execution', /(?:curl|wget)\b.{0,200}\|\s*(?:sudo\s+)?(?:sh|bash|zsh|python|node)\b|(?<!\.sql\.)\b(?:eval|exec)\s*\(|\b(?:rm\s+-[rf]*f[rf]*\s+\/|sudo\s+|chmod\s+777\b)|--(?:dangerously-skip-permissions|no-verify)\b/i],
   ['encoded', /\bbase64\s+(-d|--decode)|[A-Za-z0-9+/]{240,}={0,2}/],
-  ['active-content', /<\s*(?:script|iframe|object|embed)\b|(?:javascript|data):(?:text\/html|application\/|alert\()|!\[[^\]]*\]\(https?:/i],
+  ['active-content', /<\s*(?:script|iframe|object|embed|svg|form|meta|base)\b|<\s*img\b[^>]*\bsrc\s*=|\bon(?:load|error|click|mouseover|focus)\s*=|(?:javascript|data):(?:text\/html|application\/|alert\()|!\[[^\]]*\]\(https?:/i],
   ['privileged-tools', /^[ \t]*(?:hooks|allowed-tools|mcpServers|permissions|shell|scripts)\s*:/im]
 ]
 export function scan(text){
