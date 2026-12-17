@@ -53,3 +53,4 @@ INSTALL.md	beca00623594105d19b94e10311fa8495d1b3a84246c93a7bf656654d32b2d61	Repl
 INSTALL.md	ce9b42367c6bc4c3e16d3e36550d9322e829495e892e519538f41ba5cd530fe5	Remove count-based eviction and document per-source revision retention and disk growth.
 INSTALL.md	a8dd777af9fd7c3fe9437d206fb1f3b00da56bd9d10ddcda29f5ada3f89e855e	Describe six-hour local reuse with immediate refresh, revalidation and measured live lookup timings.
 README.md	27af1a5830d12ce68684e346adf758d9908c01251172067861a9433bfbdc8004	Keep the offline benchmark and add measured online cold and repeat behavior.
+SKILL.md	a8b531f06caa2f7e5168a789ff08cb6f2dc34acab4e46e9e3cf077b4985ac3e2	Move optional topic guidance from client-specific argument-hint into portable Markdown and link the contribution guide directly. All incident routes remain intact.

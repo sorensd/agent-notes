@@ -4,6 +4,17 @@ The repository root contains [SKILL.md](SKILL.md) and its relative references.
 Use the whole directory. No build or runtime dependencies are needed for reading.
 You can also open [the routing table](README.md#agent-routing) without installing.
 
+## Table of contents
+
+- [One command](#one-command)
+- [Automatic reference loading](#automatic-reference-loading)
+- [Skill finder](#skill-finder)
+- [Codex and OpenCode](#codex-and-opencode)
+- [Claude Code](#claude-code)
+- [Per project (no global install)](#per-project-no-global-install)
+- [Verify](#verify)
+- [Update](#update)
+
 ## One command
 
 With Node 22+, npm and Git, review [the installer](https://github.com/sorensd/agent-notes/blob/main/scripts/install.mjs) and run

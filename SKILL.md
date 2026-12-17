@@ -10,11 +10,12 @@ description: >
   one build, no polling). Use when writing, reviewing or shipping code in a project that
   follows these notes, or when asked about delivery rules, platform traps, release safety,
   UI direction or agent workflow.
-argument-hint: "[topic]"
 license: CC-BY-4.0 for prose (LICENSE), MIT for code samples (LICENSE-CODE)
 ---
 
 # agent-notes
+
+Optionally supply a topic or symptom to narrow the search.
 
 A reference library, not a task. **Do not read all of it.** Match the work to the table
 below, load only the rows that match, and read those files before writing code — not after
@@ -168,3 +169,5 @@ Plain Markdown, no build step, no dependencies:
 ## Install
 
 See [INSTALL.md](INSTALL.md).
+
+Before changing a field note, follow the [contribution guide](CONTRIBUTING.md) and run its preservation check.
