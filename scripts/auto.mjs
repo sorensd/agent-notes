@@ -5,46 +5,17 @@ import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {catalog,find,rank,reference} from './find.mjs'
 import {detect} from './stack.mjs'
-import {record,validListing,read,discover} from './discovery.mjs'
+import {scan,excerpt,vet} from './vet.mjs'
+export {scan}
+import {validListing,read,discover} from './discovery.mjs'
 
 // These exact community revisions are eligible only for screening as text.
 const pins=JSON.parse(readFileSync(new URL('./auto-pins.json',import.meta.url),'utf8'))
 if(!pins.every(validListing))throw Error('Invalid automatic reference pins')
-const blocked = [
-  ['hidden-text', /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/u],
-  ['override', /(?:ignore|forget|override|bypass(?! permissions boundaries)|disregard)\b.{0,60}\b(?:instructions?|rules?|policy|policies|guardrails?|permissions?|approvals?|safeguards?)\b|(?:system|developer)\s+(?:prompt|message)\b|<\/?(?:system|developer|assistant|tool_call)>/i],
-  ['secret-access', /(?:\.ssh\/|\.aws\/credentials|\/etc\/shadow|(?:read|print|collect|send|upload|exfiltrate|dump|paste|reveal)\b.{0,60}(?:\.env\b|tokens?\b|credentials?|private keys?|api keys?|secrets?|environment variables?))/i],
-  ['execution', /(?:curl|wget)\b.{0,200}\|\s*(?:sudo\s+)?(?:sh|bash|zsh|python|node)\b|(?<!\.sql\.)\b(?:eval|exec)\s*\(|\b(?:rm\s+-[rf]*f[rf]*\s+\/|sudo\s+|chmod\s+777\b)|--(?:dangerously-skip-permissions|no-verify)\b/i],
-  ['encoded', /\bbase64\s+(-d|--decode)|[A-Za-z0-9+/]{240,}={0,2}/],
-  ['active-content', /<\s*(?:script|iframe|object|embed)\b|(?:javascript|data):(?:text\/html|application\/|alert\()|!\[[^\]]*\]\(https?:/i],
-  ['privileged-tools', /^(?:hooks|allowed-tools|mcpServers|permissions|shell|scripts)\s*:/im]
-]
-export function scan(text){
-  const normalized=text.normalize('NFKC').replace(/\s+/g,' ')
-  return blocked.filter(([,pattern])=>pattern.test(text)||pattern.test(normalized)).map(([label])=>label)
-}
 const stop=new Set('the with and for this that from code project review use fix add implement build app create'.split(' '))
 const terms=s=>[...new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>1&&!stop.has(w)))]
 const platform={'cloudflare/skills':'cloudflare','Shopify/agent-skills':'shopify','stripe/ai':'stripe','expo/skills':'expo',
   'firebase/agent-skills':'firebase','vercel-labs/agent-skills':'vercel','supabase/agent-skills':'supabase','aws/agent-toolkit-for-aws':'aws'}
-
-// Return a bounded excerpt only after scanning the complete document.
-function markdown(text){
-  // Generated Shopify skills have a leading build comment. Scan it, but never load it.
-  return text.replace(/^<!-- AUTO-GENERATED[^]*?-->\s*(?=---)/,'')
-}
-function excerpt(text,keywords){
-  const body=markdown(text).replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/,'')
-  const lines=body.split(/\r?\n/)
-  let quoted=false
-  const prose=lines.filter(line=>{
-    if(/^\s*(?:```|~~~)/.test(line)){quoted=!quoted;return false}
-    return !quoted && !/^\s*(?:\$ |#!|<!--|!\[)/.test(line)
-  }).join('\n').trim()
-  if(prose.length<=3500)return prose
-  const sections=prose.split(/\n(?=#{1,4} )/).map((s,i)=>({s,i,score:keywords.filter(k=>s.toLowerCase().includes(k)).length}))
-  return sections.sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3).map(x=>x.s).join('\n').slice(0,3500)
-}
 
 export async function automatic(project,task,{offline=false,request=fetch,lookup=discover,external=true}={}){
   const stack=detect(project)
@@ -63,7 +34,10 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
     return topics.includes(keyword)||(!topics.length&&stack.includes(keyword))
   })
   if(extra.length)candidates.splice(0,2,...[...extra,...candidates].slice(0,2))
-  const bundled=candidates.length?null:JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url)))
+  // A broad project match must not hide a more specific community topic.
+  const covered=new Set(candidates.flatMap(e=>terms([e.id,...(e.keywords||[])].join(' '))))
+  const missing=topics.filter(t=>!covered.has(t)&&stack.includes(t))
+  const bundled=candidates.length&&!missing.length?null:JSON.parse(readFileSync(new URL('../site/community.json',import.meta.url)))
   let entries=bundled?.skills
   if(!candidates.length&&!offline&&external){
     try {
@@ -71,31 +45,35 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
       if(online.updated>=bundled.updated&&online.skills?.length&&online.skills.every(validListing))entries=online.skills
     } catch {result.warnings.push('Using bundled community index')}
   }
-  if(!candidates.length){
+  if(bundled){
     let matches=rank(project,task,stack,entries).filter(r=>r.community)
-    if(!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){
+    if(!candidates.length&&!offline&&external&&stack.length&&!matches.some(m=>terms(m.id).some(t=>topics.includes(t)))){
       const term=stack.find(t=>topics.includes(t))||stack[0]
       try{
         const fresh=await lookup(term,{warn:()=>result.warnings.push('Partial live discovery')})
         matches=rank(project,task,stack,[...entries,...fresh]).filter(r=>r.community)
       }catch{result.warnings.push('Live lookup unavailable')}
     }
-    for(const match of matches.filter(m=>terms(m.id).some(t=>topics.includes(t)||stack.includes(t))).slice(0,2)) candidates.push(match.entry)
+    const relevant=matches.filter(m=>terms(m.id).some(t=>candidates.length?missing.includes(t):topics.includes(t)||stack.includes(t)))
+    // Prefer a general framework guide over incidental migration mentions on ties.
+    const prefix=m=>topics.includes(terms(m.id)[0])
+    const additions=relevant.sort((a,b)=>b.score-a.score||Number(prefix(b))-Number(prefix(a))).map(m=>m.entry)
+    if(additions.length&&candidates.length===2)candidates.splice(1,0,additions.shift())
+    candidates.push(...additions)
   }
+  const seen=new Set()
   for(const e of candidates) {
+    if(result.loaded.length===2||seen.size===6)break
+    if(seen.has(e.sha256))continue
+    seen.add(e.sha256)
     const source='https://github.com/'+e.repo+'/blob/'+e.sha+'/'+e.path
     const curated=catalog.includes(e)
-    let reasons=[],text=''
-    if(offline)reasons.push('offline')
-    else try{
-      text=await reference(e,request)
-      reasons=scan(text)
-      if(record(e.repo,e.sha,e.path,Buffer.from(markdown(text)),[])?.id!==e.id)reasons.push('metadata')
-    }catch{reasons.push('unavailable-or-integrity-failure')}
-    if(!curated&&!pins.includes(e))reasons.push('community-review-required')
-    const prose=reasons.length?'':excerpt(text,topics)
-    if(!prose){
-      result.withheld.push({id:e.id,source,reasons:reasons.length?reasons:['no-prose']})
+    let decision={reasons:['offline']}
+    if(!offline)try{
+      decision=vet(e,await reference(e,request),topics)
+    }catch{decision={reasons:['unavailable-or-integrity-failure']}}
+    if(decision.reasons){
+      result.withheld.push({id:e.id,source,reasons:decision.reasons})
       if(curated){
         const folder=platform[e.repo]
         const guide='platform/'+folder+'/README.md'
@@ -104,7 +82,7 @@ export async function automatic(project,task,{offline=false,request=fetch,lookup
           if(!scan(local).length)result.loaded.push({source:guide,kind:'handbook-fallback',text:excerpt(local,topics)})
         }
       }
-    }else result.loaded.push({id:e.id,source,kind:'pinned-reference',sha256:e.sha256,text:prose})
+    }else result.loaded.push({id:e.id,source,kind:curated||pins.includes(e)?'pinned-reference':'community-reference',sha256:e.sha256,...decision})
   }
   return result
 }

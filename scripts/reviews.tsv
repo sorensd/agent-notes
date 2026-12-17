@@ -41,3 +41,6 @@ README.md	5cc81d8e1f1321aea7df60a5ae3daf663c1e46c80a4ee29f17dc2b9780327296	Repla
 SKILL.md	89a5627fa67e0bdb3a0dc604d394ed6c4036fb0b70d1186c6a579a7a3ba02ad5	Introduce stack-aware discovery and public query boundaries, preserving local-first selection, digest review and installation authority.
 README.md	75bd35584f61f50903d21db6cf10832f2239bf020509d6f8980b39dfe8ab27bb	Explain host selection and automatic loading while retaining the existing installation and review examples.
 SKILL.md	d8c992e7a25c07df40fb3e5b7f18065bd755c55c0fa2b7bd980f4177f236ffda	Move discovery from manual finder steps into an agent-run text screening step. Preserve all routes, network boundaries and source review.
+INSTALL.md	f34185f243a67b28e9bcb41fe47e7054766e38db0412eb4c74723c319c8dcab8	Replace manual digest and review steps with verified per-file screening and optional digest lock.
+README.md	909cfa6cf8417af9b06e11cb55e2fc79704ab813d64a3dde68d57bcccce87971	Explain unattended community excerpt selection while preserving package execution boundaries.
+SKILL.md	ba7898c58f0fe2ebe1506b321e2aa85763c36e8d27c9970671f4995c688e0ffe	Permit screened reference use automatically and preserve the ban on granting tool access.

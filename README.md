@@ -46,8 +46,10 @@ node scripts/find.mjs --search "Django"
 
 These examples run from a clone. [Installed paths and privacy controls](INSTALL.md#skill-finder)
 cover local-only matching and exactly what online discovery sends.
-Every community entry links to a commit and records the file digest. That lets you
-verify what you read. You still need to review what it does.
+Community skills qualify automatically. On each lookup Agent Notes verifies the
+pinned file, scans the full text and loads up to two matching excerpts without
+a confirmation step. Rejected files stay out of context. Approval covers the
+excerpt alone and grants no permission to run scripts or install packages.
 
 [Latest index](https://sorensd.github.io/agent-notes/community.json) · [Refresh runs](https://github.com/sorensd/agent-notes/actions/workflows/catalog.yml)
 

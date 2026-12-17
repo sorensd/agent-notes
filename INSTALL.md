@@ -28,8 +28,8 @@ tools can run and whether the network is available. Installation adds no backgro
 daemon, shell hook or forced activation. A client that skips the skill cannot
 perform this step. Select Agent Notes in that client's skill controls if necessary.
 
-The agent detects the affected project, ranks candidates and screens at most two
-SKILL.md files. The default read path tries pinned handbook references and
+The agent detects the affected project, ranks candidates and screens up to six
+SKILL.md files to find up to two usable references. The default read path tries pinned handbook references and
 specific Angular, Prisma and Redis pins first. For other matches it can read
 the latest community snapshot and search by a detected public label when local
 matches are insufficient. It never automatically submits private task words.
@@ -39,9 +39,10 @@ Offline mode avoids network access and uses matching bundled platform guidance.
 declared name and screens text for common instruction overrides, hidden characters,
 credential requests, risky execution patterns, embedded active content, encoded
 payloads and tool permission declarations. It removes frontmatter and fenced
-examples and returns at most 3,500 characters per eligible file. Only catalog
-picks and explicitly pinned supplemental revisions qualify for automatic excerpts.
-Other community listings require review even after a clean scan. The loader
+examples and returns at most 3,500 characters per eligible file. Community files qualify automatically under the same
+checks. Each lookup verifies the exact revision again. If a file fails, the loader
+tries the next relevant candidate within the limit. No manual approval, digest
+entry or permanent publisher trust is required. The loader
 reports rejected entries by ID, source and reason, without their body. On failure
 a matching local guide may be used instead. No remote scripts, hooks or companion
 files are installed or run.
@@ -111,10 +112,10 @@ This verifies the selected bytes. An attacker can publish a well-formed maliciou
 skill. A listing carries no safety endorsement, publisher identity guarantee or
 permission to run linked code. Treat descriptions and instructions as untrusted.
 
-Use `--fetch` to retrieve only the first result's pinned SKILL.md. Community
-results additionally require `--digest` with the SHA-256 displayed after you
-check the intended source. Reuse the same task and search options. A changed
-selection fails closed. Fetching never installs a skill or its companions.
+Use `--fetch` to screen the first result and return a bounded text excerpt.
+The same automated checks apply to community and handbook references. Optionally
+supply `--digest` to require a specific SHA-256. A mismatch stops the fetch.
+Fetching never installs a skill or its companions.
 Review licensing, hooks, tools and network access separately. The copy commands
 for handbook picks may install a newer revision. Review changes before installing.
 

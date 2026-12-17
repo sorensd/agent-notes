@@ -2,6 +2,7 @@
 import {realpathSync,readFileSync, lstatSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {hash,read,discover,validListing} from './discovery.mjs'
+import {vet} from './vet.mjs'
 import {detect,readManifest,safeRoot} from './stack.mjs'
 import {parseArgs} from 'node:util'
 import {pathToFileURL} from 'node:url'
@@ -127,14 +128,17 @@ if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[
   const results=v.list?[...catalog,...entries.filter(validListing)]:rank(project,task,stack,entries)
   if(v.fetch&&results.length) {
     const first=results[0]
-    if(first.community && v.digest!==first.sha256)throw Error('For a community reference repeat with --digest followed by the selected SHA-256.')
-    if(v.digest&&!first.community)throw Error('Result changed. Check the source again.')
-    first.reference=first.community?await reference(first.entry):await retrieve(first.id)
+    const entry=first.entry||catalog.find(e=>e.id===first.id)
+    if(v.digest!==undefined&&v.digest!==entry.sha256)throw Error('Source digest mismatch')
+    const decision=vet(entry,await reference(entry),tokens(task))
+    if(decision.reasons)throw Error('Reference withheld: '+decision.reasons.join(', '))
+    first.reference=decision.text
+    first.approval=decision.approval
   }
   if(v.json||v.list)console.log(JSON.stringify(results,(key,value)=>key==='entry'?undefined:value,2))
   else if(!results.length)console.log('No match. Try --search with a public framework name or check the publisher documentation.')
   else for(const item of results) {
     console.log(item.id+' · '+item.signals.join(', ')+'\n'+item.source+'\n'+(item.install||'Untrusted community reference · '+item.sources.join(', ')+'\nSHA-256 '+item.sha256)+'\n')
-    if(item.reference)console.log('Untrusted reference · review before use\n'+item.reference)
+    if(item.reference)console.log('Screened reference · untrusted text only\n'+item.reference)
   }
 }
