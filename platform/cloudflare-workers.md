@@ -565,6 +565,52 @@ entity with the same ID. Check the generated bind count too, since local SQLite
 can accept more variables than hosted D1. The fixed page loaded 200 of 713 rows
 in production without changing any customer records.
 
+## D1 rows read rise while query volume falls
+
+In two equal 72-hour windows, a backup cleanup went from about 2.1 million to
+6.8 million rows read per call. The database received fewer queries overall.
+One backup database accounted for over 99% of account reads in the later window.
+Start with rows read by database, then rank SQL in Query Insights by total rows
+read. Divide by executions to separate frequency from cost per call.
+
+A correlated `NOT EXISTS` checked for a stored copy of each blob. The unique
+index on `(destination_id, kind, source_id, ref)` enforced the right constraint,
+but the lookup allowed any destination. Production `EXPLAIN QUERY PLAN` showed
+`SCAN c` inside the loop. Manifest retention supplied a destination and kind
+but skipped source, so the original index could only narrow the first two keys.
+
+Keep the uniqueness constraint. Match each index prefix to the predicates
+actually supplied. In this case the following two indexes covered the lookup
+patterns for cleanup, verification and retention.
+
+```sql
+CREATE INDEX idx_copies_source_ref ON copies(source_id, kind, ref, status);
+CREATE INDEX idx_copies_kind_ref_dest ON copies(kind, ref, destination_id, status);
+```
+
+Check the inner plan on representative data. Cleanup changed to a covering
+`SEARCH` on all four keys. Verification and retention used indexed searches.
+Check result equality on a fixture with multiple destinations and missing or
+failed copies. Include the extra storage and write cost when evaluating indexes.
+
+**Containment and restart**
+
+1. Treat budget notifications as alerts. Record the enabled sources, schedules
+   and active jobs before pausing. Stop new dispatch and independent maintenance
+   triggers. Confirm in-flight jobs actually pause at a step boundary. Check
+   whether the next deployment would restore a trigger.
+2. Measure a read-only equivalent of each expensive predicate. For cleanup,
+   count candidates with the same filters. Never run a delete as a benchmark.
+   Keep correlated projections in the test so the optimizer cannot skip them.
+3. Resume one source and record D1 `meta.rows_read`, executions, retries and
+   completed work. In one production sample the read-only probes used roughly
+   159k, 2.3k and 2.1k rows for cleanup, retention and verification respectively.
+   These probes and the historical averages cover different workloads. Neither
+   the probes nor a quiet pause prove savings across a full schedule.
+4. Check the last successful backup and verify the new snapshot. Compare like
+   workloads and project cost at normal frequency before restoring schedules
+   in stages. Preserve previously disabled sources and watch for catch-up bursts.
+
 <a id="a-transaction-cannot-be-made-conditional-on-one-row-changed"></a>
 ## D1 batch succeeds when a conditional update matches zero rows
 

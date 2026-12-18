@@ -22,6 +22,7 @@ configuration and map each binding to the intended resource without exposing sec
 - **Old tab** · Trigger an earlier client's lazy asset after promotion. Check form state,
   cookies, edge routing and a genuine missing asset in an authorized environment.
 
+- **D1 read spike** · [Find repeated scans and restart one source safely](../cloudflare-workers.md#d1-rows-read-rise-while-query-volume-falls).
 - **Full-page 500** · [Count binds in the tag query](../cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work).
   Test 200 IDs, a fixed type, an unrelated type and an untagged row.
 - **Disconnect throws** · [Separate ordinary events from hibernation](../cloudflare-workers.md#hibernation-api-do-not-echo-a-received-close-code-1005-back-to-the-socket).

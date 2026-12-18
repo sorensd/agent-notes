@@ -181,6 +181,7 @@ original scope.
 
 | What happened | Where the investigation led |
 |---|---|
+| D1 reads rose while query volume fell | [Check the inner loop and measure one source before restarting](platform/cloudflare-workers.md#d1-rows-read-rise-while-query-volume-falls) |
 | A small search worked, a full page returned 500 | [The secondary tag query exceeded the binding limit](platform/cloudflare-workers.md#full-pages-fail-with-http-500-while-small-searches-work) |
 | A fast short benchmark hid an hour-long processing path | [The benchmark skipped the slow path](engineering/ffmpeg-backfill.md#the-benchmark-skipped-the-slow-path) |
 | A form reported changes before anyone typed | [Autofill, draft ownership and genuine edits](design/ux-patterns.md#unsaved-changes-tracking-and-the-autofill-problem) |
