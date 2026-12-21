@@ -709,3 +709,36 @@ We compared the reconstructed bytes and SHA-256 with the actual export. Matching
 visible text or a collaboration state hash alone cannot establish that a regenerated
 export is byte-identical. The fixture measured payloads, without provider requests,
 indexes or replication. It did not establish production savings.
+
+### Delta storage for small edits in large files
+
+**Evidence.** Comparing compressed bytes alone hid unchanged Office content. On the
+same history path a synthetic one-byte edit in a nearly 25 MiB file produced a
+685-byte revision in a local Workers runtime. Recovery matched the saved bytes.
+That size describes one fixture and excludes database records and provider overhead.
+
+**Representation.** Keep the original immutable. For ordinary revisions encode
+literal bytes and copies from a standalone checkpoint. Compress only when smaller.
+Use separate lengths and digests for the export and editable state. A state patch
+can also reuse text from its own export. Retain a complete representation when a
+patch exceeds budget. A restore can point at the same immutable bytes again.
+
+For larger revisions we used content-defined blocks with a rolling Gear hash,
+bounded between 512 KiB and 1 MiB except the final block. Exact matches reference
+the original offset and length. Changed blocks carry bounded patches. Compare
+bytes before reusing a candidate. The rolling hash selects boundaries and the
+final SHA-256 checks the reconstructed file. One base per revision bounds replay
+when a user opens old history. Keep all references inside the authorized document.
+
+**Browser and cost checks.** A 4 MiB compression test took hundreds of milliseconds
+on the main thread. We moved small saves to a worker and sent larger saves as binary
+bodies for server processing. A deliberately stalled worker yielded to the complete
+binary path after five seconds while Chromium kept drawing frames. Native attachment
+downloads let the authenticated server reconstruct and verify a version without a
+second browser-side file buffer or temporary export object.
+
+Small same-document revisions shared an immutable archive object with an offset
+manifest. Include the manifest in backups. Test a range read from the secondary
+provider and a partial transfer before enabling staging cleanup. The production
+receipt check found both copies verified before cleanup for every tracked editor
+object in the initial catch-up. Existing history retained its original encoding.

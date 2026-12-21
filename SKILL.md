@@ -111,6 +111,7 @@ Use the matching sections first. Preserve owner and project requirements.
 | [ai/agentic-operations.md](ai/agentic-operations.md) | Why a team with one production order deferred vendor predictions. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 | [Editor archive receipts](platform/cloudflare-workers.md#originals-replicated-while-editor-history-stayed-in-staging) | Originals replicate while versions remain in staging, or grouped saves still store full files. |
+| [Delta storage](platform/cloudflare-workers.md#delta-storage-for-small-edits-in-large-files) | A small edit duplicates a large file or compression blocks the editor. |
 
 ## Additional routes
 

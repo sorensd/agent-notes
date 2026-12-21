@@ -194,6 +194,7 @@ original scope.
 | A stash appears in a different worktree | [Worktrees share the stash](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo) |
 | A browser gets 403 where a bare request succeeds | [Separate origin validation, session state and edge rejection](platform/cloudflare-workers.md#17-better-auth-specifics-worth-knowing) |
 | Originals replicated while editor history stayed in staging | [Trace archive receipts and verify version bytes](platform/cloudflare-workers.md#originals-replicated-while-editor-history-stayed-in-staging) |
+| A one-word edit stores another complete file | [Delta storage, content-defined blocks and verified downloads](platform/cloudflare-workers.md#delta-storage-for-small-edits-in-large-files) |
 
 [Compare the failures across stacks](core/principles.md)
 
