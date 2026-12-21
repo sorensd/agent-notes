@@ -55,11 +55,28 @@ function readCache(){
   return {entries:[],cache:{}}
 }
 
+// Local research routes stay separate from incident decisions and screened external text.
+const designRoutes=[
+  ['storage',/\b(storage|files?|uploads?|downloads?|archives?|backups?|snapshots?|delta|versions?|revisions?|editors?|dedup\w*|compression|chunking|fastcdc|zstd|zstandard|content addressable|packing|packs?|merkle|erasure|tiering|s3|r2|b2|telnyx|drive|pdf|objects?|copy on write|structural sharing)\b/,'Compare physical bytes and restore cost. Verify exact recovery and ownership before cleanup.'],
+  ['media',/\b(media|raw|photos?|images?|jpe?g|png|avif|webp|video\w*|audio|ffmpeg|mp4|hevc|hls|dng|ffv1|transcod\w*|thumbnails?|renditions?|ocr|recordings?)\b/,'Keep exact masters distinct from samples and previews. Bound derivative count and memory.'],
+  ['realtime',/\b(chat|calls?|messages?|sms|voip|sfu|messaging|rocky|assistant\w*|llms?|prompts?|webrtc|websockets?|realtime|real time|crdts?|yjs|collaboration|recordings?)\b/,'Separate acknowledgement, delivery and media or model latency. Test replay, retries and revocation.'],
+  ['cache',/\b(cloudflare|cdn|cach\w*|stampedes?|request collapsing|ttl|revalidat\w*|coalesc\w*|thundering herd)\b/,'Check cache isolation, freshness limits and simultaneous origin starts at expiry.'],
+  ['data',/\b(queries|query|sql\w*|d1|postgres\w*|databases?|analytics|dashboards?|index(es)?|indexing|hll|bloom|hyperloglog|materialized|incremental|columnar|parquet|queues?|batch\w*|backpressure|idempoten\w*|kafka|redis|clickhouse)\b/,'Compare reads and writes per result. Bound queues and test duplicate inputs.']
+]
+function systemDesign(task,stack){
+  const topic=[task,...stack].join(' ').toLowerCase().replace(/[-_]/g,' ')
+  return {
+    source:'engineering/system-design/README.md',
+    check:'Count stored copies and repeated work first. Preserve correctness. Aim for warm nearby interactive p95 below 100 ms where feasible. Measure before and after or state the gap.',
+    guides:designRoutes.filter(([,pattern])=>pattern.test(topic)).map(([name,,check])=>({source:'engineering/system-design/'+name+'.md',check}))
+  }
+}
+
 export async function automatic(project,task,{offline=false,refresh=false,now=Date.now(),request=fetch,lookup=discover,external=true,seed=readCache(),cache=seed?.cache,store=request===fetch?cacheRoot:null}={}){
   task=typeof task==='string'?task:''
   cache=isPlainObject(cache)?cache:{}
   const stack=detect(project)
-  const result={stack,decisions:decisionsFor(task),loaded:[],withheld:[],warnings:[]}
+  const result={stack,decisions:decisionsFor(task),systemDesign:systemDesign(task,stack),loaded:[],withheld:[],warnings:[]}
   const topics=terms(task)
   const picks=find(project,task)
   const selected=picks.filter(p=>{

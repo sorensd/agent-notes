@@ -1,0 +1,30 @@
+# Conversations fan out, recordings stall and assistant costs grow
+
+**Evidence.** [Discord](https://discord.com/blog/how-discord-stores-trillions-of-messages) reported historical message read p99 falling from 40–125 ms to 15 ms after a database migration and service redesign. Coalescing was one part of that change. [Messenger](https://engineering.fb.com/2014/10/09/production-engineering/building-mobile-first-infrastructure-for-messenger/) describes incremental mobile synchronization. Neither result measures a complete user interaction on another network.
+
+## RS Chat messages
+
+1. Save one canonical message within the conversation’s retention and access boundary. Index by conversation and ordered sequence. Keep attachments as authorized references. A read cursor per member is compact where reads form a prefix. Keep exceptions when individual unread states matter. Expire typing and presence quickly.
+2. Display pending locally. On send, validate current membership and use a stable operation ID scoped to sender and conversation. Commit the message, sequence and delivery intent atomically. A retry with identical input returns the previous result. Reject changed payloads under the same ID. Acknowledge durability only after commit. See [AWS on idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/).
+3. Fan out committed IDs. Persist the last contiguous sequence per device. On reconnect, replay after that cursor, deduplicate overlapping live events and fill gaps. Return a bounded snapshot if history expired. Represent deletion and edits in the sync stream to avoid resurrection. Revoked members lose replay and subscription access.
+4. Collapse concurrent reads by immutable page, visibility scope, cursor and projection after authorization. Limit waiters, evict failed promises and keep one slow consumer from stalling the room. Prefer a resync to unbounded socket buffering. [Cloudflare WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) can reduce idle compute. Rebuild essential state after wake and recheck authority.
+5. For true simultaneous document edits, [Yjs CRDT updates](https://docs.yjs.dev/api/document-updates) exchange missing changes by state vector. Merging updates alone retains deleted material. Compact through a compatible document snapshot and test offline peers rejoining. An ordered chat log is simpler for ordinary messages. Keep inventory and payments transactional.
+
+Measure local echo, send to durable acknowledgement and receipt on a second client independently. Try warm nearby p95 below 100 ms for the acknowledgement and recent history. Test a dropped ACK, two devices, a burst in one room, slow followers and revocation while connected. Count writes per message, delivery lag, duplicate effects and storage per retained conversation.
+
+## Calls and recordings
+
+Separate imported call history, archived playback and any future real-time media path. For reviewed call history, use a bounded indexed metadata page. Deduplicate provider events by scoped event ID. Resolve changes by authoritative provider revision or reconciliation. A telephone number alone cannot establish a thread link or grant.
+
+For private recordings, require current staff, conversation, business line, recording permission, approved linkage and retention on every range request. Keep a single authorized archive reference where policy allows. Stream supported ranges through an authenticated no-store response. Test seeking, invalid ranges, permission removal after the first range and expiry during playback. Already delivered bytes cannot be recalled. Treat transcripts and summaries as sensitive derivatives with independent deletion checks. Do not start recording as a performance optimization.
+
+For live group calls, [LiveKit’s SFU](https://docs.livekit.io/reference/internals/livekit-sfu/) forwards selected tracks so publishers avoid sending a separate copy to each peer. [Simulcast and Dynacast](https://docs.livekit.io/home/client/tracks/advanced/) allow lower resolutions for thumbnails and pausing unused layers. Compare uplink and CPU against direct calls for small rooms. SFU egress still grows with subscriptions. Prioritize audio under loss. Measure signaling, setup, first audible frame, RTT, packet loss, relay use and freezes separately. [Jitter buffer delay](https://developer.mozilla.org/en-US/docs/Web/API/RTCInboundRtpStreamStats/jitterBufferDelay) divided by emitted count over the same interval estimates average buffering. It cannot measure total mouth-to-ear delay.
+
+## Rocky assistant
+
+Separate interactive messages from long-running design generation. Count admitted requests, input and output tokens, actual cached tokens, tool calls, image bytes and spend by channel and verified audience. Avoid retaining conversation bodies in metrics.
+
+- Put stable instructions and tool schemas first where the provider supports [exact prefix caching](https://developers.openai.com/api/docs/guides/prompt-caching). Place variable context last. Check provider retention terms. Cache eligibility and hit rates depend on the model. Never share private assistant answers using a prompt-only key.
+- Bound history with a rolling summary plus recent turns and authorized source references. Re-read live prices, grants, inventory and order state for consequential actions. A summary can omit a correction. Test contradictory turns, guest-to-member transitions and expired permissions.
+- Return deterministic status and progress promptly. Stream model output when suitable. Queue expensive design work with idempotent admission, a spend ceiling and cancellation. Reconcile ambiguous provider timeouts before retrying billable operations. Reuse approved immutable assets by reference.
+- Compare p95 acknowledgement, time to first meaningful token, completion, cost per successful task and answer quality on fixed cases. A double-digit acknowledgement says nothing about inference time. Revert if tool correctness, privacy or task completion regresses.

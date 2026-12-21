@@ -1,5 +1,7 @@
 # Agent Notes
 
+[System design library](engineering/system-design/README.md) · [Storage](engineering/system-design/storage.md) · [Media](engineering/system-design/media.md) · [Chat and calls](engineering/system-design/realtime.md) · [Cloudflare caching](engineering/system-design/cache.md) · [Data](engineering/system-design/data.md)
+
 **Debug once. Teach every agent.**
 
 An engineering field guide for **Claude Code, Codex, OpenCode and people who review their work**.
@@ -299,6 +301,12 @@ failure it prevents. Carry the check into the existing plan, test or review. If 
 notes contain no precedent, label the proposal as new. Read only matching rows. The [installed skill](SKILL.md) carries the same
 routes. Start a new project with the [starter](project-starter.md).
 
+For each engineering task, apply the loader’s local `systemDesign` check before choosing a design.
+Read the relevant guides it returns relative to the skill root. For a new workload, include
+public terms for what is being built in the loader query. Check storage multiplication first,
+then repeated work and latency. Use the smallest justified change and verify the invariant.
+Treat case studies as research. Do not promise unmeasured savings or latency.
+
 **Required starting points** · For code changes read [coding rules](engineering/coding-agent-instructions.md).
 For delivery and diagnosis read [delivery rules](process/delivery-rules.md).
 For every engineering task apply [efficient execution](process/efficient-execution.md).
@@ -306,6 +314,12 @@ Use the matching sections first. Preserve owner and project requirements.
 
 | Load this | When the task involves |
 |---|---|
+| [System design](engineering/system-design/README.md) | Choose a cost baseline, correctness check and interactive latency budget for a new or changed path. |
+| [Storage](engineering/system-design/storage.md) | Repeated files, revisions, deduplication, packing, repair or tiers. |
+| [Media](engineering/system-design/media.md) | RAW, JPEG, video, audio, exact downloads and derivatives. |
+| [Conversations](engineering/system-design/realtime.md) | RS Chat messages, calls, collaboration, recording access or Rocky assistant costs. |
+| [Caching](engineering/system-design/cache.md) | Cloudflare, expiry bursts, stale data or duplicate origin reads. |
+| [Queries and queues](engineering/system-design/data.md) | Scans, analytics, batching or backpressure. |
 | [engineering/coding-agent-instructions.md](engineering/coding-agent-instructions.md) | Choosing between reuse and new code, defining a screen or checking an import for missing lines. |
 | [process/delivery-rules.md](process/delivery-rules.md) | Verifying a release or investigating a report that the team cannot reproduce. |
 | [process/efficient-execution.md](process/efficient-execution.md) | Deciding which test evidence can be reused, avoiding duplicate builds or coordinating a handoff. |
