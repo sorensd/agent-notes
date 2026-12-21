@@ -193,6 +193,7 @@ original scope.
 | A revoked grant returns in a seed replay | [Distinguish an empty grant set from an unapplied migration](platform/cloudflare-workers.md#a-release-test-must-start-from-the-previous-releases-data-2026-09) |
 | A stash appears in a different worktree | [Worktrees share the stash](process/parallel-agent-slices.md#scar-git-stash-is-shared-across-all-worktrees-of-a-repo) |
 | A browser gets 403 where a bare request succeeds | [Separate origin validation, session state and edge rejection](platform/cloudflare-workers.md#17-better-auth-specifics-worth-knowing) |
+| Originals replicated while editor history stayed in staging | [Trace archive receipts and verify version bytes](platform/cloudflare-workers.md#originals-replicated-while-editor-history-stayed-in-staging) |
 
 [Compare the failures across stacks](core/principles.md)
 

@@ -664,3 +664,48 @@ value. It must never appear on the wire. Echoing the received code caused the cr
 
 **Why it was hard.** Explicit-code tests missed a real browser close without
 status. Exercise both, plus abrupt disconnect and duplicate cleanup.
+
+## Originals replicated while editor history stayed in staging
+
+**Evidence.** A production metadata audit found verified dual-provider receipts for
+originals and none for the editor's separate exports and collaboration snapshots.
+The editor could still open those versions. We found no evidence of lost files.
+The exception among the originals was an upload that failed format validation.
+
+**Why it was hard to find.** The database retained a column named `r2_key` even after
+the staging copy had been cleared. A shared reader checked a receipt first, read Telnyx
+with Backblaze B2 fallback when verified, and otherwise read R2. A successful download
+therefore established neither the storage location nor the presence of a second copy.
+The archive dispatcher enumerated originals and thumbnails. It never visited the
+version table. The copy claim and provider key validator also excluded editor keys.
+
+**What changed.** Trace creation, discovery, lease acquisition, provider validation,
+read-back, receipt publication, cleanup and restore for each object class. Join the
+distinct physical keys to receipts by both key and asset. Count a restored reference
+once, and count a combined export and collaboration object once. Report unknown sizes
+separately. A receipt records a prior verification. Current provider inventory and
+retained provider versions require their own checks before estimating a bill.
+
+**Verification.** Local archive tests exercised a staged editor object, a failed
+verification and retry, primary read failure with secondary recovery, ownership transfer
+and interrupted permanent deletion. Preserve staged data until both copies pass
+read-back verification. Require the deletion claim before retiring any reference.
+Keep the archive-aware reader available in rollback builds.
+
+### Grouped history still wrote full exports
+
+Grouping autosaves in the interface left two full payloads per changed save.
+Live collaboration also rewrote the stored document for accepted updates. We measured
+the exported file, editable state and live journal separately. A short append journal
+with atomic checkpoints passed restart, replay, reset and interrupted-write tests.
+
+A one-word change in an Office file could alter a large compressed ZIP member. In a
+synthetic reproduction, reversible XML comparison produced smaller patches than
+comparing only the compressed bytes. Preserve the original ZIP framing. Transform a
+member only when a pinned encoder reproduces its exact bytes. Bound decoded size,
+member count and replay depth. Keep an opaque byte path for everything else.
+
+We compared the reconstructed bytes and SHA-256 with the actual export. Matching
+visible text or a collaboration state hash alone cannot establish that a regenerated
+export is byte-identical. The fixture measured payloads, without provider requests,
+indexes or replication. It did not establish production savings.
