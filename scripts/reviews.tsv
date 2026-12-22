@@ -101,3 +101,7 @@ security/identity.md	9b072b3084ebca94ed6f250f0fa85f04bbe87c707ec059c4c179fe4532c
 security/review.md	e4b308064d6286ecebc0fd00753ee9dfdc33a83f094ac23b6abc6be0a4a58a31	Remove the simulated trace leak example without discarding the existing security review record.
 seo/discovery.md	df0bf01cb9f64939cea348cf636af89346aa42867c359e5aaddf59156ca01488	Remove the invented localized cache example added without an observed indexing incident.
 testing/strategy.md	2caf086fc26aa65e9106c4566d2ccf3d653fe3b1427a6963eca03a9262e26b08	Remove the invented duplicate-line exercise with no original bug report or real review behind it.
+README.md	beff9bea4fcffeb20e452f7585e5527cc919aa930849a66037740ff3c653e73a	Use sealed packs and backup slicing for both recovery links while preserving the zero-upload symptom and anchor.
+SKILL.md	87f7c5ef63fd886f8932e722357aab6038779bb8df3e88ec448d351b5fdbe9dd	Name slicing and pipelined uploads in the agent route and retain the same recovery section.
+engineering/system-design/storage.md	c6ff9eb120219423646d3527ad441a8b40cb7c0a739fed2ae8c97f6cbbf176ba	Align the recovery link with slicing terminology and preserve the distinct erasure coding terminology.
+infrastructure/recovery.md	49a12cb1bbd834b047df9c65d66ff7109a6c23bf19cae27873776a3900023d96	Distinguish bounded slices from encrypted packs and concurrent uploads while retaining replay checks, sizing and evidence.

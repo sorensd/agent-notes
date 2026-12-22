@@ -66,16 +66,17 @@ uploading. Reducing the slice size only moved the checkpoints closer together.
 source bytes, and a large file could hold that counter still until verification finished.
 Compare the first completed slice, first sealed pack and first upload attempt in the run log.
 
-**Fix.** A *slice* bounds a pass over the source by object count or bytes. A *shard*
-is an immutable encrypted pack of chunks sent to the archive. Sharding controls when
-data moves. Incremental selection controls which data moves. After the initial backup,
+**Fix.** A *slice* bounds a pass over the source by object count or bytes. A *pack*
+is an immutable encrypted collection of chunks. One slice can produce many packs.
+Pipelining overlaps uploads with source reads. Incremental selection determines
+which data moves. After the initial backup,
 daily runs can reuse verified chunks at the same destination under compatible encryption.
 
 1. Pin the upload strategy when preparing the run so a deployment preserves in-flight
    checkpoints. Stage encrypted chunks until the source file passes length and SHA-256
    checks. Allow staging space for the largest file.
-2. Send each full shard as soon as it seals while capture continues. Flush the partial
-   shard at the end of each slice. One implementation targeted 16 MiB per shard with
+2. Send each full pack as soon as it seals while capture continues. Flush the partial
+   pack at the end of each slice. One implementation targeted 16 MiB per pack with
    two uploads in flight and one during replay. Budget for input, encryption and network
    buffers. Pause packing when the queue fills.
 3. Persist membership, the object key and the digest of the exact encrypted bytes before
@@ -86,7 +87,7 @@ daily runs can reuse verified chunks at the same destination under compatible en
    together before releasing staging. Check every file's coverage, chunk totals and
    pack ranges. Publish the encrypted recovery manifest last. Mark the snapshot stored
    only after verifying all required copies and the manifest.
-5. Show source objects and bytes processed separately from verified shards and archived
+5. Show source objects and bytes processed separately from verified packs and archived
    bytes. Label the final manifest check so operators can see when recovery is available.
 
 **Evidence.** Simulated destinations confirmed overlapping uploads and staging release

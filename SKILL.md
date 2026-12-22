@@ -124,7 +124,7 @@ Use the matching sections first. Preserve owner and project requirements.
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
 | [Editor archive receipts](platform/cloudflare-workers.md#originals-replicated-while-editor-history-stayed-in-staging) | Originals replicate while versions remain in staging, or grouped saves still store full files. |
 | [Delta storage](platform/cloudflare-workers.md#delta-storage-for-small-edits-in-large-files) | A small edit duplicates a large file or compression blocks the editor. |
-| [Sharded archive uploads](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) | Backup slices finish while the archive still shows zero bytes uploaded. |
+| [Backup slicing and pipelined uploads](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) | Backup slices finish while the archive still shows zero bytes uploaded. |
 
 ## Additional routes
 

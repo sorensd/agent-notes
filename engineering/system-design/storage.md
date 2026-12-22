@@ -28,7 +28,7 @@ For ZIP-based documents, compare members before considering a reversible transfo
 4. For a two-provider archive such as Telnyx and B2, record independent verification of the exact generation on each. Verify bytes by readback or a supported trusted full-object checksum. Multipart ETags are insufficient. Keep staging until both receipts and durable references commit. Test each provider alone.
 5. During compaction, publish a verified replacement index before retiring old packs. Trace live heads, retained history, holds, dictionaries, pending uploads and in-flight reads. Recheck generations after a grace interval. Stop cleanup on uncertain reachability. Test deletion with a shared base still referenced.
 
-See [sharded archive uploads](../../infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) for sending sealed packs while capture continues and recovering after a lost acknowledgement.
+See [backup slicing and pipelined uploads](../../infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) for sending sealed packs while capture continues and recovering after a lost acknowledgement.
 
 ## Repair and placement
 

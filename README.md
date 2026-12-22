@@ -197,7 +197,7 @@ original scope.
 | A browser gets 403 where a bare request succeeds | [Separate origin validation, session state and edge rejection](platform/cloudflare-workers.md#17-better-auth-specifics-worth-knowing) |
 | Originals replicated while editor history stayed in staging | [Trace archive receipts and verify version bytes](platform/cloudflare-workers.md#originals-replicated-while-editor-history-stayed-in-staging) |
 | A one-word edit stores another complete file | [Delta storage, content-defined blocks and verified downloads](platform/cloudflare-workers.md#delta-storage-for-small-edits-in-large-files) |
-| Backup slices finish with zero bytes uploaded | [Send sealed shards during capture](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) |
+| Backup slices finish with zero bytes uploaded | [Send sealed packs during capture](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) |
 
 [Compare the failures across stacks](core/principles.md)
 
@@ -350,7 +350,7 @@ Use the matching sections first. Preserve owner and project requirements.
 | [process/usage-aware-continuation.md](process/usage-aware-continuation.md) | Resuming interrupted work safely when a job or session hits a limit. |
 | [process/messages-for-chat-apps.md](process/messages-for-chat-apps.md) | Drafting messages the user will paste into WhatsApp, Slack or another chat app. Use one copyable code block with the target app's own formatting. |
 | [engineering/ffmpeg-backfill.md](engineering/ffmpeg-backfill.md) | Before custom infrastructure, queues, backfills or processing fleets: prove the gap first. Also FFmpeg, HLS and misleading benchmarks. |
-| [Sharded archive uploads](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) | Backup slices finish while the archive still shows zero bytes uploaded. |
+| [Backup slicing and pipelined uploads](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) | Backup slices finish while the archive still shows zero bytes uploaded. |
 
 Use these alongside the matching original rules. A general pattern never relaxes a
 project requirement or replaces a field note.
