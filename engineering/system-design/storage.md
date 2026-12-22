@@ -28,6 +28,8 @@ For ZIP-based documents, compare members before considering a reversible transfo
 4. For a two-provider archive such as Telnyx and B2, record independent verification of the exact generation on each. Verify bytes by readback or a supported trusted full-object checksum. Multipart ETags are insufficient. Keep staging until both receipts and durable references commit. Test each provider alone.
 5. During compaction, publish a verified replacement index before retiring old packs. Trace live heads, retained history, holds, dictionaries, pending uploads and in-flight reads. Recheck generations after a grace interval. Stop cleanup on uncertain reachability. Test deletion with a shared base still referenced.
 
+See [sharded archive uploads](../../infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) for sending sealed packs while capture continues and recovering after a lost acknowledgement.
+
 ## Repair and placement
 
 [Apache Cassandra](https://cassandra.apache.org/doc/4.1/cassandra/architecture/dynamo.html) uses **Merkle trees** to compare replica ranges. Hash ordered leaves with stable boundaries and compare roots at the same snapshot. Descend only into mismatches. Periodically read actual bytes to detect corruption hidden behind stale metadata. Use a simple manifest comparison for small sets.

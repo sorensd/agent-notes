@@ -53,3 +53,48 @@ payments, email, callbacks and job dispatch disabled.
 **Example** · A failure at 10:00 with verified log coverage through 09:48 exposes up to
 12 minutes in this scenario. Service restored at 10:42 takes 42 minutes. With targets
 of 5 and 60 minutes respectively, the time target passes and the data target fails.
+
+## Snapshot advances but archive uploads stay at zero
+
+**Symptom.** In a live media backup, the first slice stopped at 200 objects and about
+1.4 GiB. Several slices finished while the destination still showed zero bytes uploaded.
+
+**Cause.** The scheduler waited for the entire snapshot before it started packing and
+uploading. Reducing the slice size only moved the checkpoints closer together.
+
+**Why it was hard to find.** The destination probe passed. The progress bar counted
+source bytes, and a large file could hold that counter still until verification finished.
+Compare the first completed slice, first sealed pack and first upload attempt in the run log.
+
+**Fix.** A *slice* bounds a pass over the source by object count or bytes. A *shard*
+is an immutable encrypted pack of chunks sent to the archive. Sharding controls when
+data moves. Incremental selection controls which data moves. After the initial backup,
+daily runs can reuse verified chunks at the same destination under compatible encryption.
+
+1. Pin the upload strategy when preparing the run so a deployment preserves in-flight
+   checkpoints. Stage encrypted chunks until the source file passes length and SHA-256
+   checks. Allow staging space for the largest file.
+2. Send each full shard as soon as it seals while capture continues. Flush the partial
+   shard at the end of each slice. One implementation targeted 16 MiB per shard with
+   two uploads in flight and one during replay. Budget for input, encryption and network
+   buffers. Pause packing when the queue fills.
+3. Persist membership, the object key and the digest of the exact encrypted bytes before
+   upload. After a lost acknowledgement, check the same key and verify length and a
+   trusted full-object checksum before reusing it. Retry a confirmed missing object
+   with the same bytes. Stop on a mismatch or uncertain result.
+4. Commit verified receipts, chunk offsets and lengths, usage and the checkpoint
+   together before releasing staging. Check every file's coverage, chunk totals and
+   pack ranges. Publish the encrypted recovery manifest last. Mark the snapshot stored
+   only after verifying all required copies and the manifest.
+5. Show source objects and bytes processed separately from verified shards and archived
+   bytes. Label the final manifest check so operators can see when recovery is available.
+
+**Evidence.** Simulated destinations confirmed overlapping uploads and staging release
+before the next slice. A lost acknowledgement produced one write. Same-size corruption
+and an invalid offset each blocked publication. Restore tests reproduced the original
+bytes and subsequent runs reused unchanged chunks. The live run kept its original
+schedule. Production throughput and a cold [restore drill](#restore-drill) remained
+unverified at rollout.
+
+See [Publish and recover](../engineering/system-design/storage.md#publish-and-recover)
+for shared chunk retention and verification across providers.
