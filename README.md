@@ -197,6 +197,7 @@ original scope.
 | A browser gets 403 where a bare request succeeds | [Separate origin validation, session state and edge rejection](platform/cloudflare-workers.md#17-better-auth-specifics-worth-knowing) |
 | Originals replicated while editor history stayed in staging | [Trace archive receipts and verify version bytes](platform/cloudflare-workers.md#originals-replicated-while-editor-history-stayed-in-staging) |
 | A one-word edit stores another complete file | [Delta storage, content-defined blocks and verified downloads](platform/cloudflare-workers.md#delta-storage-for-small-edits-in-large-files) |
+| A live replica also needs to survive deletion | [Use verified versions for immediate fallback and recovery](infrastructure/recovery.md#a-live-replica-also-needs-to-survive-deletion) |
 | Backup slices finish with zero bytes uploaded | [Send sealed packs during capture](infrastructure/recovery.md#snapshot-advances-but-archive-uploads-stay-at-zero) |
 
 [Compare the failures across stacks](core/principles.md)

@@ -99,3 +99,15 @@ unverified at rollout.
 
 See [Publish and recover](../engineering/system-design/storage.md#publish-and-recover)
 for shared chunk retention and verification across providers.
+
+## A live replica also needs to survive deletion
+
+**Evidence.** The Drive review found that the secondary store already served failed primary reads. Permanent deletion removed the primary object and then explicitly removed secondary versions. The recovery catalogue disappeared with the asset. Turning on retention alone could therefore leave the primary gone and the deletion unfinished. No user data loss was established. Local tests exercised version-pinned range fallback, rejection before destructive work when the lock was too short, and recovery after catalogue deletion.
+
+Reuse the existing secondary copy for two jobs. The primary serves normal reads. The secondary serves immediate failover from the exact verified version and retains that version for recovery. This avoids a third always-online copy of unchanged originals. Budget for retired versions, read-back verification and metadata. Keep an independent encrypted cold archive and a separately recoverable database and key set.
+
+- Pin the version returned by the same read that verified the content digest. A writer can hide the current name or upload a new version. Test a same-size replacement and a resumed range read.
+- Deny the live application permanent version deletion, retention changes and governance bypass. Separate the recovery service's lock-renewal credentials from cleanup authority. A policy flag alone cannot enforce immutability.
+- Count the recovery window from completed permanent deletion. In this design, renew live locks to 120 days when fewer than 100 remain. Before destructive work require enough lock time to cover 90 days plus completion margin. Preserve layout, revisions, hashes, owner and exact versions before removing live metadata. Block the purge on any gap. Finalize the deadline with the catalogue deletion.
+- Alert on unexpected retirements. Keep expired versions on hold until the relevant archive coverage and retention conditions have been verified. A shared pack can be removed only when no recovery point or in-flight operation needs it. Confirm the physical version and account for freed bytes only after removal.
+- Roll out in stages. Verify scoped keys, backfill existing versions, confirm locks and rehearse a restore before reporting active protection. Record manual checks separately from scheduled results. A successful failover test alone says nothing about deletion resistance.
