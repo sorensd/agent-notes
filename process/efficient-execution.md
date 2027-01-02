@@ -80,6 +80,31 @@ See [delivery rules](delivery-rules.md), [active release integration](parallel-a
 [multi-model routing](multi-model-orchestration.md) and
 [usage-aware continuation](usage-aware-continuation.md). User instructions take precedence.
 
+## Large test logs hide the few failures that matter
+
+**Evidence.** Six browser runs produced 270 observations in 236,995 bytes of
+JSON Lines. A local validator checked route identities, duplicate keys and
+the ten width and theme combinations for each observed workflow. Its six
+summary lines occupied 494 bytes. The original records stayed on disk.
+On the next bilingual run all 50 observations arrived, yet the validator
+returned failure and identified ten failed zoom checks on one workflow.
+Counting records alone would have missed them.
+
+Pass the expected workflow list into the check too. A count based only on
+observed workflows cannot detect a completely absent workflow. Keep the
+exit code, counts by outcome, failing case identifiers and a pointer to the
+raw evidence in the handoff. Read one representative failure per cause,
+then verify every affected case. Keep missing, untested and out-of-scope
+checks separate from passes.
+
+Measure speed and cost separately. One focused run took 135 seconds.
+The runner reported 105 seconds for imports and 14 seconds for tests.
+That made import profiling a better next step than dropping assertions.
+Compare equivalent accepted changes with the same coverage and review
+requirements. Include all workers and retries when measuring elapsed time
+and billed input, cached input and output. The byte counts above measure
+report size only. This run had no per-task billing ledger.
+
 ## Checks, not notes alone
 
 Enforce critical checks at a controlled build or deployment entry point.
